@@ -186,6 +186,13 @@ body{font-family:'Noto Sans KR',sans-serif;font-size:13px;background:#f5f7fa;col
 .add-task-btn:hover{color:var(--navy2);border-color:var(--navy2);background:var(--navy-bg)}
 
 /* 휴무일 지정 버튼 */
+.day-header .noise-label{display:block;font-size:9px;font-weight:800;border-radius:3px;margin:2px auto 0;padding:0 4px;width:fit-content}
+.noise-lo{background:#dcfce7;color:#166534}
+.noise-mid{background:#fef3c7;color:#92400e}
+.noise-hi{background:#fee2e2;color:#b91c1c}
+.noise-btn{width:100%;padding:2px 0;font-size:10px;color:#d1d5db;background:none;border:none;cursor:pointer;text-align:right;padding-right:4px;margin-top:2px;transition:.15s}
+.noise-btn:hover{color:#b45309}
+.noise-btn.on{color:#b45309;font-weight:700}
 .hol-toggle-btn{width:100%;padding:2px 0;font-size:10px;color:#e5e7eb;background:none;border:none;cursor:pointer;text-align:right;padding-right:4px;margin-top:2px;transition:.15s}
 .hol-toggle-btn:hover{color:var(--hol-txt)}
 
@@ -234,7 +241,7 @@ td.ctrl-copy-target{background:rgba(5,150,105,.1)!important;outline:2px dashed #
 
 /* ── 인쇄 ── */
 @media print{
-  .top-bar,.edit-header,.cal-toolbar,.add-task-btn,.chip-actions,.hol-toggle-btn,
+  .top-bar,.edit-header,.cal-toolbar,.add-task-btn,.chip-actions,.hol-toggle-btn,.noise-btn,
   .cost-panel,.day-crew,#copy-mode-bar,#ctrl-copy-hint,
   .btn{display:none!important}
   body{background:#fff;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -639,6 +646,7 @@ var _schedules    = [];
 var _currentId    = null;
 var _tasks        = {};   // {dateKey:[{id,cat,text,sub,flag,crew,cost,crewMemo},...]}
 var _customHols   = {};   // {dateKey: label}
+var _noise        = {};   // {dateKey: '약'|'중'|'강'}  소음 작업 강도 (custom_hols 의 '__noise' 항목에 함께 저장 — DB 변경 불필요)
 var _dragTask     = null;
 var _dragDate     = null;
 var _dragIsCtrlCopy = false;  // Ctrl+드래그 복사 여부
@@ -771,7 +779,7 @@ function renderList(){
    공정표 열기 / 새로 만들기
 ═══════════════════════════════════════════ */
 function openNewSchedule(sourceLabel,clientName,siteName){
-  _currentId=null; _tasks={}; _customHols={};
+  _currentId=null; _tasks={}; _customHols={}; _noise={};
   _costPanelOpen=false;
   document.getElementById('cost-panel').style.display='none';
   document.getElementById('edit-title').textContent='새 공정표 작성';
@@ -798,6 +806,8 @@ async function openSchedule(id){
   _currentId=id;
   _tasks=s.tasks?JSON.parse(JSON.stringify(s.tasks)):{};
   _customHols=s.custom_hols?JSON.parse(JSON.stringify(s.custom_hols)):{};
+  _noise=(_customHols.__noise&&typeof _customHols.__noise==='object')?_customHols.__noise:{};
+  delete _customHols.__noise;
   _costPanelOpen=false;
   document.getElementById('cost-panel').style.display='none';
   document.getElementById('edit-title').textContent=s.site_name||'공정표';
@@ -916,6 +926,7 @@ function buildCalHTML(sv,ev){
       var dayHtml='<div class="'+hdCls+'">'+fmtDate(cur)+' ('+dayLabel(cur)+')';
       if(holName) dayHtml+='<span class="hol-label">'+holName+'</span>';
       if(isCustomHol) dayHtml+='<span class="custom-hol-label">🚫 '+escHtml(_customHols[dk])+'</span>';
+      if(_noise[dk]) dayHtml+='<span class="noise-label noise-'+({'약':'lo','중':'mid','강':'hi'}[_noise[dk]]||'lo')+'">🔊 소음 '+escHtml(_noise[dk])+'</span>';
       if(isMovein) dayHtml+='<span class="move-in-label">🏠 입주일</span>';
       if(isDeadline&&!isMovein) dayHtml+='<span class="deadline-label">🏁 마감일</span>';
       dayHtml+='</div>';
@@ -937,6 +948,7 @@ function buildCalHTML(sv,ev){
       dayTasks.forEach(function(tk){ bodyHtml+=buildChipHTML(tk,dk); });
       if(inRange){
         bodyHtml+='<button class="add-task-btn" onclick="openAddTask(\''+dk+'\')"><i class="fas fa-plus"></i> 공정 추가</button>';
+        bodyHtml+='<button class="noise-btn'+(_noise[dk]?' on':'')+'" onclick="cycleNoise(\''+dk+'\',event)" title="소음 작업 강도 표시 (클릭: 약 → 중 → 강 → 해제)">🔊 '+(_noise[dk]?'소음 '+escHtml(_noise[dk]):'소음')+'</button>';
         bodyHtml+='<button class="hol-toggle-btn" onclick="toggleCustomHol(\''+dk+'\',event)" title="'+(isCustomHol?'휴무일 해제':'휴무일로 지정')+'">'+
           (isCustomHol?'<i class="fas fa-undo"></i> 해제':'<i class="fas fa-ban"></i> 휴무')+'</button>';
       }
@@ -1212,6 +1224,15 @@ function removeHol(date){
   renderCustomHolTags(); refreshCalendar();
   showToast('휴무 해제: '+date.slice(5).replace('-','.'));
 }
+function cycleNoise(date,e){
+  if(e) e.stopPropagation();
+  var order=['약','중','강'], cur=_noise[date], i=order.indexOf(cur);
+  if(i<0) _noise[date]='약';
+  else if(i<order.length-1) _noise[date]=order[i+1];
+  else delete _noise[date];
+  refreshCalendar();
+  showToast('🔊 '+date.slice(5).replace('-','.')+' 소음 '+(_noise[date]||'표시 해제')+' (저장해야 반영됩니다)');
+}
 function toggleCustomHol(date,e){
   e.stopPropagation();
   if(_customHols[date]){ removeHol(date); }
@@ -1383,7 +1404,7 @@ async function saveSchedule(){
     move_in_date:movein||null, deadline_date:deadline||null,
     status:status, source:source||null, note:note||null,
     tasks:_tasks,
-    custom_hols:_customHols,
+    custom_hols:(Object.keys(_noise).length?Object.assign({},_customHols,{__noise:_noise}):_customHols),
     updated_at:new Date().toISOString()
   };
   try{
