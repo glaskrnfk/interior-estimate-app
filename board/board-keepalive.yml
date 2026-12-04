@@ -1,0 +1,16 @@
+# [선택] 마감재 보드 Supabase 무료 플랜 7일 무활동 일시중지 방지용
+# GitHub 저장소에 .github/workflows/board-keepalive.yml 경로로 올리면 3일마다 핑을 보냄
+name: board-keepalive
+on:
+  schedule:
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ping supabase
+        run: |
+          curl -fsS -X POST "https://qpbrrkhipmkiiedixmzl.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_zcHSC0oQdiUgure4dTK6mw_4U5EOaz0" \
+            -H "Content-Type: application/json" -d '{}'
