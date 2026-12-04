@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>마감재 보드 · 라이브러리</title>
+<title>마감재 보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@200;300;400;500;700&family=Noto+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1d1d1f;--mute:#777;--line:#e3e3e0;--bg:#f6f5f2;--card:#fff;--gold:#e8b23a;--gold-d:#b98a1d;--red:#c0392b}
 *{box-sizing:border-box}
@@ -69,6 +71,93 @@ main{max-width:1200px;margin:0 auto;padding:16px 20px 60px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:50;max-width:90%}
 .hint{font-size:11px;color:var(--mute);margin-top:4px}
 @media(max-width:560px){.two{grid-template-columns:1fr}main{padding:12px}}
+/* ---- 2단계: 탭/프로젝트 ---- */
+nav.tabs{display:flex;gap:4px;margin-left:14px}
+.tab{border:none;background:none;padding:7px 14px;border-radius:8px;color:var(--mute);font-weight:500}
+.tab.on{background:var(--ink);color:#fff}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.pcard:hover{border-color:#bbb}
+.pcard .pl{height:130px;background:#efede8;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:12px}
+.pcard .pl img{width:100%;height:100%;object-fit:contain;background:#fff}
+.pcard .pi{padding:12px 14px;flex:1}
+.pcard .pn{font-weight:600;font-size:14px;word-break:break-all}
+.pcard .pm{font-size:12px;color:#555;margin-top:3px}
+.pcard .pf{display:flex;gap:6px;padding:0 14px 12px}
+.st{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:#555;margin-left:4px;vertical-align:middle}
+.st.gold{background:#fff6dc;border-color:#ecd28a;color:#8a6410}
+.st.blue{background:#eaf2fb;border-color:#bcd3ee;color:#2a5a94}
+.pv{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;max-width:1500px;margin:0 auto;padding:16px 20px 60px}
+.pside{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;align-self:start;position:sticky;top:64px}
+.sb-plan{height:150px;background:#efede8;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:12px;cursor:zoom-in;overflow:hidden}
+.sb-plan img{width:100%;height:100%;object-fit:contain;background:#fff}
+.sb-name{font-weight:600;margin-top:10px;word-break:break-all}
+.sb-meta{font-size:12px;color:#555;margin-top:3px}
+.pgl{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.pgi{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer}
+.pgi:hover{background:#f3f2ee}
+.pgi.on{background:var(--ink);color:#fff}
+.pgi .no{font-size:11px;opacity:.6;width:18px}
+.pgi .nm{flex:1;word-break:break-all}
+.pgi .ops{display:none;gap:2px}
+.pgi.on .ops{display:flex}
+.pgi .ops span{padding:0 4px;opacity:.85}
+.pmain{min-width:0}
+.ptool{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px 14px;margin-bottom:12px}
+.ptool .rowf{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.ptool label{margin:6px 0 3px}
+.ptool .bt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.sv{font-size:11px;color:var(--mute);margin-left:auto}
+.sv.bad{color:var(--red)}
+.res{font-size:12px;color:#2f7d32}
+.res.bad{color:var(--red)}
+.stage-outer{width:100%;position:relative;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.14);overflow:hidden}
+.stage{position:absolute;left:0;top:0;width:1123px;height:794px;transform-origin:0 0;background:#fff;color:#222;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.stage .a{position:absolute}
+.warnbox{margin-top:8px;font-size:12px;color:var(--red)}
+/* 공간 페이지 */
+.s-title{left:40px;top:30px;font-size:34px;font-weight:700;line-height:1.15}
+.s-sub{left:40px;top:80px;font-size:10.5px;letter-spacing:3px;color:#666}
+.s-brand{right:40px;top:36px;text-align:right;font-size:14px;letter-spacing:4px;font-weight:300;line-height:1.2}
+.s-brand small{display:block;font-size:7px;letter-spacing:3px;color:#777;margin-top:2px}
+.s-rule{left:40px;right:40px;top:112px;height:1px;background:#bdb9ad}
+.imgbox{left:40px;top:134px;width:300px;height:533px;background:#efede8;overflow:hidden;cursor:pointer}
+.imgbox.has{cursor:grab;touch-action:none}
+.imgbox img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+.imgph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#8a877e;font-size:13px;text-align:center;line-height:1.5}
+.imgph b{font-size:17px;color:#55524a}
+.imgph small{font-size:10px;color:#aaa}
+.s-disc{left:40px;top:674px;width:320px;font-size:9px;line-height:1.5;color:#555;white-space:pre-line}
+.s-rc{left:392px;top:134px;width:691px}
+.s-sec{display:flex;align-items:center;gap:12px;font-size:9.5px;letter-spacing:3px;color:#8a877e;margin-bottom:14px;height:16px}
+.s-sec .ln{flex:1;height:1px;background:#d6d2c6}
+.s-sec.key{margin-top:30px}
+.addslot{border:1px dashed #bbb;background:#fff;border-radius:4px;font-size:10px;padding:1px 8px;color:#777;letter-spacing:0;cursor:pointer}
+.addslot:hover{border-color:var(--gold);color:#222}
+.slotgrid{display:grid;grid-template-columns:repeat(var(--cols),var(--tile));column-gap:var(--gap);row-gap:16px}
+.slot{cursor:pointer}
+.tile{width:var(--tile);height:var(--tile);border:1px solid #cfcbbf;background:#faf9f6;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;text-align:center;overflow:hidden}
+.tile .lbl{padding:6px}
+.slot:hover .tile{border-color:var(--gold)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.cap{margin-top:8px;font-size:12px;line-height:1.35;width:var(--tile);word-break:break-all}
+.cap b{display:block;font-weight:700}
+.cap span{display:block;font-size:10.5px;color:#777}
+.cap span.none{color:#bbb}
+.s-foot{left:40px;top:752px;font-size:9px;letter-spacing:1px;color:#555}
+.s-pno{right:40px;top:752px;font-size:9px;letter-spacing:1px;color:#777}
+/* 표지 */
+.vl{position:absolute;top:0;bottom:0;width:1px;background:#8d8d8d}
+.vl.l{background:#c8c8c8}
+.hl{position:absolute;left:0;right:0;height:1px;background:#8d8d8d}
+.hl.l{background:#c8c8c8}
+.cv-brand{left:194px;top:214px;font-size:38px;font-weight:200;letter-spacing:4px;line-height:52px;color:#111}
+.cv-studio{left:194px;top:333px;font-size:11px;letter-spacing:3.5px;color:#666}
+.cv-gs{left:194px;top:397px;width:78px;height:3px;background:#e8b23a}
+.cv-title{left:192px;top:436px;font-family:'Noto Serif',Georgia,serif;font-style:italic;font-size:25px;letter-spacing:1px;color:#666;white-space:nowrap}
+.cv-gl{left:731px;top:213px;width:287px;height:3px;background:#e8b23a}
+.cv-r{right:244px;text-align:right;white-space:nowrap}
+@media(max-width:900px){.pv{grid-template-columns:1fr}.pside{position:static}}
 </style>
 </head>
 <body>
@@ -90,12 +179,29 @@ main{max-width:1200px;margin:0 auto;padding:16px 20px 60px}
 <!-- 앱 -->
 <div id="appView" hidden>
   <header class="top">
-    <span class="bar"></span><h1>마감재 라이브러리</h1>
+    <span class="bar"></span><h1>마감재 보드</h1>
+    <nav class="tabs"><button class="tab on" data-tab="home">프로젝트</button><button class="tab" data-tab="lib">라이브러리</button></nav>
     <span class="sp"></span>
     <button class="btn sm" id="btnExport">백업(내보내기)</button>
     <button class="btn sm" id="btnLogout">로그아웃</button>
   </header>
-  <main>
+  <main id="viewHome" hidden>
+    <div class="toolbar">
+      <input id="pq" placeholder="프로젝트 검색 (현장명·고객명·주소)">
+      <button class="btn gold" id="btnNewProj">+ 새 프로젝트</button>
+      <span class="hint" id="pcount"></span>
+    </div>
+    <div id="homeMsg" class="empty" hidden></div>
+    <div class="pcards" id="pcards"></div>
+  </main>
+  <div id="viewProject" hidden>
+    <div class="pv">
+      <aside class="pside" id="pside"></aside>
+      <section class="pmain"><div class="ptool" id="ptool"></div><div id="stageHost"></div></section>
+    </div>
+  </div>
+  <input type="file" id="pageFile" accept="image/*" hidden>
+  <main id="viewLib" hidden>
     <div class="toolbar">
       <input id="q" placeholder="검색 (브랜드·제품명·번호·색상·메모)">
       <button class="btn gold" id="btnAdd">+ 자재 등록</button>
@@ -186,6 +292,83 @@ main{max-width:1200px;margin:0 auto;padding:16px 20px 60px}
       <button class="btn" id="bClose">닫기</button>
     </div>
   </div>
+</div>
+
+<!-- 프로젝트 모달 -->
+<div class="ov" id="projOv" hidden>
+  <div class="md">
+    <h2 id="projTitle">새 프로젝트</h2>
+    <label>현장명 * (단지·동·호)</label><input id="pjName" placeholder="예: 서초 그랑자이 106동 3104호">
+    <div class="two">
+      <div><label>고객명</label><input id="pjClient"></div>
+      <div><label>평형</label><input id="pjArea" placeholder="예: 34평"></div>
+    </div>
+    <label>주소</label><input id="pjAddr">
+    <div class="two">
+      <div><label>마감 미팅 날짜 (표지 날짜)</label><input type="date" id="pjMeet"></div>
+      <div></div>
+    </div>
+    <div class="two">
+      <div><label>공사 시작일</label><input type="date" id="pjStart"></div>
+      <div><label>공사 종료일</label><input type="date" id="pjEnd"></div>
+    </div>
+    <label>전체 도면 (1장)</label>
+    <div class="photo-box" id="planBox">
+      <div id="planPrev">도면 이미지 없음</div>
+      <button type="button" class="btn sm" id="btnPlanPick">도면 파일 선택</button>
+      <input type="file" id="planIn" accept="image/*" hidden>
+    </div>
+    <div class="hint">권장: 가로형, 긴 변 2000px 이상. 올릴 때 긴 변 2000px로 자동 축소됩니다.</div>
+    <div class="err" id="pjErr"></div>
+    <div class="acts">
+      <button class="btn pri" id="pjSave">저장</button>
+      <span class="sp"></span>
+      <button class="btn danger" id="pjDel" hidden>삭제</button>
+      <button class="btn" id="pjClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 공간 추가 모달 -->
+<div class="ov" id="pgOv" hidden>
+  <div class="md">
+    <h2>공간(페이지) 추가</h2>
+    <label>기본 구성</label><select id="pgPreset"></select>
+    <div class="two">
+      <div><label>공간 이름 *</label><input id="pgTitle" placeholder="예: 안방"></div>
+      <div><label>영문 부제</label><input id="pgSub" placeholder="예: MASTER BEDROOM"></div>
+    </div>
+    <div class="hint">기본 구성을 고르면 마감재·제품 칸이 미리 만들어지고, 나중에 칸 이름과 개수를 바꿀 수 있습니다.</div>
+    <div class="err" id="pgErr"></div>
+    <div class="acts">
+      <button class="btn pri" id="pgSave">추가</button>
+      <span class="sp"></span>
+      <button class="btn" id="pgClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 칸 수정 모달 -->
+<div class="ov" id="slOv" hidden>
+  <div class="md">
+    <h2 id="slTitle">칸 수정</h2>
+    <label>칸 이름</label><input id="slLabel" placeholder="예: 현관 필름">
+    <div class="hint">자재를 이 칸에 적용하는 기능은 다음 단계(2-B)에서 연결됩니다.</div>
+    <div class="err" id="slErr"></div>
+    <div class="acts">
+      <button class="btn pri" id="slSave">저장</button>
+      <button class="btn" id="slLeft">◀ 앞으로</button>
+      <button class="btn" id="slRight">뒤로 ▶</button>
+      <span class="sp"></span>
+      <button class="btn danger" id="slDel">칸 삭제</button>
+      <button class="btn" id="slClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 도면 크게 보기 -->
+<div class="ov" id="planOv" hidden style="align-items:center;cursor:zoom-out">
+  <img id="planBig" alt="" style="max-width:96vw;max-height:92vh;background:#fff;border-radius:6px">
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -281,15 +464,17 @@ function loadImg(file){return new Promise(function(res,rej){
   i.onerror=function(){URL.revokeObjectURL(u);rej(new Error('이미지를 읽을 수 없습니다 (JPG/PNG/WebP만 가능, 아이폰 HEIC는 JPG로 변환 필요)'))};
   i.src=u;
 })}
-async function resizeImage(file,maxSide,type,q){
-  var img=await loadImg(file), w=img.naturalWidth, h=img.naturalHeight;
+async function prepImage(file,maxSide,type,q){
+  var img=await loadImg(file), sw=img.naturalWidth, sh=img.naturalHeight, w=sw, h=sh;
   var sc=Math.min(1,maxSide/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
   var c=document.createElement('canvas'); c.width=w; c.height=h;
   var x=c.getContext('2d');
   if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}
   x.drawImage(img,0,0,w,h);
-  return new Promise(function(res,rej){c.toBlob(function(b){b?res(b):rej(new Error('이미지 변환 실패'))},type,q)});
+  var blob=await new Promise(function(res,rej){c.toBlob(function(b){b?res(b):rej(new Error('이미지 변환 실패'))},type,q)});
+  return {blob:blob,w:w,h:h,srcW:sw,srcH:sh};
 }
+async function resizeImage(file,maxSide,type,q){ return (await prepImage(file,maxSide,type,q)).blob }
 async function uploadBlob(blob,kind){
   if(!S.uid) S.uid=jwtSub(S.tok);
   var ext=blob.type==='image/png'?'png':'jpg';
@@ -488,7 +673,16 @@ pb.addEventListener('dragover',function(e){e.preventDefault();pb.classList.add('
 pb.addEventListener('dragleave',function(){pb.classList.remove('drag')});
 pb.addEventListener('drop',function(e){e.preventDefault();pb.classList.remove('drag');var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)takePhoto(f)});
 document.addEventListener('paste',function(e){
-  if($('matOv').hidden||!e.clipboardData) return;
+  if(!e.clipboardData) return;
+  if($('matOv').hidden){
+    // 프로젝트 화면: 공간 페이지에 이미지 붙여넣기
+    var open=[].some.call(document.querySelectorAll('.ov'),function(o){return !o.hidden});
+    var pg=curPage();
+    if(open||$('viewProject').hidden||!pg||pg.kind!=='space') return;
+    var its=e.clipboardData.items||[];
+    for(var k=0;k<its.length;k++){if(its[k].type.indexOf('image/')===0){var ff=its[k].getAsFile();if(ff){setPageImage(ff);e.preventDefault()}break}}
+    return;
+  }
   var items=e.clipboardData.items||[];
   for(var i=0;i<items.length;i++){if(items[i].type.indexOf('image/')===0){var f=items[i].getAsFile();if(f){takePhoto(f);e.preventDefault()}break}}
 });
@@ -614,10 +808,14 @@ function download(name,text,type){
 }
 function exportMenu(){
   var d=new Date().toISOString().slice(0,10);
-  var kind=prompt('백업 형식을 입력하세요\n1 = JSON (전체 데이터, 복원용)\n2 = CSV (엑셀용)','1');
+  var kind=prompt('백업 형식을 입력하세요\n1 = JSON (라이브러리+프로젝트 전체, 복원용)\n2 = CSV (라이브러리만, 엑셀용)','1');
   if(kind==='1'){
-    download('board-library-'+d+'.json',JSON.stringify({exported_at:new Date().toISOString(),categories:cats,brands:brands,materials:mats},null,1),'application/json');
-    toast('JSON 저장 (사진 파일은 포함되지 않습니다)');
+    (async function(){
+      var all={exported_at:new Date().toISOString(),categories:cats,brands:brands,materials:mats,projects:projects,pages:[],slots:[]};
+      try{all.pages=await fetchAll('pages','select=*&order=sort.asc');all.slots=await fetchAll('slots','select=*&order=sort.asc')}catch(e){}
+      download('board-backup-'+d+'.json',JSON.stringify(all,null,1),'application/json');
+      toast('JSON 저장 (사진 파일은 포함되지 않습니다)');
+    })();
   } else if(kind==='2'){
     var head=['카테고리','대분류','중분류','브랜드','제품명','번호','색상명','규격','메모','즐겨찾기','사진경로'];
     var rows=[head].concat(sortMats(mats).map(function(m){
@@ -630,15 +828,502 @@ function exportMenu(){
   }
 }
 
+/* ================= 2단계: 프로젝트 ================= */
+var projects=[], projErr=null;
+var P={project:null,pages:[],slots:[],pageId:null,scale:1};
+var STAGE_W=1123, STAGE_H=794;
+var DEFAULT_SPACES=[
+  {title:'현관',sub:'ENTRANCE',mats:['현관 필름','바닥 타일','가구 필름','가구 필름 (선택사항)'],prods:['중문','도어락','월패드']},
+  {title:'거실',sub:'LIVING ROOM',mats:['벽체','바닥','천장','포인트 벽'],prods:['조명','스위치·콘센트','커튼']},
+  {title:'주방',sub:'KITCHEN',mats:['상부장','하부장','상판','벽체'],prods:['후드','싱크볼','수전']},
+  {title:'욕실',sub:'BATHROOM',mats:['벽 타일','바닥 타일','천장','문'],prods:['양변기','세면대','수전']},
+  {title:'발코니',sub:'BALCONY',mats:['바닥','벽','천장'],prods:['조명']}
+];
+var COVER_FOOTER='*해당 자료는 현장 상황에 따라 일부 변경될 수 있습니다.';
+var IMG_DISC='본 이미지는 이해를 돕기 위한 예시이며,\n실제 시공 결과는 색상·질감·형태 등에 차이가 있을 수 있습니다.';
+var REC_W=1200, REC_H=2133;   // 공간 이미지 권장(9:16)
+var MIN_EH=1600;              // 유효 높이가 이보다 작으면 경고
+
+function pad2(n){return n<10?'0'+n:''+n}
+function todayStr(){var n=new Date();return n.getFullYear()+'-'+pad2(n.getMonth()+1)+'-'+pad2(n.getDate())}
+function fmtDate(d){return d?String(d).replace(/-/g,'.'):''}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/86400000)+1}
+function projStatus(p){
+  if(!p.start_date||!p.end_date) return {t:'일정 미정',c:''};
+  var t=todayStr();
+  if(t<p.start_date) return {t:'공사 예정',c:'blue'};
+  if(t>p.end_date) return {t:'공사 완료',c:''};
+  return {t:'공사 중',c:'gold'};
+}
+function periodText(p){
+  if(!p.start_date&&!p.end_date) return '공사 일정 미입력';
+  if(p.start_date&&p.end_date) return fmtDate(p.start_date)+' ~ '+fmtDate(p.end_date)+' ('+daysBetween(p.start_date,p.end_date)+'일)';
+  return (p.start_date?fmtDate(p.start_date)+' ~':'~ '+fmtDate(p.end_date));
+}
+async function loadProjects(){
+  try{projects=await fetchAll('projects','select=*&order=updated_at.desc');projErr=null}
+  catch(e){projects=[];projErr=e}
+}
+
+/* ---- 화면 전환 / 라우팅 ---- */
+function showView(v){
+  var map={home:'viewHome',project:'viewProject',lib:'viewLib'};
+  Object.keys(map).forEach(function(n){$(map[n]).hidden=(n!==v)});
+  [].forEach.call(document.querySelectorAll('.tab'),function(b){b.classList.toggle('on',b.getAttribute('data-tab')===(v==='project'?'home':v))});
+}
+async function route(){
+  if($('appView').hidden) return;
+  await flushSaves();
+  var h=location.hash||'#/';
+  if(h.indexOf('#/p/')===0){await openProject(h.slice(4));return}
+  if(h==='#/lib'){showView('lib');render();return}
+  showView('home');renderHome();
+}
+window.addEventListener('hashchange',route);
+[].forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){
+  var t=b.getAttribute('data-tab'); var nh=(t==='lib')?'#/lib':'#/';
+  if(location.hash===nh||(!location.hash&&nh==='#/')){route()} else location.hash=nh;
+}});
+
+/* ---- 저장 대기열 (입력하면 자동 저장) ---- */
+var saveQ={}, saveT=null;
+function setSaveStat(t,bad){var el=$('svStat');if(el){el.textContent=t;el.className='sv'+(bad?' bad':'')}}
+function queueSave(table,id,patch){
+  var k=table+':'+id; saveQ[k]=saveQ[k]||{table:table,id:id,patch:{}};
+  Object.assign(saveQ[k].patch,patch); setSaveStat('저장 중…');
+  clearTimeout(saveT); saveT=setTimeout(flushSaves,600);
+}
+async function flushSaves(){
+  clearTimeout(saveT);
+  var items=Object.keys(saveQ).map(function(k){return saveQ[k]}); saveQ={};
+  if(!items.length) return;
+  var ok=true;
+  for(var i=0;i<items.length;i++){
+    var it=items[i];
+    try{await rest('PATCH',it.table,{query:'id=eq.'+it.id,body:it.patch})}
+    catch(e){ok=false;var k=it.table+':'+it.id;saveQ[k]=saveQ[k]||{table:it.table,id:it.id,patch:{}};Object.assign(saveQ[k].patch,it.patch);setSaveStat('저장 실패: '+e.message,true)}
+  }
+  if(ok){setSaveStat('저장됨');touchProject()}
+}
+function touchProject(){
+  if(!P.project) return;
+  rest('PATCH','projects',{query:'id=eq.'+P.project.id,body:{updated_at:new Date().toISOString()}}).catch(function(){});
+}
+window.addEventListener('pagehide',function(){if(Object.keys(saveQ).length)flushSaves()});
+
+/* ---- 프로젝트 홈 ---- */
+function renderHome(){
+  var msg=$('homeMsg'), host=$('pcards');
+  if(projErr){
+    msg.hidden=false; host.innerHTML='';
+    msg.innerHTML='프로젝트 저장 공간이 아직 준비되지 않았습니다.<br>Supabase SQL Editor에서 <b>02_projects.sql</b>을 실행한 뒤 새로고침해 주세요.<br><span class="hint">('+esc(projErr.message)+')</span>';
+    $('pcount').textContent=''; return;
+  }
+  var q=lc($('pq').value);
+  var list=projects.filter(function(p){return !q||lc([p.name,p.client_name,p.address].join(' ')).indexOf(q)>=0});
+  $('pcount').textContent=list.length+'건';
+  var h='';
+  list.forEach(function(p){
+    var st=projStatus(p);
+    h+='<div class="pcard" data-popen="'+p.id+'"><div class="pl">'+(p.plan_path?'<img loading="lazy" data-path="'+esc(p.plan_path)+'" alt="">':'도면 없음')+'</div>'
+      +'<div class="pi"><div class="pn">'+esc(p.name)+'</div>'
+      +'<div class="pm">'+esc([p.client_name,p.area].filter(Boolean).join(' · ')||'고객 정보 없음')+'</div>'
+      +'<div class="pm">'+esc(periodText(p))+'<span class="st '+st.c+'">'+st.t+'</span></div>'
+      +'<div class="pm" style="color:#999">최근 수정 '+esc(fmtDate((p.updated_at||'').slice(0,10)))+'</div></div>'
+      +'<div class="pf"><button class="btn sm" data-popen="'+p.id+'">열기</button><button class="btn sm" data-pedit="'+p.id+'">정보 수정</button></div></div>';
+  });
+  host.innerHTML=h;
+  if(!projects.length){msg.hidden=false;msg.innerHTML='아직 프로젝트가 없습니다.<br><b>+ 새 프로젝트</b>로 현장을 등록하면 표지와 공간 페이지가 자동으로 만들어집니다.'}
+  else if(!list.length){msg.hidden=false;msg.textContent='검색 결과가 없습니다.'}
+  else msg.hidden=true;
+  hydrateImages(host);
+}
+$('pq').addEventListener('input',renderHome);
+$('btnNewProj').onclick=function(){openProjModal(null)};
+
+/* ---- 프로젝트 등록/수정 모달 ---- */
+var pjEdit=null, pjBlob=null, pjMeta=null, pjBlobUrl=null, _pjSaving=false;
+function openProjModal(id){
+  pjEdit=id?projects.filter(function(p){return p.id===id})[0]:null;
+  pjBlob=null;pjMeta=null;if(pjBlobUrl){URL.revokeObjectURL(pjBlobUrl);pjBlobUrl=null}
+  $('pjErr').textContent='';$('projTitle').textContent=pjEdit?'프로젝트 정보 수정':'새 프로젝트';
+  var p=pjEdit||{};
+  $('pjName').value=p.name||'';$('pjClient').value=p.client_name||'';$('pjArea').value=p.area||'';$('pjAddr').value=p.address||'';
+  $('pjMeet').value=p.meeting_date||'';$('pjStart').value=p.start_date||'';$('pjEnd').value=p.end_date||'';
+  var pv=$('planPrev');
+  if(p.plan_path){pv.innerHTML='<img data-path="'+esc(p.plan_path)+'" style="max-width:100%;max-height:200px" alt="">';hydrateImages(pv)} else pv.textContent='도면 이미지 없음';
+  $('pjDel').hidden=!pjEdit; $('projOv').hidden=false; setTimeout(function(){$('pjName').focus()},30);
+}
+$('pjClose').onclick=function(){$('projOv').hidden=true};
+$('btnPlanPick').onclick=function(){$('planIn').click()};
+$('planIn').onchange=async function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  try{
+    var r=await prepImage(f,2000,'image/jpeg',0.85);
+    pjBlob=r.blob;pjMeta={w:r.w,h:r.h};
+    if(pjBlobUrl)URL.revokeObjectURL(pjBlobUrl);pjBlobUrl=URL.createObjectURL(r.blob);
+    $('planPrev').innerHTML='<img src="'+pjBlobUrl+'" style="max-width:100%;max-height:200px" alt="">';
+    if(Math.max(r.srcW,r.srcH)<1200) $('pjErr').textContent='도면 해상도가 낮습니다('+r.srcW+'×'+r.srcH+'). 인쇄하면 흐릴 수 있어요.';
+    else $('pjErr').textContent='';
+  }catch(e){$('pjErr').textContent=e.message}
+};
+$('pjSave').onclick=async function(){
+  if(_pjSaving) return;
+  var o={name:norm($('pjName').value),client_name:norm($('pjClient').value),area:norm($('pjArea').value),address:norm($('pjAddr').value),
+    meeting_date:$('pjMeet').value||null,start_date:$('pjStart').value||null,end_date:$('pjEnd').value||null};
+  var er=$('pjErr');
+  if(!o.name){er.textContent='현장명을 입력해 주세요';return}
+  if(o.start_date&&o.end_date&&o.end_date<o.start_date){er.textContent='공사 종료일이 시작일보다 빠릅니다';return}
+  _pjSaving=true;$('pjSave').disabled=true;
+  try{
+    if(pjBlob){o.plan_path=await uploadBlob(pjBlob,'plan');o.plan_meta=pjMeta}
+    if(pjEdit){
+      var r=await rest('PATCH','projects',{query:'id=eq.'+pjEdit.id,body:o,prefer:'return=representation'});
+      var row=r&&r[0]; if(row){projects[projects.indexOf(pjEdit)]=row;if(P.project&&P.project.id===row.id){P.project=row;renderProject()}}
+      $('projOv').hidden=true;renderHome();toast('저장했습니다');
+    } else {
+      var r2=await rest('POST','projects',{body:o,prefer:'return=representation'});
+      var np=r2&&r2[0]; if(!np) throw new Error('생성 결과를 받지 못했습니다');
+      projects.unshift(np);
+      try{await seedProject(np)}catch(e){toast('기본 페이지 생성 실패: '+e.message+' (프로젝트 화면에서 다시 만들 수 있어요)')}
+      $('projOv').hidden=true;location.hash='#/p/'+np.id;
+    }
+  }catch(e){er.textContent='저장 실패: '+e.message}
+  finally{_pjSaving=false;$('pjSave').disabled=false}
+};
+$('pjDel').onclick=async function(){
+  if(!pjEdit||!confirm('프로젝트 "'+pjEdit.name+'"을(를) 삭제할까요?\n페이지와 칸 정보가 모두 삭제됩니다. (사진 파일은 보존)'))return;
+  try{
+    await rest('DELETE','projects',{query:'id=eq.'+pjEdit.id});
+    projects=projects.filter(function(p){return p!==pjEdit});
+    var wasOpen=P.project&&P.project.id===pjEdit.id; $('projOv').hidden=true;
+    if(wasOpen){P={project:null,pages:[],slots:[],pageId:null,scale:1};location.hash='#/'} else renderHome();
+    toast('삭제했습니다');
+  }catch(e){$('pjErr').textContent='삭제 실패: '+e.message}
+};
+
+/* ---- 기본 페이지 생성 (표지 + 현관/거실/주방/욕실/발코니) ---- */
+async function seedProject(p){
+  var rows=[{project_id:p.id,kind:'cover',title:'표지',subtitle:'COVER',sort:0,extra:{}}];
+  DEFAULT_SPACES.forEach(function(s,i){rows.push({project_id:p.id,kind:'space',title:s.title,subtitle:s.sub,sort:(i+1)*10,extra:{}})});
+  var pages=await rest('POST','pages',{body:rows,prefer:'return=representation'});
+  var sl=[];
+  (pages||[]).forEach(function(pg){
+    if(pg.kind!=='space') return;
+    var s=DEFAULT_SPACES.filter(function(x){return x.title===pg.title})[0]; if(!s) return;
+    s.mats.forEach(function(l,i){sl.push({project_id:p.id,page_id:pg.id,kind:'material',label:l,sort:(i+1)*10})});
+    s.prods.forEach(function(l,i){sl.push({project_id:p.id,page_id:pg.id,kind:'product',label:l,sort:(i+1)*10})});
+  });
+  if(sl.length) await rest('POST','slots',{body:sl,prefer:'return=minimal'});
+}
+
+/* ---- 프로젝트 열기 ---- */
+function curPage(){return P.pages.filter(function(x){return x.id===P.pageId})[0]||null}
+function pageSlots(pg,kind){return P.slots.filter(function(s){return s.page_id===pg.id&&s.kind===kind}).sort(function(a,b){return a.sort-b.sort})}
+async function openProject(id){
+  showView('project');
+  $('stageHost').innerHTML='<div class="empty">불러오는 중…</div>';
+  try{
+    var r=await rest('GET','projects',{query:'id=eq.'+id});
+    if(!r||!r[0]){toast('프로젝트를 찾을 수 없습니다');location.hash='#/';return}
+    var pages=await fetchAll('pages','select=*&project_id=eq.'+id+'&order=sort.asc');
+    var slots=await fetchAll('slots','select=*&project_id=eq.'+id+'&order=sort.asc');
+    var keep=(P.project&&P.project.id===id)?P.pageId:null;
+    P={project:r[0],pages:pages,slots:slots,pageId:null,scale:1};
+    P.pageId=(keep&&pages.some(function(x){return x.id===keep}))?keep:(pages[0]&&pages[0].id)||null;
+    touchProject(); renderProject();
+  }catch(e){$('stageHost').innerHTML='<div class="empty">불러오기 실패: '+esc(e.message)+'</div>'}
+}
+function renderProject(){renderSide();renderTool();renderStage()}
+
+function renderSide(){
+  var p=P.project; if(!p) return;
+  var st=projStatus(p);
+  var h='<div class="sb-plan" id="sbPlan">'+(p.plan_path?'<img data-path="'+esc(p.plan_path)+'" alt="">':'전체 도면 없음<br>(정보 수정에서 등록)')+'</div>'
+   +'<div class="sb-name">'+esc(p.name)+'</div>'
+   +'<div class="sb-meta">'+esc([p.client_name,p.area].filter(Boolean).join(' · ')||'')+'</div>'
+   +'<div class="sb-meta">'+esc(periodText(p))+'<span class="st '+st.c+'">'+st.t+'</span></div>'
+   +'<div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" id="sbEdit">정보 수정</button><button class="btn sm" id="sbHome">프로젝트 목록</button></div>'
+   +'<div class="pgl">';
+  P.pages.forEach(function(pg,i){
+    var on=pg.id===P.pageId, mv=pg.kind==='space';
+    h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
+      +(mv?'<span class="ops"><span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
+  });
+  h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:8px;width:100%">+ 공간 추가</button>';
+  if(!P.pages.length) h+='<button class="btn sm" id="sbReseed" style="margin-top:8px;width:100%">기본 페이지 만들기</button>';
+  $('pside').innerHTML=h; hydrateImages($('pside'));
+}
+
+function renderTool(){
+  var pg=curPage(), h='';
+  if(!pg){$('ptool').innerHTML='<div class="hint">페이지가 없습니다. 왼쪽의 <b>기본 페이지 만들기</b>를 눌러 주세요.</div>';return}
+  var ex=pg.extra||{};
+  if(pg.kind==='cover'){
+    var pj=P.project;
+    h='<div class="rowf"><div><label>현장명 줄 (표지 하단)</label><input id="cvSite" value="'+esc(ex.site_line!==undefined?ex.site_line:(pj.name?pj.name+' 인테리어 스펙시트':''))+'"></div>'
+     +'<div><label>날짜 표기</label><input id="cvDate" value="'+esc(ex.date_text!==undefined?ex.date_text:fmtDate(pj.meeting_date))+'"></div>'
+     +'<div><label>하단 안내 문구</label><input id="cvFoot" value="'+esc(ex.footer!==undefined?ex.footer:COVER_FOOTER)+'"></div></div>'
+     +'<div class="hint">고객명은 프로젝트 정보에서 바꿉니다.</div>';
+  } else if(pg.kind==='space'){
+    var m=pg.image_meta, info='';
+    if(pg.image_path&&m){var bad=m.eh<MIN_EH;info='<span class="res'+(bad?' bad':'')+'">저장 '+m.w+'×'+m.h+' · 칸에 보이는 유효 해상도 '+m.ew+'×'+m.eh+(bad?' — 인쇄하면 흐릴 수 있어요 (권장 '+REC_W+'×'+REC_H+')':' ✓')+'</span>'}
+    h='<div class="rowf"><div><label>공간 이름</label><input id="tbTitle" value="'+esc(pg.title)+'"></div>'
+     +'<div><label>영문 부제</label><input id="tbSub" value="'+esc(pg.subtitle)+'"></div>'
+     +'<div><label>이미지 안내 문구</label><input id="tbDisc" value="'+esc(ex.disclaimer!==undefined?ex.disclaimer.replace(/\n/g,' / '):IMG_DISC.replace(/\n/g,' / '))+'"></div></div>'
+     +'<div class="bt"><button class="btn sm" id="tbImgPick">'+(pg.image_path?'공간 이미지 교체':'공간 이미지 올리기')+'</button>'
+     +(pg.image_path?'<button class="btn sm danger" id="tbImgDel">이미지 삭제</button><span class="hint">이미지를 끌어서 보이는 위치를 조정할 수 있어요</span>':'<span class="hint">권장 '+REC_W+'×'+REC_H+'px (세로 9:16) · 붙여넣기(Ctrl+V)·끌어놓기 가능</span>')
+     +info+'</div>';
+  }
+  h+='<div class="bt" style="margin-top:6px"><span class="sv" id="svStat"></span></div>';
+  $('ptool').innerHTML=h;
+}
+
+/* ---- 스테이지(페이지 미리보기) ---- */
+function brandBlock(){return '<div class="a s-brand">JUNG KYUL DESIGN<small>INTERIOR STUDIO</small></div>'}
+function coverHTML(pg,pj){
+  var ex=pg.extra||{};
+  var client=pj.client_name||'고객명';
+  var date=ex.date_text!==undefined?ex.date_text:fmtDate(pj.meeting_date);
+  var site=ex.site_line!==undefined?ex.site_line:(pj.name?pj.name+' 인테리어 스펙시트':'');
+  var foot=ex.footer!==undefined?ex.footer:COVER_FOOTER;
+  var v='',hz='';
+  [[104,''],[109,''],[150,'l'],[171,''],[893,''],[915,'l'],[936,'l']].forEach(function(a){v+='<div class="vl '+a[1]+'" style="left:'+a[0]+'px"></div>'});
+  [[119,'l'],[166,''],[671,'l'],[712,'l']].forEach(function(a){hz+='<div class="hl '+a[1]+'" style="top:'+a[0]+'px"></div>'});
+  return v+hz
+   +'<div class="a cv-brand">JUNG KYUL<br>DESIGN</div><div class="a cv-studio">INTERIOR STUDIO</div><div class="a cv-gs"></div>'
+   +'<div class="a cv-title">INTERIOR DESIGN SPEC SHEET</div>'
+   +'<div class="a cv-gl"></div>'
+   +'<svg class="a" style="left:975px;top:232px" width="44" height="72" viewBox="0 0 44 72"><polygon points="22,0 4,38 40,38" fill="#e8b23a"/><g stroke="#aaa" stroke-width="1"><line x1="8" y1="50" x2="3" y2="64"/><line x1="22" y1="50" x2="22" y2="64"/><line x1="36" y1="50" x2="41" y2="64"/></g></svg>'
+   +'<div class="a cv-r" style="top:520px;font-size:11px;letter-spacing:2px;color:#888">CLIENT</div>'
+   +'<div class="a cv-r" style="top:550px;font-size:19px;letter-spacing:1px;color:#333">'+esc(client)+'</div>'
+   +'<div class="a cv-r" style="top:594px;font-size:11px;letter-spacing:1.5px;color:#999">'+esc(date)+'</div>'
+   +'<div class="a cv-r" style="top:626px;font-size:12px;color:#555">'+esc(site)+'</div>'
+   +'<div class="a cv-r" style="right:241px;top:734px;font-size:10px;color:#666">'+esc(foot)+'</div>';
+}
+function parsePos(s){var m=/^(-?[\d.]+)% (-?[\d.]+)%$/.exec(s||'');return m?{x:+m[1],y:+m[2]}:{x:50,y:50}}
+function slotHTML(s){
+  var sn=s.snapshot;
+  var tile=(sn&&sn.photo_path)?'<img data-path="'+esc(sn.photo_path)+'" alt="">':'<span class="lbl">'+esc(s.label)+'</span>';
+  var sub=sn?esc([sn.brand,sn.code||sn.product_name].filter(Boolean).join(' · ')):'';
+  return '<div class="slot" data-slot="'+s.id+'"><div class="tile">'+tile+'</div><div class="cap"><b>'+esc(s.label)+'</b>'+(sub?'<span>'+sub+'</span>':'<span class="none">미선택</span>')+'</div></div>';
+}
+function layoutOf(n){return n>4?{cols:5,tile:120,gap:22}:{cols:4,tile:150,gap:30}}
+function spaceHTML(pg,idx,total){
+  var mats=pageSlots(pg,'material'), prods=pageSlots(pg,'product');
+  var many=mats.length>4||prods.length>4, L=layoutOf(many?5:4);
+  var ex=pg.extra||{}, pos=parsePos(pg.image_pos);
+  var img=pg.image_path?'<img data-path="'+esc(pg.image_path)+'" style="object-position:'+pos.x+'% '+pos.y+'%" alt="" draggable="false">'
+    :'<div class="imgph">공간 이미지<b>권장 '+REC_W+'×'+REC_H+'px</b>세로형 9:16<small>클릭 · 끌어놓기 · 붙여넣기</small></div>';
+  var gs='--cols:'+L.cols+';--tile:'+L.tile+'px;--gap:'+L.gap+'px';
+  var disc=ex.disclaimer!==undefined?ex.disclaimer:IMG_DISC;
+  return '<div class="a s-title">'+esc(pg.title)+'</div><div class="a s-sub">'+esc((pg.subtitle||'').toUpperCase())+'</div>'+brandBlock()+'<div class="a s-rule"></div>'
+   +'<div class="a imgbox'+(pg.image_path?' has':'')+'" id="imgBox">'+img+'</div>'
+   +'<div class="a s-disc">'+esc(disc)+'</div>'
+   +'<div class="a s-rc"><div class="s-sec">MATERIAL PALETTE<span class="ln"></span><button class="addslot" data-addslot="material">＋ 칸</button></div>'
+   +'<div class="slotgrid" style="'+gs+'">'+mats.map(slotHTML).join('')+'</div>'
+   +'<div class="s-sec key">KEY PRODUCTS<span class="ln"></span><button class="addslot" data-addslot="product">＋ 칸</button></div>'
+   +'<div class="slotgrid" style="'+gs+'">'+prods.map(slotHTML).join('')+'</div></div>'
+   +'<div class="a s-foot">| '+esc((pg.subtitle||pg.title||'').toUpperCase())+' INTERIOR SPEC SHEET</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
+}
+function overflowWarn(pg){
+  var mats=pageSlots(pg,'material').length, prods=pageSlots(pg,'product').length;
+  var L=layoutOf(Math.max(mats,prods)>4?5:4), row=L.tile+60;
+  var h=16+14+Math.ceil(mats/L.cols)*row+30+16+14+Math.ceil(prods/L.cols)*row;
+  return h>566?'이 페이지는 칸이 많아 인쇄 시 아래로 넘칠 수 있어요. 칸을 줄이거나 공간을 나눠 주세요.':'';
+}
+function renderStage(){
+  var pg=curPage(), host=$('stageHost');
+  if(!pg){host.innerHTML='';return}
+  var idx=P.pages.indexOf(pg), html=pg.kind==='cover'?coverHTML(pg,P.project):pg.kind==='space'?spaceHTML(pg,idx,P.pages.length):'<div class="a" style="left:40px;top:40px">이 페이지는 다음 단계에서 지원됩니다.</div>';
+  var warn=pg.kind==='space'?overflowWarn(pg):'';
+  host.innerHTML='<div class="stage-outer" id="stageOuter"><div class="stage" id="stage">'+html+'</div></div>'+(warn?'<div class="warnbox">⚠ '+esc(warn)+'</div>':'');
+  fitStage(); hydrateImages($('stage'));
+}
+function fitStage(){
+  var o=$('stageOuter'); if(!o) return;
+  var w=o.parentNode.clientWidth||STAGE_W, s=Math.max(.25,Math.min(1,w/STAGE_W)); P.scale=s;
+  o.style.height=Math.round(STAGE_H*s)+'px'; $('stage').style.transform='scale('+s+')';
+}
+window.addEventListener('resize',fitStage);
+
+/* ---- 공간 이미지 ---- */
+async function setPageImage(file){
+  var pg=curPage(); if(!pg||pg.kind!=='space') return;
+  try{
+    setSaveStat('이미지 올리는 중…');
+    var r=await prepImage(file,2400,'image/jpeg',0.82);
+    var path=await uploadBlob(r.blob,'space');
+    var ew,eh; if(r.w/r.h>9/16){eh=r.h;ew=Math.round(r.h*9/16)}else{ew=r.w;eh=Math.round(r.w*16/9)}
+    var meta={w:r.w,h:r.h,ew:ew,eh:eh};
+    pg.image_path=path;pg.image_meta=meta;pg.image_pos='50% 50%';
+    queueSave('pages',pg.id,{image_path:path,image_meta:meta,image_pos:'50% 50%'});
+    renderTool();renderStage();
+    if(eh<MIN_EH) toast('해상도가 낮습니다 (유효 '+ew+'×'+eh+'). 인쇄하면 흐릴 수 있어요.');
+  }catch(e){setSaveStat('이미지 실패: '+e.message,true);toast(e.message)}
+}
+$('pageFile').onchange=function(){var f=this.files[0];this.value='';if(f)setPageImage(f)};
+
+/* ---- 입력 / 클릭 위임 ---- */
+document.addEventListener('input',function(e){
+  var id=e.target.id, pg=curPage(); if(!pg||$('viewProject').hidden) return;
+  var ex=pg.extra=pg.extra||{};
+  if(id==='tbTitle'){pg.title=e.target.value;queueSave('pages',pg.id,{title:pg.title});renderSide();renderStage()}
+  else if(id==='tbSub'){pg.subtitle=e.target.value;queueSave('pages',pg.id,{subtitle:pg.subtitle});renderStage()}
+  else if(id==='tbDisc'){ex.disclaimer=e.target.value;queueSave('pages',pg.id,{extra:ex});renderStage()}
+  else if(id==='cvSite'){ex.site_line=e.target.value;queueSave('pages',pg.id,{extra:ex});renderStage()}
+  else if(id==='cvDate'){ex.date_text=e.target.value;queueSave('pages',pg.id,{extra:ex});renderStage()}
+  else if(id==='cvFoot'){ex.footer=e.target.value;queueSave('pages',pg.id,{extra:ex});renderStage()}
+});
+document.addEventListener('focusout',function(e){if(e.target&&/^(tb|cv)/.test(e.target.id||''))flushSaves()});
+document.addEventListener('click',function(e){
+  var t=e.target, c=t.closest?function(s){return t.closest(s)}:function(){return null};
+  var el;
+  if((el=c('[data-pedit]'))){e.stopPropagation();openProjModal(el.getAttribute('data-pedit'));return}
+  if((el=c('[data-popen]'))){location.hash='#/p/'+el.getAttribute('data-popen');return}
+  if(c('#sbEdit')){openProjModal(P.project.id);return}
+  if(c('#sbHome')){location.hash='#/';return}
+  if(c('#sbPlan')){if(P.project.plan_path){showPlan(P.project.plan_path)}else openProjModal(P.project.id);return}
+  if((el=c('[data-pgmove]'))){e.stopPropagation();movePage(el.getAttribute('data-id'),el.getAttribute('data-pgmove'));return}
+  if((el=c('[data-pgdel]'))){e.stopPropagation();deletePage(el.getAttribute('data-pgdel'));return}
+  if((el=c('[data-pg]'))){P.pageId=el.getAttribute('data-pg');flushSaves();renderProject();return}
+  if(c('#sbAddPg')){openPgModal();return}
+  if(c('#sbReseed')){seedProject(P.project).then(function(){return openProject(P.project.id)}).catch(function(x){toast('실패: '+x.message)});return}
+  if(c('#tbImgPick')){$('pageFile').click();return}
+  if(c('#tbImgDel')){var pg=curPage();if(pg&&confirm('공간 이미지를 삭제할까요? (사진 파일은 보존)')){pg.image_path=null;pg.image_meta=null;pg.image_pos='50% 50%';queueSave('pages',pg.id,{image_path:null,image_meta:null,image_pos:'50% 50%'});renderTool();renderStage()}return}
+  if(c('#imgBox')&&!c('#imgBox.has')){$('pageFile').click();return}
+  if((el=c('[data-addslot]'))){addSlot(el.getAttribute('data-addslot'));return}
+  if((el=c('[data-slot]'))){openSlotModal(el.getAttribute('data-slot'));return}
+  if(c('#planOv')){$('planOv').hidden=true}
+});
+async function showPlan(path){
+  await signPaths([path]); var u=urlCache[path]; if(!u) return;
+  $('planBig').src=u.url; $('planOv').hidden=false;
+}
+/* 이미지 위치 조정 (끌기) */
+var drag=null;
+document.addEventListener('pointerdown',function(e){
+  var b=e.target.closest&&e.target.closest('#imgBox.has'); if(!b) return;
+  var pg=curPage(), img=b.querySelector('img'); if(!pg||!img) return;
+  var m=pg.image_meta, nw=(m&&m.w)||img.naturalWidth||1, nh=(m&&m.h)||img.naturalHeight||1;
+  var bw=300,bh=533, dw,dh;
+  if(nw/nh>bw/bh){dh=bh;dw=bh*nw/nh}else{dw=bw;dh=bw*nh/nw}
+  drag={x:e.clientX,y:e.clientY,pos:parsePos(pg.image_pos),ox:Math.max(0,dw-bw),oy:Math.max(0,dh-bh),img:img,pg:pg,id:e.pointerId,box:b,cur:null};
+  try{b.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+});
+document.addEventListener('pointermove',function(e){
+  if(!drag||e.pointerId!==drag.id) return;
+  var s=P.scale||1, dx=(e.clientX-drag.x)/s, dy=(e.clientY-drag.y)/s;
+  var nx=drag.ox?Math.max(0,Math.min(100,drag.pos.x-dx/drag.ox*100)):drag.pos.x;
+  var ny=drag.oy?Math.max(0,Math.min(100,drag.pos.y-dy/drag.oy*100)):drag.pos.y;
+  drag.cur=Math.round(nx*10)/10+'% '+Math.round(ny*10)/10+'%';
+  drag.img.style.objectPosition=drag.cur;
+});
+function endDrag(e){
+  if(!drag||(e&&e.pointerId!==drag.id)) return;
+  var d=drag; drag=null;
+  if(d.cur&&d.cur!==d.pg.image_pos){d.pg.image_pos=d.cur;queueSave('pages',d.pg.id,{image_pos:d.cur})}
+}
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',endDrag);
+document.addEventListener('dragover',function(e){if(e.target.closest&&e.target.closest('#imgBox')){e.preventDefault()}});
+document.addEventListener('drop',function(e){
+  var b=e.target.closest&&e.target.closest('#imgBox'); if(!b) return;
+  e.preventDefault(); var f=e.dataTransfer&&e.dataTransfer.files[0]; if(f) setPageImage(f);
+});
+
+/* ---- 공간(페이지) 추가 / 이동 / 삭제 ---- */
+function openPgModal(){
+  var sel=$('pgPreset');
+  sel.innerHTML=DEFAULT_SPACES.map(function(s,i){return '<option value="'+i+'">'+esc(s.title)+' 구성 (마감재 '+s.mats.length+' · 제품 '+s.prods.length+')</option>'}).join('')+'<option value="-1">빈 공간 (칸 직접 추가)</option>';
+  $('pgTitle').value='';$('pgSub').value='';$('pgErr').textContent='';$('pgOv').hidden=false;
+  sel.onchange=function(){var s=DEFAULT_SPACES[+sel.value];if(s){$('pgTitle').value=s.title;$('pgSub').value=s.sub}};
+  sel.onchange(); setTimeout(function(){$('pgTitle').focus()},30);
+}
+$('pgClose').onclick=function(){$('pgOv').hidden=true};
+$('pgSave').onclick=async function(){
+  var title=norm($('pgTitle').value); if(!title){$('pgErr').textContent='공간 이름을 입력해 주세요';return}
+  var pre=DEFAULT_SPACES[+$('pgPreset').value]||{mats:[],prods:[]};
+  var maxSort=P.pages.filter(function(x){return x.kind==='space'}).reduce(function(a,x){return Math.max(a,x.sort)},0);
+  try{
+    var r=await rest('POST','pages',{body:{project_id:P.project.id,kind:'space',title:title,subtitle:norm($('pgSub').value),sort:maxSort+10,extra:{}},prefer:'return=representation'});
+    var pg=r&&r[0]; if(!pg) throw new Error('생성 실패');
+    var sl=[]; pre.mats.forEach(function(l,i){sl.push({project_id:P.project.id,page_id:pg.id,kind:'material',label:l,sort:(i+1)*10})});
+    pre.prods.forEach(function(l,i){sl.push({project_id:P.project.id,page_id:pg.id,kind:'product',label:l,sort:(i+1)*10})});
+    var made=[]; if(sl.length) made=await rest('POST','slots',{body:sl,prefer:'return=representation'})||[];
+    P.pages.push(pg); P.pages.sort(function(a,b){return a.sort-b.sort}); P.slots=P.slots.concat(made);
+    P.pageId=pg.id; $('pgOv').hidden=true; touchProject(); renderProject();
+  }catch(e){$('pgErr').textContent='추가 실패: '+e.message}
+};
+async function movePage(id,dir){
+  var i=P.pages.map(function(x){return x.id}).indexOf(id), j=dir==='up'?i-1:i+1;
+  if(j<1||j>=P.pages.length||P.pages[j].kind!=='space') return;   // 표지(0번)는 고정
+  var a=P.pages[i], b=P.pages[j], t=a.sort; a.sort=b.sort; b.sort=t;
+  P.pages.sort(function(x,y){return x.sort-y.sort}); renderProject();
+  try{await rest('PATCH','pages',{query:'id=eq.'+a.id,body:{sort:a.sort}});await rest('PATCH','pages',{query:'id=eq.'+b.id,body:{sort:b.sort}});touchProject()}
+  catch(e){toast('순서 저장 실패: '+e.message)}
+}
+async function deletePage(id){
+  var pg=P.pages.filter(function(x){return x.id===id})[0]; if(!pg||pg.kind==='cover') return;
+  if(!confirm('"'+pg.title+'" 페이지를 삭제할까요?\n이 페이지의 칸 정보도 함께 삭제됩니다. (사진 파일은 보존)')) return;
+  try{
+    await rest('DELETE','pages',{query:'id=eq.'+id});
+    var i=P.pages.indexOf(pg); P.pages.splice(i,1); P.slots=P.slots.filter(function(s){return s.page_id!==id});
+    if(P.pageId===id) P.pageId=(P.pages[Math.min(i,P.pages.length-1)]||{}).id||null;
+    touchProject(); renderProject();
+  }catch(e){toast('삭제 실패: '+e.message)}
+}
+
+/* ---- 칸 추가 / 수정 ---- */
+var slEdit=null;
+async function addSlot(kind){
+  var pg=curPage(); if(!pg) return;
+  var maxS=pageSlots(pg,kind).reduce(function(a,s){return Math.max(a,s.sort)},0);
+  try{
+    var r=await rest('POST','slots',{body:{project_id:P.project.id,page_id:pg.id,kind:kind,label:kind==='material'?'새 마감재':'새 제품',sort:maxS+10},prefer:'return=representation'});
+    if(r&&r[0]){P.slots.push(r[0]);renderStage();touchProject();openSlotModal(r[0].id)}
+  }catch(e){toast('칸 추가 실패: '+e.message)}
+}
+function openSlotModal(id){
+  slEdit=P.slots.filter(function(s){return s.id===id})[0]; if(!slEdit) return;
+  $('slTitle').textContent=(slEdit.kind==='material'?'마감재 칸':'핵심 제품 칸')+' 수정';
+  $('slLabel').value=slEdit.label; $('slErr').textContent=''; $('slOv').hidden=false; setTimeout(function(){$('slLabel').focus();$('slLabel').select()},30);
+}
+$('slClose').onclick=function(){$('slOv').hidden=true};
+$('slSave').onclick=async function(){
+  if(!slEdit) return; var l=norm($('slLabel').value);
+  if(!l){$('slErr').textContent='칸 이름을 입력해 주세요';return}
+  try{await rest('PATCH','slots',{query:'id=eq.'+slEdit.id,body:{label:l}});slEdit.label=l;$('slOv').hidden=true;renderStage();touchProject()}
+  catch(e){$('slErr').textContent='저장 실패: '+e.message}
+};
+$('slDel').onclick=async function(){
+  if(!slEdit||!confirm('이 칸을 삭제할까요?')) return;
+  try{await rest('DELETE','slots',{query:'id=eq.'+slEdit.id});P.slots=P.slots.filter(function(s){return s!==slEdit});$('slOv').hidden=true;renderStage();touchProject()}
+  catch(e){$('slErr').textContent='삭제 실패: '+e.message}
+};
+async function moveSlot(dir){
+  if(!slEdit) return; var pg=curPage(), arr=pageSlots(pg,slEdit.kind), i=arr.indexOf(slEdit), j=dir<0?i-1:i+1;
+  if(j<0||j>=arr.length) return;
+  var a=arr[i],b=arr[j],t=a.sort;a.sort=b.sort;b.sort=t; renderStage();
+  try{await rest('PATCH','slots',{query:'id=eq.'+a.id,body:{sort:a.sort}});await rest('PATCH','slots',{query:'id=eq.'+b.id,body:{sort:b.sort}});touchProject()}
+  catch(e){$('slErr').textContent='순서 저장 실패: '+e.message}
+}
+$('slLeft').onclick=function(){moveSlot(-1)};
+$('slRight').onclick=function(){moveSlot(1)};
+
+
 /* ================= 로그인 / 시작 ================= */
 function showLogin(msg){
   $('appView').hidden=true; $('loginView').hidden=false; $('lgErr').textContent=msg||'';
-  ['matOv','catOv','brOv'].forEach(function(i){$(i).hidden=true});
+  ['matOv','catOv','brOv','projOv','pgOv','slOv','planOv'].forEach(function(i){$(i).hidden=true});
 }
 async function startApp(){
   $('loginView').hidden=true; $('appView').hidden=false;
   try{await loadAll();render()}
   catch(e){toast('불러오기 실패: '+e.message)}
+  await loadProjects();
+  route();
 }
 $('loginForm').addEventListener('submit',async function(e){
   e.preventDefault(); var er=$('lgErr'); er.textContent=''; $('lgBtn').disabled=true;
