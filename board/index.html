@@ -157,6 +157,24 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .cv-title{left:192px;top:436px;font-family:'Noto Serif',Georgia,serif;font-style:italic;font-size:25px;letter-spacing:1px;color:#666;white-space:nowrap}
 .cv-gl{left:731px;top:213px;width:287px;height:3px;background:#e8b23a}
 .cv-r{right:244px;text-align:right;white-space:nowrap}
+.md.wide{max-width:760px}
+.pktabs{display:flex;gap:6px;margin:14px 0 10px;border-bottom:1px solid var(--line);padding-bottom:8px;flex-wrap:wrap}
+.pkt{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px}
+.pkt.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:290px;overflow:auto;margin-top:10px;padding:2px}
+.pk{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:#fff}
+.pk:hover{border-color:var(--gold)}
+.pk .ph{aspect-ratio:1;background:#efede8;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:11px}
+.pk .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pk .in{padding:5px 7px;font-size:11px;line-height:1.35}
+.pk .in b{display:block;font-size:12px;word-break:break-all}
+.pk .in span{color:#777;display:block}
+.amat{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+.amat .ph{width:120px;height:120px;flex:none;background:#efede8;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:12px}
+.amat .ph img{width:100%;height:100%;object-fit:cover}
+.amat .ti .b{font-size:12px;color:var(--mute)}
+.amat .ti .p{font-weight:600;font-size:15px;margin-top:2px;word-break:break-all}
+.amat .ti .c{font-size:12px;color:#444;margin-top:2px}
 @media(max-width:900px){.pv{grid-template-columns:1fr}.pside{position:static}}
 </style>
 </head>
@@ -348,15 +366,16 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
   </div>
 </div>
 
-<!-- 칸 수정 모달 -->
+<!-- 칸 수정 모달 (자재 선택 / 새로 등록) -->
 <div class="ov" id="slOv" hidden>
-  <div class="md">
+  <div class="md wide">
     <h2 id="slTitle">칸 수정</h2>
     <label>칸 이름</label><input id="slLabel" placeholder="예: 현관 필름">
-    <div class="hint">자재를 이 칸에 적용하는 기능은 다음 단계(2-B)에서 연결됩니다.</div>
+    <div id="slBody"></div>
     <div class="err" id="slErr"></div>
     <div class="acts">
       <button class="btn pri" id="slSave">저장</button>
+      <button class="btn" id="slNext">저장 · 다음 칸 ▶</button>
       <button class="btn" id="slLeft">◀ 앞으로</button>
       <button class="btn" id="slRight">뒤로 ▶</button>
       <span class="sp"></span>
@@ -674,6 +693,13 @@ pb.addEventListener('dragleave',function(){pb.classList.remove('drag')});
 pb.addEventListener('drop',function(e){e.preventDefault();pb.classList.remove('drag');var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)takePhoto(f)});
 document.addEventListener('paste',function(e){
   if(!e.clipboardData) return;
+  if(!$('slOv').hidden){
+    if(slMode==='pick'&&slPick.tab==='new'){
+      var si=e.clipboardData.items||[];
+      for(var q=0;q<si.length;q++){if(si[q].type.indexOf('image/')===0){var sf=si[q].getAsFile();if(sf){rgTake(sf);e.preventDefault()}break}}
+    }
+    return;
+  }
   if($('matOv').hidden){
     // 프로젝트 화면: 공간 페이지에 이미지 붙여넣기
     var open=[].some.call(document.querySelectorAll('.ov'),function(o){return !o.hidden});
@@ -1105,8 +1131,8 @@ function parsePos(s){var m=/^(-?[\d.]+)% (-?[\d.]+)%$/.exec(s||'');return m?{x:+
 function slotHTML(s){
   var sn=s.snapshot;
   var tile=(sn&&sn.photo_path)?'<img data-path="'+esc(sn.photo_path)+'" alt="">':'<span class="lbl">'+esc(s.label)+'</span>';
-  var sub=sn?esc([sn.brand,sn.code||sn.product_name].filter(Boolean).join(' · ')):'';
-  return '<div class="slot" data-slot="'+s.id+'"><div class="tile">'+tile+'</div><div class="cap"><b>'+esc(s.label)+'</b>'+(sub?'<span>'+sub+'</span>':'<span class="none">미선택</span>')+'</div></div>';
+  var l1=sn?esc([sn.brand,sn.product_name].filter(Boolean).join(' ')):'', l2=sn?esc([sn.code,sn.color_name].filter(Boolean).join(' · ')):'';
+  return '<div class="slot" data-slot="'+s.id+'"><div class="tile">'+tile+'</div><div class="cap"><b>'+esc(s.label)+'</b>'+(sn?'<span>'+l1+'</span>'+(l2?'<span>'+l2+'</span>':''):'<span class="none">미선택</span>')+'</div></div>';
 }
 function layoutOf(n){return n>4?{cols:5,tile:120,gap:22}:{cols:4,tile:150,gap:30}}
 function spaceHTML(pg,idx,total){
@@ -1275,8 +1301,15 @@ async function deletePage(id){
   }catch(e){toast('삭제 실패: '+e.message)}
 }
 
-/* ---- 칸 추가 / 수정 ---- */
-var slEdit=null;
+/* ---- 칸 추가 / 수정 / 자재 선택 / 바로 등록 ---- */
+var slEdit=null, slMode='pick', slPick={tab:'lib',cat:null,brand:null,q:''}, lastPickCat=null, lastRgBrand=null;
+var rgBlob=null, rgBlobUrl=null, _rgSaving=false;
+function slotHasMat(s){return !!(s&&s.snapshot)}
+function suggestCat(label){
+  var l=lc(label), best=null;
+  cats.forEach(function(c){var n=lc(c.name);if(n&&l.indexOf(n)>=0&&(!best||n.length>lc(best.name).length))best=c});
+  return best?best.id:null;
+}
 async function addSlot(kind){
   var pg=curPage(); if(!pg) return;
   var maxS=pageSlots(pg,kind).reduce(function(a,s){return Math.max(a,s.sort)},0);
@@ -1287,16 +1320,208 @@ async function addSlot(kind){
 }
 function openSlotModal(id){
   slEdit=P.slots.filter(function(s){return s.id===id})[0]; if(!slEdit) return;
-  $('slTitle').textContent=(slEdit.kind==='material'?'마감재 칸':'핵심 제품 칸')+' 수정';
-  $('slLabel').value=slEdit.label; $('slErr').textContent=''; $('slOv').hidden=false; setTimeout(function(){$('slLabel').focus();$('slLabel').select()},30);
+  $('slTitle').textContent=(slEdit.kind==='material'?'마감재 칸':'핵심 제품 칸');
+  $('slLabel').value=slEdit.label; $('slErr').textContent='';
+  slMode=slotHasMat(slEdit)?'view':'pick';
+  slPick={tab:'lib',cat:suggestCat(slEdit.label)||lastPickCat,brand:null,q:''};
+  rgBlob=null; if(rgBlobUrl){URL.revokeObjectURL(rgBlobUrl);rgBlobUrl=null}
+  renderSlBody(); $('slOv').hidden=false;
+  setTimeout(function(){if(slMode==='view'){var el=$('slPlace');if(el)el.focus()}else{var q=$('pkQ');if(q)q.focus()}},30);
 }
+function matLine(n){return esc([n.product_name?n.code:'',n.color_name].filter(Boolean).join(' · '))}
+function renderSlBody(){
+  var host=$('slBody'), s=slEdit;
+  if(slMode==='view'&&slotHasMat(s)){
+    var n=s.snapshot;
+    host.innerHTML='<div class="amat"><div class="ph">'+(n.photo_path?'<img data-path="'+esc(n.photo_path)+'" alt="">':'사진 없음')+'</div><div class="ti">'
+      +'<div class="b">'+esc(n.brand)+(n.category?' · '+esc(n.category):'')+'</div><div class="p">'+esc(n.product_name||n.code)+'</div><div class="c">'+matLine(n)+'</div>'
+      +'<div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" data-slchange>자재 변경</button><button class="btn sm" data-slrelease>자재 해제</button></div></div></div>'
+      +'<label>시공 공간 (마감재 리스트의 "시공 공간")</label><input id="slPlace" placeholder="예: 현관 전체 / 중문 / 신발장" value="'+esc(s.place)+'">'
+      +'<label>규격 (이 현장 기준 · 라이브러리 값은 바뀌지 않음)</label><input id="slSpec" value="'+esc(s.spec)+'">'
+      +'<label>비고</label><textarea id="slNote">'+esc(s.note)+'</textarea>';
+    hydrateImages(host); return;
+  }
+  var t=slPick.tab;
+  var h='<div class="pktabs"><button class="pkt'+(t==='lib'?' on':'')+'" data-pktab="lib">라이브러리에서 선택</button><button class="pkt'+(t==='proj'?' on':'')+'" data-pktab="proj">이 프로젝트에서 쓴 자재</button><button class="pkt'+(t==='new'?' on':'')+'" data-pktab="new">+ 새로 등록</button></div>';
+  if(t==='lib'){
+    h+='<input id="pkQ" placeholder="검색 (브랜드·제품명·번호·색상)" value="'+esc(slPick.q)+'"><div class="chips" id="pkCats" style="margin-top:8px"></div><div class="chips" id="pkBrands" style="margin-top:6px"></div><div class="pk-grid" id="pkGrid"></div>';
+  } else if(t==='proj'){
+    h+='<div class="pk-grid" id="pkGrid"></div>';
+  } else {
+    h+=newFormHTML();
+  }
+  if(slotHasMat(s)) h+='<div style="margin-top:10px"><button class="btn sm" data-slback>← 현재 자재로 돌아가기</button></div>';
+  host.innerHTML=h;
+  if(t==='lib') renderPk(); else if(t==='proj') renderProjPick(); else hydrateImages(host);
+}
+function pkCard(m){
+  var b=brandById(m.brand_id)||{name:'?'};
+  return '<div class="pk" data-pkapply="'+m.id+'"><div class="ph">'+(m.photo_path?'<img loading="lazy" data-path="'+esc(m.photo_path)+'" alt="">':'사진 없음')+'</div><div class="in"><span>'+esc(b.name)+'</span><b>'+esc(m.product_name||m.code||'(이름 없음)')+'</b><span>'+esc([m.product_name?m.code:'',m.color_name].filter(Boolean).join(' · '))+'</span></div></div>';
+}
+function pkFilter(ignoreBrand){
+  var q=lc(slPick.q);
+  return mats.filter(function(m){
+    if(slPick.cat&&m.category_id!==slPick.cat) return false;
+    if(!ignoreBrand&&slPick.brand&&m.brand_id!==slPick.brand) return false;
+    if(q){var b=brandById(m.brand_id);if(lc([b&&b.name,m.product_name,m.code,m.color_name,m.memo].join(' ')).indexOf(q)<0)return false}
+    return true;
+  });
+}
+function renderPk(){
+  var cc={};mats.forEach(function(m){cc[m.category_id]=(cc[m.category_id]||0)+1});
+  var h='<button class="chip'+(slPick.cat?'':' on')+'" data-pkcat="">전체 <span class="n">'+mats.length+'</span></button>';
+  cats.forEach(function(c){if(cc[c.id]||slPick.cat===c.id)h+='<button class="chip'+(slPick.cat===c.id?' on':'')+'" data-pkcat="'+c.id+'">'+esc(c.name)+' <span class="n">'+(cc[c.id]||0)+'</span></button>'});
+  $('pkCats').innerHTML=h;
+  var base=pkFilter(true), bc={};base.forEach(function(m){bc[m.brand_id]=(bc[m.brand_id]||0)+1});
+  if(slPick.brand&&!bc[slPick.brand]) slPick.brand=null;
+  var bh='<button class="chip'+(slPick.brand?'':' on')+'" data-pkbrand="">브랜드 전체 <span class="n">'+base.length+'</span></button>';
+  brands.filter(function(b){return bc[b.id]}).sort(function(a,b){return collator(a.name,b.name)}).forEach(function(b){bh+='<button class="chip'+(slPick.brand===b.id?' on':'')+'" data-pkbrand="'+b.id+'">'+esc(b.name)+' <span class="n">'+bc[b.id]+'</span></button>'});
+  $('pkBrands').innerHTML=bh;
+  var list=sortMats(pkFilter(false));
+  $('pkGrid').innerHTML=list.length?list.map(pkCard).join(''):'<div class="hint" style="grid-column:1/-1;padding:14px 4px">조건에 맞는 자재가 없습니다. <button class="btn sm" data-pktab="new">+ 새로 등록</button></div>';
+  hydrateImages($('pkGrid'));
+}
+function projUsed(){
+  var seen={},out=[];
+  P.slots.forEach(function(s){
+    if(!s.snapshot||s.id===(slEdit&&slEdit.id)) return;
+    var k=s.material_id||JSON.stringify([s.snapshot.brand,s.snapshot.product_name,s.snapshot.code,s.snapshot.color_name]);
+    if(seen[k]) return; seen[k]=1; out.push(s);
+  });
+  return out;
+}
+function renderProjPick(){
+  var list=projUsed();
+  $('pkGrid').innerHTML=list.length?list.map(function(s){var n=s.snapshot;
+    return '<div class="pk" data-pkproj="'+s.id+'"><div class="ph">'+(n.photo_path?'<img data-path="'+esc(n.photo_path)+'" alt="">':'사진 없음')+'</div><div class="in"><span>'+esc(n.brand)+'</span><b>'+esc(n.product_name||n.code)+'</b><span>'+matLine(n)+'</span></div></div>'}).join('')
+    :'<div class="hint" style="grid-column:1/-1;padding:14px 4px">이 프로젝트에서 아직 적용한 자재가 없습니다.</div>';
+  hydrateImages($('pkGrid'));
+}
+function newFormHTML(){
+  var c=slPick.cat||suggestCat(slEdit.label)||lastPickCat||(cats[0]&&cats[0].id)||'';
+  var bsel=slPick.brand||lastRgBrand||'';
+  var copt=cats.map(function(x){return '<option value="'+x.id+'"'+(x.id===c?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'<option value="__new__">＋ 새 카테고리…</option>';
+  var bopt='<option value="">— 선택 —</option>'+brands.slice().sort(function(a,b){return collator(a.name,b.name)}).map(function(x){return '<option value="'+x.id+'"'+(x.id===bsel?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'<option value="__new__">＋ 새 브랜드…</option>';
+  return '<div class="hint" style="margin-bottom:4px">여기서 등록하면 라이브러리에 자동 저장되고, 이 칸에 바로 적용됩니다. 다음부터는 라이브러리에서 선택만 하면 됩니다.</div>'
+   +'<div class="two"><div><label>카테고리 *</label><select id="rgCat">'+copt+'</select><div id="rgCatNewBox" hidden><input id="rgCatNew" placeholder="새 카테고리 이름" style="margin-top:6px"><input id="rgCatGroup" placeholder="리스트 대분류 (예: 수장재)" style="margin-top:6px"></div></div>'
+   +'<div><label>브랜드 *</label><select id="rgBrand">'+bopt+'</select><div id="rgBrandNewBox" hidden><input id="rgBrandNew" placeholder="새 브랜드 이름" style="margin-top:6px"></div></div></div>'
+   +'<label>제품명 / 시리즈</label><input id="rgProd" placeholder="예: 스토리 보드, 디아망 포티스">'
+   +'<div class="two"><div><label>번호 (모델 넘버)</label><input id="rgCode" placeholder="예: HSB 124002"></div><div><label>색상명</label><input id="rgColor" placeholder="예: 안도크림"></div></div>'
+   +'<label>규격</label><input id="rgSpec" placeholder="예: 폭 1220mm">'
+   +'<label>사진</label><div class="photo-box" id="rgBox"><div id="rgPrev">끌어다 놓기 · 붙여넣기(Ctrl+V) · 파일 선택</div><button type="button" class="btn sm" id="rgPick">이미지 파일 선택</button><input type="file" id="rgFile" accept="image/*" hidden></div>'
+   +'<div class="err" id="rgErr"></div><div style="margin-top:10px"><button class="btn gold" id="rgSave">등록하고 이 칸에 적용</button></div>';
+}
+async function rgTake(file){
+  try{
+    var r=await prepImage(file,800,'image/jpeg',0.85);
+    rgBlob=r.blob; if(rgBlobUrl)URL.revokeObjectURL(rgBlobUrl); rgBlobUrl=URL.createObjectURL(r.blob);
+    var pv=$('rgPrev'); if(pv) pv.innerHTML='<img src="'+rgBlobUrl+'" style="max-width:100%;max-height:180px;border-radius:6px" alt="">';
+  }catch(e){var er=$('rgErr');if(er)er.textContent=e.message}
+}
+async function applyMat(m){
+  var b=brandById(m.brand_id)||{}, c=catById(m.category_id)||{};
+  var snap={material_id:m.id,brand:b.name||'',brand_logo:b.logo_path||null,category:c.name||'',list_group:c.list_group||'',list_sub:c.list_sub||'',
+    product_name:m.product_name,code:m.code,color_name:m.color_name,spec:m.spec,memo:m.memo,photo_path:m.photo_path||null};
+  var patch={material_id:m.id,snapshot:snap,spec:m.spec};
+  await rest('PATCH','slots',{query:'id=eq.'+slEdit.id,body:patch});
+  Object.assign(slEdit,patch);
+  m.use_count=(m.use_count||0)+1; lastPickCat=m.category_id;
+  rest('PATCH','materials',{query:'id=eq.'+m.id,body:{use_count:m.use_count}}).catch(function(){});
+  slMode='view'; renderSlBody(); renderStage(); touchProject();
+}
+async function applyProjSnap(src){
+  var m=src.material_id?mats.filter(function(x){return x.id===src.material_id})[0]:null;
+  if(m){await applyMat(m);return}
+  var patch={material_id:null,snapshot:JSON.parse(JSON.stringify(src.snapshot)),spec:src.spec};
+  await rest('PATCH','slots',{query:'id=eq.'+slEdit.id,body:patch});
+  Object.assign(slEdit,patch); slMode='view'; renderSlBody(); renderStage(); touchProject();
+}
+async function registerAndApply(){
+  if(_rgSaving) return;
+  var er=$('rgErr'); er.textContent='';
+  var catId=$('rgCat').value, brandId=$('rgBrand').value;
+  var prod=norm($('rgProd').value), code=norm($('rgCode').value), color=norm($('rgColor').value), spec=norm($('rgSpec').value);
+  var newCat=catId==='__new__'?norm($('rgCatNew').value):'', newBrand=brandId==='__new__'?norm($('rgBrandNew').value):'';
+  if(catId==='__new__'&&!newCat){er.textContent='새 카테고리 이름을 입력해 주세요';return}
+  if(!catId){er.textContent='카테고리를 선택해 주세요';return}
+  if(brandId==='__new__'&&!newBrand){er.textContent='새 브랜드 이름을 입력해 주세요';return}
+  if(!brandId){er.textContent='브랜드를 선택해 주세요';return}
+  if(!prod&&!code){er.textContent='제품명 또는 번호 중 하나는 입력해 주세요';return}
+  _rgSaving=true; $('rgSave').disabled=true;
+  try{
+    if(newCat){
+      var ec=cats.filter(function(c){return lc(c.name)===lc(newCat)})[0];
+      if(ec) catId=ec.id; else{
+        var rc=await rest('POST','categories',{body:{name:newCat,list_group:norm($('rgCatGroup').value),sort:(cats.reduce(function(a,c){return Math.max(a,c.sort)},0)+10)},prefer:'return=representation'});
+        cats.push(rc[0]); catId=rc[0].id;
+      }
+    }
+    if(newBrand){
+      var eb=brands.filter(function(b){return lc(b.name)===lc(newBrand)})[0];
+      if(eb) brandId=eb.id; else{
+        var rb=await rest('POST','brands',{body:{name:newBrand},prefer:'return=representation'});
+        brands.push(rb[0]); brandId=rb[0].id;
+      }
+    }
+    var cand={category_id:catId,brand_id:brandId,product_name:prod,code:code,color_name:color};
+    var dup=dupOf(cand,null);
+    if(dup){await applyMat(dup);toast('이미 라이브러리에 있는 자재라서 그것을 적용했습니다');lastRgBrand=brandId;return}
+    var path=null; if(rgBlob) path=await uploadBlob(rgBlob,'lib');
+    var rm=await rest('POST','materials',{body:Object.assign({},cand,{spec:spec,memo:'',photo_path:path,favorite:false}),prefer:'return=representation'});
+    var row=rm&&rm[0]; if(!row) throw new Error('등록 결과를 받지 못했습니다');
+    mats.push(row); lastRgBrand=brandId; rgBlob=null;
+    await applyMat(row); toast('라이브러리에 등록하고 적용했습니다');
+  }catch(e){var er2=$('rgErr');if(er2)er2.textContent=(e.code==='23505')?'이미 같은 자재가 등록되어 있습니다.':'실패: '+e.message}
+  finally{_rgSaving=false;var b2=$('rgSave');if(b2)b2.disabled=false}
+}
+/* 모달 안 클릭/입력 */
+$('slBody').addEventListener('click',async function(e){
+  var t=e.target, el, c=function(s){return t.closest(s)};
+  try{
+    if((el=c('[data-pktab]'))){slPick.tab=el.getAttribute('data-pktab');renderSlBody();return}
+    if((el=c('[data-pkcat]'))){slPick.cat=el.getAttribute('data-pkcat')||null;slPick.brand=null;renderPk();return}
+    if((el=c('[data-pkbrand]'))){slPick.brand=el.getAttribute('data-pkbrand')||null;renderPk();return}
+    if((el=c('[data-pkapply]'))){var m=mats.filter(function(x){return x.id===el.getAttribute('data-pkapply')})[0];if(m)await applyMat(m);return}
+    if((el=c('[data-pkproj]'))){var src=P.slots.filter(function(x){return x.id===el.getAttribute('data-pkproj')})[0];if(src)await applyProjSnap(src);return}
+    if(c('[data-slchange]')){slMode='pick';slPick.tab='lib';renderSlBody();return}
+    if(c('[data-slback]')){slMode='view';renderSlBody();return}
+    if(c('[data-slrelease]')){
+      await rest('PATCH','slots',{query:'id=eq.'+slEdit.id,body:{material_id:null,snapshot:null,spec:''}});
+      slEdit.material_id=null;slEdit.snapshot=null;slEdit.spec='';slMode='pick';slPick.tab='lib';renderSlBody();renderStage();touchProject();return}
+    if(c('#rgPick')){$('rgFile').click();return}
+    if(c('#rgSave')){registerAndApply();return}
+  }catch(x){$('slErr').textContent='실패: '+x.message}
+});
+$('slBody').addEventListener('input',function(e){if(e.target.id==='pkQ'){slPick.q=e.target.value;renderPk()}});
+$('slBody').addEventListener('change',function(e){
+  var id=e.target.id;
+  if(id==='rgCat')$('rgCatNewBox').hidden=e.target.value!=='__new__';
+  else if(id==='rgBrand')$('rgBrandNewBox').hidden=e.target.value!=='__new__';
+  else if(id==='rgFile'){var f=e.target.files[0];e.target.value='';if(f)rgTake(f)}
+});
+$('slBody').addEventListener('dragover',function(e){if(e.target.closest&&e.target.closest('#rgBox'))e.preventDefault()});
+$('slBody').addEventListener('drop',function(e){if(e.target.closest&&e.target.closest('#rgBox')){e.preventDefault();var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)rgTake(f)}});
+
+/* 저장 / 다음 칸 / 순서 / 삭제 */
 $('slClose').onclick=function(){$('slOv').hidden=true};
-$('slSave').onclick=async function(){
+async function saveSlot(thenNext){
   if(!slEdit) return; var l=norm($('slLabel').value);
   if(!l){$('slErr').textContent='칸 이름을 입력해 주세요';return}
-  try{await rest('PATCH','slots',{query:'id=eq.'+slEdit.id,body:{label:l}});slEdit.label=l;$('slOv').hidden=true;renderStage();touchProject()}
-  catch(e){$('slErr').textContent='저장 실패: '+e.message}
-};
+  var patch={label:l};
+  if(slotHasMat(slEdit)&&$('slPlace')){patch.place=norm($('slPlace').value);patch.spec=norm($('slSpec').value);patch.note=norm($('slNote').value)}
+  try{
+    await rest('PATCH','slots',{query:'id=eq.'+slEdit.id,body:patch});
+    Object.assign(slEdit,patch); renderStage(); touchProject();
+    if(thenNext){
+      var pg=curPage(), order=pageSlots(pg,'material').concat(pageSlots(pg,'product')), i=order.indexOf(slEdit), nx=order[i+1];
+      if(nx){openSlotModal(nx.id);return}
+      toast('이 페이지의 마지막 칸입니다');
+    }
+    $('slOv').hidden=true;
+  }catch(e){$('slErr').textContent='저장 실패: '+e.message}
+}
+$('slSave').onclick=function(){saveSlot(false)};
+$('slNext').onclick=function(){saveSlot(true)};
 $('slDel').onclick=async function(){
   if(!slEdit||!confirm('이 칸을 삭제할까요?')) return;
   try{await rest('DELETE','slots',{query:'id=eq.'+slEdit.id});P.slots=P.slots.filter(function(s){return s!==slEdit});$('slOv').hidden=true;renderStage();touchProject()}
@@ -1311,7 +1536,6 @@ async function moveSlot(dir){
 }
 $('slLeft').onclick=function(){moveSlot(-1)};
 $('slRight').onclick=function(){moveSlot(1)};
-
 
 /* ================= 로그인 / 시작 ================= */
 function showLogin(msg){
