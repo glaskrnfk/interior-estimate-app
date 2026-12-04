@@ -1123,7 +1123,7 @@ function renderSide(){
   P.pages.forEach(function(pg,i){
     var on=pg.id===P.pageId, mv=pg.kind==='space';
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
-      +(mv?'<span class="ops"><span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
+      +(mv?'<span class="ops"><span data-pgdup="'+pg.id+'" title="복제">⧉</span><span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
   });
   virtPages().forEach(function(pg,i){
     var on=pg.id===P.pageId;
@@ -1340,6 +1340,7 @@ document.addEventListener('click',function(e){
   if(c('#sbHome')){location.hash='#/';return}
   if(c('#sbPlan')){if(P.project.plan_path){showPlan(P.project.plan_path)}else openProjModal(P.project.id);return}
   if((el=c('[data-pgmove]'))){e.stopPropagation();movePage(el.getAttribute('data-id'),el.getAttribute('data-pgmove'));return}
+  if((el=c('[data-pgdup]'))){e.stopPropagation();duplicatePage(el.getAttribute('data-pgdup'));return}
   if((el=c('[data-pgdel]'))){e.stopPropagation();deletePage(el.getAttribute('data-pgdel'));return}
   if((el=c('[data-pg]'))){P.pageId=el.getAttribute('data-pg');P.imgSel=0;flushSaves();renderProject();return}
   if(c('#sbAddPg')){openPgModal();return}
@@ -1433,6 +1434,27 @@ async function movePage(id,dir){
   P.pages.sort(function(x,y){return x.sort-y.sort}); renderProject();
   try{await rest('PATCH','pages',{query:'id=eq.'+a.id,body:{sort:a.sort}});await rest('PATCH','pages',{query:'id=eq.'+b.id,body:{sort:b.sort}});touchProject()}
   catch(e){toast('순서 저장 실패: '+e.message)}
+}
+async function duplicatePage(id){
+  var pg=P.pages.filter(function(x){return x.id===id})[0]; if(!pg||pg.kind!=='space') return;
+  flushSaves();
+  try{
+    var body={project_id:P.project.id,kind:'space',title:(pg.title||'')+' (복사)',subtitle:pg.subtitle||'',sort:pg.sort+1,
+      image_path:pg.image_path||null,image_pos:pg.image_pos||null,image_meta:pg.image_meta||null,extra:JSON.parse(JSON.stringify(pg.extra||{}))};
+    var r=await rest('POST','pages',{body:body,prefer:'return=representation'}); if(!r||!r[0]) throw new Error('응답 없음');
+    var np=r[0], src=P.slots.filter(function(x){return x.page_id===id}).sort(function(a,b){return a.sort-b.sort});
+    if(src.length){
+      var rows=src.map(function(x){return {project_id:P.project.id,page_id:np.id,kind:x.kind,label:x.label,sort:x.sort,material_id:x.material_id||null,
+        snapshot:x.snapshot?JSON.parse(JSON.stringify(x.snapshot)):null,place:'',spec:x.spec||'',note:x.note||''}});
+      var rs=await rest('POST','slots',{body:rows,prefer:'return=representation'});
+      (rs||[]).forEach(function(x){P.slots.push(x)});
+    }
+    var idx=P.pages.indexOf(pg); P.pages.splice(idx+1,0,np);
+    var ch=[]; P.pages.forEach(function(x,i){var ns=(i+1)*10; if(x.sort!==ns){x.sort=ns;ch.push(x)}});
+    await Promise.all(ch.map(function(x){return rest('PATCH','pages',{query:'id=eq.'+x.id,body:{sort:x.sort}})}));
+    P.pageId=np.id; P.imgSel=0; renderProject(); touchProject();
+    toast('복제했습니다. 이름을 바꿔 주세요.');
+  }catch(e){toast('복제 실패: '+e.message)}
 }
 async function deletePage(id){
   var pg=P.pages.filter(function(x){return x.id===id})[0]; if(!pg||pg.kind==='cover') return;
