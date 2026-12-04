@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마감재 보드 · 라이브러리</title>
+<style>
+:root{--ink:#1d1d1f;--mute:#777;--line:#e3e3e0;--bg:#f6f5f2;--card:#fff;--gold:#e8b23a;--gold-d:#b98a1d;--red:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px}
+.btn:hover{border-color:#bbb}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#222;font-weight:600}
+.btn.danger{color:var(--red);border-color:#e6c3be}
+.btn.sm{padding:5px 10px;font-size:12px}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+label{display:block;font-size:12px;color:var(--mute);margin:12px 0 4px}
+/* login */
+#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:32px 28px;width:100%;max-width:360px}
+.login-box h1{margin:0 0 4px;font-size:20px;font-weight:600;letter-spacing:.5px}
+.login-box p{margin:0 0 18px;color:var(--mute);font-size:13px}
+.err{color:var(--red);font-size:12px;min-height:18px;margin-top:8px}
+/* app */
+header.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.5px}
+header.top .sp{flex:1}
+.bar{height:3px;background:var(--gold);width:28px;margin-right:4px;border-radius:2px}
+main{max-width:1200px;margin:0 auto;padding:16px 20px 60px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{max-width:320px}
+.row-title{font-size:11px;color:var(--mute);margin:12px 0 6px;letter-spacing:.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .n{font-size:11px;opacity:.6}
+.chip.add{border-style:dashed;color:var(--mute)}
+.chip .ed{font-size:11px;opacity:.8;padding:0 2px}
+.chip img{width:18px;height:18px;object-fit:contain;background:#fff;border-radius:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
+.card:hover{border-color:#bbb}
+.card .ph{aspect-ratio:4/3;background:#efede8;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:12px}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .inf{padding:9px 10px}
+.card .b{font-size:11px;color:var(--mute)}
+.card .p{font-size:13px;font-weight:600;margin-top:2px;word-break:break-all}
+.card .c{font-size:12px;color:#444;margin-top:2px}
+.card .star{position:absolute;top:6px;right:8px;font-size:18px;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.6);background:none;border:none;padding:0}
+.card .star.on{color:var(--gold)}
+.card .nophoto{position:absolute;left:6px;top:6px;font-size:10px;background:#fff;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mute)}
+.empty{text-align:center;color:var(--mute);padding:50px 10px;line-height:1.8}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:20}
+.md{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:520px}
+.md h2{margin:0 0 6px;font-size:16px}
+.md .acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.md .acts .sp{flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-box{border:1.5px dashed #ccc;border-radius:10px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;color:var(--mute);font-size:12px}
+.photo-box.drag{border-color:var(--gold);background:#fffaf0}
+.photo-box img{max-width:100%;max-height:220px;border-radius:6px}
+.inl{display:flex;gap:6px}
+.inl select{flex:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:50;max-width:90%}
+.hint{font-size:11px;color:var(--mute);margin-top:4px}
+@media(max-width:560px){.two{grid-template-columns:1fr}main{padding:12px}}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<div id="loginView" hidden>
+  <form class="login-box" id="loginForm">
+    <h1>마감재 보드</h1>
+    <p>정결디자인스튜디오 · 로그인</p>
+    <label>이메일</label>
+    <input id="lgMail" type="email" autocomplete="username" required>
+    <label>비밀번호</label>
+    <input id="lgPw" type="password" autocomplete="current-password" required>
+    <div class="err" id="lgErr"></div>
+    <button class="btn pri" style="width:100%;margin-top:6px" id="lgBtn">로그인</button>
+  </form>
+</div>
+
+<!-- 앱 -->
+<div id="appView" hidden>
+  <header class="top">
+    <span class="bar"></span><h1>마감재 라이브러리</h1>
+    <span class="sp"></span>
+    <button class="btn sm" id="btnExport">백업(내보내기)</button>
+    <button class="btn sm" id="btnLogout">로그아웃</button>
+  </header>
+  <main>
+    <div class="toolbar">
+      <input id="q" placeholder="검색 (브랜드·제품명·번호·색상·메모)">
+      <button class="btn gold" id="btnAdd">+ 자재 등록</button>
+      <span class="hint" id="count"></span>
+    </div>
+    <div class="row-title">카테고리</div>
+    <div class="chips" id="catChips"></div>
+    <div class="row-title" id="brandTitle">브랜드</div>
+    <div class="chips" id="brandChips"></div>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden></div>
+  </main>
+</div>
+
+<!-- 자재 모달 -->
+<div class="ov" id="matOv" hidden>
+  <div class="md">
+    <h2 id="matTitle">자재 등록</h2>
+    <div class="two">
+      <div><label>카테고리 *</label><select id="mCat"></select></div>
+      <div><label>브랜드 *</label>
+        <div class="inl"><select id="mBrand"></select><button type="button" class="btn sm" id="mBrandAdd">+</button></div>
+      </div>
+    </div>
+    <label>제품명 / 시리즈</label><input id="mProd" placeholder="예: 발렌무디, 디아망 포티스, 스토리 보드">
+    <div class="two">
+      <div><label>번호 (모델 넘버)</label><input id="mCode" placeholder="예: PX450 new"></div>
+      <div><label>색상명</label><input id="mColor" placeholder="예: 스웨이드 페인트/크림"></div>
+    </div>
+    <label>규격 (기본값 · 적용할 때 수정 가능)</label><input id="mSpec" placeholder="예: 폭 1.06m × 길이 15.5m">
+    <label>메모</label><textarea id="mMemo"></textarea>
+    <label>사진</label>
+    <div class="photo-box" id="photoBox">
+      <div id="photoPrev">사진을 끌어다 놓거나, 붙여넣기(Ctrl+V), 또는 버튼으로 선택</div>
+      <button type="button" class="btn sm" id="btnPick">이미지 파일 선택</button>
+      <input type="file" id="fileIn" accept="image/*" hidden>
+    </div>
+    <div class="hint">저장할 때 자동으로 줄여서 올라갑니다 (긴 변 800px 안팎). 사진 없이도 저장은 됩니다.</div>
+    <div class="err" id="mErr"></div>
+    <div class="acts">
+      <button class="btn pri" id="mSave">저장</button>
+      <button class="btn" id="mSaveNext">저장하고 다음 등록</button>
+      <button class="btn" id="mFav" title="즐겨찾기">☆</button>
+      <span class="sp"></span>
+      <button class="btn danger" id="mDel" hidden>삭제</button>
+      <button class="btn" id="mClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 카테고리 모달 -->
+<div class="ov" id="catOv" hidden>
+  <div class="md">
+    <h2 id="catTitle">카테고리</h2>
+    <label>이름 *</label><input id="cName" placeholder="예: 필름">
+    <div class="two">
+      <div><label>리스트 구분 (대분류)</label><input id="cGroup" placeholder="예: 수장재 / 가구재 / 바닥재"></div>
+      <div><label>중분류 (없으면 비움)</label><input id="cSub" placeholder="예: 위생 / 위생금구류"></div>
+    </div>
+    <label>순서 (작을수록 앞)</label><input id="cSort" type="number">
+    <div class="hint">대분류·중분류는 나중에 마감재 리스트의 '구분' 칸에 자동으로 들어갑니다.</div>
+    <div class="err" id="cErr"></div>
+    <div class="acts">
+      <button class="btn pri" id="cSave">저장</button>
+      <span class="sp"></span>
+      <button class="btn danger" id="cDel" hidden>삭제</button>
+      <button class="btn" id="cClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 브랜드 모달 -->
+<div class="ov" id="brOv" hidden>
+  <div class="md">
+    <h2 id="brTitle">브랜드</h2>
+    <label>이름 *</label><input id="bName" placeholder="예: 영림, 한솔, LX Z:IN">
+    <label>로고 (선택 · 리스트의 브랜드 칸에 쓰입니다)</label>
+    <div class="photo-box" id="logoBox">
+      <div id="logoPrev">로고 이미지 없음</div>
+      <button type="button" class="btn sm" id="btnLogoPick">로고 파일 선택</button>
+      <input type="file" id="logoIn" accept="image/*" hidden>
+    </div>
+    <div class="err" id="bErr"></div>
+    <div class="acts">
+      <button class="btn pri" id="bSave">저장</button>
+      <span class="sp"></span>
+      <button class="btn danger" id="bDel" hidden>삭제</button>
+      <button class="btn" id="bClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ================= 설정 ================= */
+var SB_URL = 'https://qpbrrkhipmkiiedixmzl.supabase.co';
+var SB_KEY = 'sb_publishable_zcHSC0oQdiUgure4dTK6mw_4U5EOaz0';
+var LS = {tok:'bd_token', ref:'bd_refresh', exp:'bd_exp', uid:'bd_uid'};
+var DEFAULT_CATS = [
+  ['도배','수장재',''],['페인트','수장재',''],['필름','수장재',''],['타일','수장재',''],['슬랩·석재','수장재',''],
+  ['가구 판재','가구재',''],['마루','바닥재',''],
+  ['후드','주방기기',''],['싱크볼','주방기기',''],['주방 수전','주방기기',''],
+  ['양변기','욕실','위생'],['세면대','욕실','위생'],['욕실 수전·금구','욕실','위생금구류'],
+  ['조명','조명',''],['가전','가전','']
+];
+
+/* ================= 유틸 ================= */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function uuid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c=='x'?r:(r&3|8)).toString(16)})}
+var _tt=null;
+function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(_tt);_tt=setTimeout(function(){t.hidden=true},3200)}
+function jwtSub(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}}
+function norm(s){return String(s==null?'':s).trim()}
+function lc(s){return norm(s).toLowerCase()}
+
+/* ================= 세션 / 토큰 자동 갱신 ================= */
+var S = {tok:lsGet(LS.tok), ref:lsGet(LS.ref), exp:+lsGet(LS.exp)||0, uid:lsGet(LS.uid)};
+function saveSession(d){
+  S.tok=d.access_token; S.ref=d.refresh_token;
+  S.exp = d.expires_at ? d.expires_at*1000 : Date.now()+(d.expires_in||3600)*1000;
+  S.uid = (d.user&&d.user.id) || jwtSub(S.tok) || S.uid;
+  lsSet(LS.tok,S.tok); lsSet(LS.ref,S.ref); lsSet(LS.exp,String(S.exp)); lsSet(LS.uid,S.uid||'');
+}
+function clearSession(){S.tok=S.ref=null;S.exp=0;S.uid=null;lsDel(LS.tok);lsDel(LS.ref);lsDel(LS.exp);lsDel(LS.uid)}
+var _refreshing=null;
+function refreshSession(){
+  // 다른 탭이 이미 갱신했다면 그 토큰을 쓴다 (refresh 토큰 중복 사용 방지)
+  var lt=lsGet(LS.tok), le=+lsGet(LS.exp)||0;
+  if(lt && le>S.exp+1000 && le-Date.now()>60000){S.tok=lt;S.exp=le;S.ref=lsGet(LS.ref);S.uid=lsGet(LS.uid)||S.uid;return Promise.resolve(true)}
+  if(_refreshing) return _refreshing;
+  if(!S.ref) return Promise.resolve(false);
+  _refreshing=fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.ref})})
+    .then(function(r){
+      if(r.ok) return r.json().then(function(d){saveSession(d);return true});
+      if(r.status===400||r.status===401||r.status===403){clearSession();}
+      return false;
+    }).catch(function(){return false})
+    .then(function(v){_refreshing=null;return v});
+  return _refreshing;
+}
+function ensureFresh(){ return (S.tok && S.exp-Date.now()<120000) ? refreshSession() : Promise.resolve(true) }
+async function api(path,opt){
+  opt=opt||{};
+  await ensureFresh();
+  function go(){var h=Object.assign({apikey:SB_KEY,Authorization:'Bearer '+S.tok},opt.headers||{});return fetch(SB_URL+path,Object.assign({},opt,{headers:h}))}
+  var r=await go();
+  if(r.status===401 && await refreshSession()) r=await go();
+  if(r.status===401){showLogin('로그인이 만료되었습니다. 다시 로그인해 주세요.')}
+  return r;
+}
+async function errOf(r){var e={};try{e=await r.json()}catch(_){};var m=new Error(e.message||e.error_description||e.error||('HTTP '+r.status));m.status=r.status;m.code=e.code;return m}
+async function rest(method,table,o){
+  o=o||{}; var h={};
+  if(o.body!==undefined) h['Content-Type']='application/json';
+  if(o.prefer) h.Prefer=o.prefer;
+  var r=await api('/rest/v1/'+table+(o.query?'?'+o.query:''),{method:method,headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined});
+  if(!r.ok) throw await errOf(r);
+  if(r.status===204) return null;
+  try{return await r.json()}catch(e){return null}
+}
+async function fetchAll(table,query){
+  var out=[],from=0;
+  for(;;){
+    var r=await api('/rest/v1/'+table+'?'+query,{headers:{Range:from+'-'+(from+999),'Range-Unit':'items'}});
+    if(!r.ok) throw await errOf(r);
+    var a=await r.json(); out=out.concat(a);
+    if(a.length<1000) break; from+=1000;
+  }
+  return out;
+}
+setInterval(function(){if(S.tok&&!$('appView').hidden)ensureFresh()},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.tok)ensureFresh()});
+
+/* ================= 이미지: 축소 / 업로드 / 서명 URL ================= */
+function loadImg(file){return new Promise(function(res,rej){
+  var u=URL.createObjectURL(file),i=new Image();
+  i.onload=function(){URL.revokeObjectURL(u);res(i)};
+  i.onerror=function(){URL.revokeObjectURL(u);rej(new Error('이미지를 읽을 수 없습니다 (JPG/PNG/WebP만 가능, 아이폰 HEIC는 JPG로 변환 필요)'))};
+  i.src=u;
+})}
+async function resizeImage(file,maxSide,type,q){
+  var img=await loadImg(file), w=img.naturalWidth, h=img.naturalHeight;
+  var sc=Math.min(1,maxSide/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
+  var c=document.createElement('canvas'); c.width=w; c.height=h;
+  var x=c.getContext('2d');
+  if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}
+  x.drawImage(img,0,0,w,h);
+  return new Promise(function(res,rej){c.toBlob(function(b){b?res(b):rej(new Error('이미지 변환 실패'))},type,q)});
+}
+async function uploadBlob(blob,kind){
+  if(!S.uid) S.uid=jwtSub(S.tok);
+  var ext=blob.type==='image/png'?'png':'jpg';
+  var path=S.uid+'/'+kind+'/'+uuid()+'.'+ext;
+  var r=await api('/storage/v1/object/board/'+path,{method:'POST',headers:{'Content-Type':blob.type,'x-upsert':'false'},body:blob});
+  if(!r.ok){var e=await errOf(r);throw new Error('사진 업로드 실패: '+e.message)}
+  return path;
+}
+var urlCache={};
+async function signPaths(paths){
+  var need=[],seen={};
+  paths.forEach(function(p){if(p&&!seen[p]){seen[p]=1;var c=urlCache[p];if(!c||c.exp<Date.now())need.push(p)}});
+  for(var i=0;i<need.length;i+=100){
+    var chunk=need.slice(i,i+100);
+    var r=await api('/storage/v1/object/sign/board',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:21600,paths:chunk})});
+    if(!r.ok) continue;
+    var a=await r.json();
+    chunk.forEach(function(p,k){var it=a[k];if(it&&it.signedURL)urlCache[p]={url:SB_URL+'/storage/v1'+it.signedURL,exp:Date.now()+5*3600*1000}});
+  }
+}
+async function hydrateImages(root){
+  var imgs=[].slice.call((root||document).querySelectorAll('img[data-path]'));
+  await signPaths(imgs.map(function(i){return i.getAttribute('data-path')}));
+  imgs.forEach(function(i){var c=urlCache[i.getAttribute('data-path')];if(c)i.src=c.url});
+}
+
+/* ================= 데이터 ================= */
+var cats=[],brands=[],mats=[];
+var sel={cat:null,brand:null,q:''};
+async function loadAll(){
+  var r=await Promise.all([
+    fetchAll('categories','select=*&order=sort.asc,name.asc'),
+    fetchAll('brands','select=*&order=name.asc'),
+    fetchAll('materials','select=*&order=created_at.asc')
+  ]);
+  cats=r[0];brands=r[1];mats=r[2];
+}
+function catById(id){return cats.filter(function(c){return c.id===id})[0]}
+function brandById(id){return brands.filter(function(b){return b.id===id})[0]}
+function collator(a,b){return String(a).localeCompare(String(b),'ko',{numeric:true})}
+
+function filtered(opts){
+  opts=opts||{};
+  var q=lc(sel.q);
+  return mats.filter(function(m){
+    if(sel.cat && m.category_id!==sel.cat) return false;
+    if(!opts.ignoreBrand && sel.brand && m.brand_id!==sel.brand) return false;
+    if(q){
+      var b=brandById(m.brand_id);
+      var hay=lc([b&&b.name,m.product_name,m.code,m.color_name,m.memo].join(' '));
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  });
+}
+function sortMats(a){
+  return a.slice().sort(function(x,y){
+    if(x.favorite!==y.favorite) return x.favorite?-1:1;
+    if(x.use_count!==y.use_count) return y.use_count-x.use_count;
+    var bx=(brandById(x.brand_id)||{}).name||'', by=(brandById(y.brand_id)||{}).name||'';
+    return collator(bx,by)||collator(x.product_name,y.product_name)||collator(x.code,y.code);
+  });
+}
+
+/* ================= 렌더 ================= */
+function render(){
+  // 카테고리 칩
+  var counts={};mats.forEach(function(m){counts[m.category_id]=(counts[m.category_id]||0)+1});
+  var h='<button class="chip'+(sel.cat?'':' on')+'" data-cat="">전체 <span class="n">'+mats.length+'</span></button>';
+  cats.forEach(function(c){
+    var on=sel.cat===c.id;
+    h+='<button class="chip'+(on?' on':'')+'" data-cat="'+c.id+'">'+esc(c.name)+' <span class="n">'+(counts[c.id]||0)+'</span>'+(on?'<span class="ed" data-editcat="'+c.id+'" title="카테고리 수정">✎</span>':'')+'</button>';
+  });
+  h+='<button class="chip add" id="chipAddCat">+ 카테고리</button>';
+  $('catChips').innerHTML=h;
+
+  // 브랜드 칩 (현재 카테고리/검색 기준)
+  var base=filtered({ignoreBrand:true}), bc={};
+  base.forEach(function(m){bc[m.brand_id]=(bc[m.brand_id]||0)+1});
+  var bl=brands.filter(function(b){return bc[b.id]}).sort(function(a,b){return collator(a.name,b.name)});
+  if(sel.brand && !bc[sel.brand]) sel.brand=null;
+  var bh='<button class="chip'+(sel.brand?'':' on')+'" data-brand="">전체 <span class="n">'+base.length+'</span></button>';
+  bl.forEach(function(b){
+    var on=sel.brand===b.id;
+    bh+='<button class="chip'+(on?' on':'')+'" data-brand="'+b.id+'">'+(b.logo_path?'<img data-path="'+esc(b.logo_path)+'" alt="">':'')+esc(b.name)+' <span class="n">'+bc[b.id]+'</span>'+(on?'<span class="ed" data-editbrand="'+b.id+'" title="브랜드 수정">✎</span>':'')+'</button>';
+  });
+  bh+='<button class="chip add" id="chipAddBrand">+ 브랜드</button>';
+  $('brandChips').innerHTML=bh;
+
+  // 카드
+  var list=sortMats(filtered());
+  $('count').textContent=list.length+'건';
+  var g='';
+  list.forEach(function(m){
+    var b=brandById(m.brand_id)||{name:'?'};
+    g+='<div class="card" data-id="'+m.id+'"><div class="ph">'+(m.photo_path?'<img loading="lazy" data-path="'+esc(m.photo_path)+'" alt="">':'사진 없음')+'</div>'
+      +(m.photo_path?'':'<span class="nophoto">사진 없음</span>')
+      +'<button class="star'+(m.favorite?' on':'')+'" data-fav="'+m.id+'" title="즐겨찾기">'+(m.favorite?'★':'☆')+'</button>'
+      +'<div class="inf"><div class="b">'+esc(b.name)+'</div><div class="p">'+esc(m.product_name||m.code||'(이름 없음)')+'</div>'
+      +'<div class="c">'+esc([m.product_name?m.code:'',m.color_name].filter(Boolean).join(' · '))+'</div></div></div>';
+  });
+  $('grid').innerHTML=g;
+  var em=$('empty');
+  if(!mats.length){
+    em.hidden=false;
+    em.innerHTML=cats.length?'아직 등록된 자재가 없습니다.<br>위의 <b>+ 자재 등록</b>으로 하나씩 채워 보세요.'
+      :'먼저 카테고리를 만들어야 합니다.<br><button class="btn gold" id="btnSeed" style="margin-top:10px">기본 카테고리 만들기</button><br><span class="hint">필름·도배·마루·타일·양변기 등 15개 (이후 수정·삭제 가능)</span>';
+  } else if(!list.length){em.hidden=false;em.textContent='조건에 맞는 자재가 없습니다.'}
+  else em.hidden=true;
+  hydrateImages($('appView'));
+}
+
+/* ================= 이벤트(위임) ================= */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  var ec=t.closest&&t.closest('[data-editcat]'); if(ec){e.stopPropagation();openCat(ec.getAttribute('data-editcat'));return}
+  var eb=t.closest&&t.closest('[data-editbrand]'); if(eb){e.stopPropagation();openBrand(eb.getAttribute('data-editbrand'));return}
+  var cb=t.closest&&t.closest('[data-cat]'); if(cb){sel.cat=cb.getAttribute('data-cat')||null;sel.brand=null;render();return}
+  var bb=t.closest&&t.closest('[data-brand]'); if(bb){sel.brand=bb.getAttribute('data-brand')||null;render();return}
+  var st=t.closest&&t.closest('[data-fav]'); if(st){e.stopPropagation();toggleFav(st.getAttribute('data-fav'));return}
+  var cd=t.closest&&t.closest('.card'); if(cd){openMat(cd.getAttribute('data-id'));return}
+  if(t.id==='chipAddCat') openCat(null);
+  if(t.id==='chipAddBrand') openBrand(null);
+  if(t.id==='btnSeed') seedCats();
+});
+$('q').addEventListener('input',function(){sel.q=this.value;render()});
+$('btnAdd').onclick=function(){openMat(null)};
+$('btnLogout').onclick=function(){clearSession();showLogin('')};
+$('btnExport').onclick=exportMenu;
+
+async function toggleFav(id){
+  var m=mats.filter(function(x){return x.id===id})[0]; if(!m)return;
+  var nv=!m.favorite;
+  try{await rest('PATCH','materials',{query:'id=eq.'+id,body:{favorite:nv}});m.favorite=nv;render()}
+  catch(e){toast('즐겨찾기 저장 실패: '+e.message)}
+}
+async function seedCats(){
+  try{
+    var rows=DEFAULT_CATS.map(function(c,i){return {name:c[0],list_group:c[1],list_sub:c[2],sort:(i+1)*10}});
+    await rest('POST','categories',{body:rows,prefer:'return=minimal'});
+    await loadAll();render();toast('기본 카테고리를 만들었습니다');
+  }catch(e){toast('실패: '+e.message)}
+}
+
+/* ================= 자재 모달 ================= */
+var mEdit=null, mBlob=null, mBlobUrl=null, mFav=false;
+function fillSelects(selCat,selBrand){
+  $('mCat').innerHTML=cats.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join('');
+  var bl=brands.slice().sort(function(a,b){return collator(a.name,b.name)});
+  $('mBrand').innerHTML='<option value="">— 선택 —</option>'+bl.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>'}).join('');
+  if(selCat)$('mCat').value=selCat; if(selBrand)$('mBrand').value=selBrand;
+}
+function setPhotoPreview(path,blobUrl){
+  var p=$('photoPrev');
+  if(blobUrl){p.innerHTML='<img src="'+blobUrl+'" alt="">';}
+  else if(path){p.innerHTML='<img data-path="'+esc(path)+'" alt="">';hydrateImages(p)}
+  else p.textContent='사진을 끌어다 놓거나, 붙여넣기(Ctrl+V), 또는 버튼으로 선택';
+}
+function openMat(id,keep){
+  if(!cats.length){toast('카테고리를 먼저 만들어 주세요');return}
+  mEdit=id?mats.filter(function(x){return x.id===id})[0]:null;
+  mBlob=null; if(mBlobUrl){URL.revokeObjectURL(mBlobUrl);mBlobUrl=null}
+  $('mErr').textContent='';
+  $('matTitle').textContent=mEdit?'자재 수정':'자재 등록';
+  $('mDel').hidden=!mEdit; $('mSaveNext').hidden=!!mEdit;
+  if(mEdit){
+    fillSelects(mEdit.category_id,mEdit.brand_id);
+    $('mProd').value=mEdit.product_name;$('mCode').value=mEdit.code;$('mColor').value=mEdit.color_name;
+    $('mSpec').value=mEdit.spec;$('mMemo').value=mEdit.memo;mFav=!!mEdit.favorite;
+    setPhotoPreview(mEdit.photo_path,null);
+  } else {
+    var c=keep?keep.cat:(sel.cat||(cats[0]&&cats[0].id)), b=keep?keep.brand:sel.brand;
+    fillSelects(c,b);
+    $('mProd').value=keep?keep.prod:'';$('mCode').value='';$('mColor').value='';$('mSpec').value=keep?keep.spec:'';$('mMemo').value='';mFav=false;
+    setPhotoPreview(null,null);
+  }
+  $('mFav').textContent=mFav?'★':'☆';
+  $('matOv').hidden=false;
+  setTimeout(function(){(mEdit?$('mProd'):$('mCode')).focus()},30);
+}
+function closeMat(){$('matOv').hidden=true}
+$('mClose').onclick=closeMat;
+$('mFav').onclick=function(){mFav=!mFav;this.textContent=mFav?'★':'☆'};
+$('mBrandAdd').onclick=function(){openBrand(null,function(nb){fillSelects($('mCat').value,nb.id)})};
+$('btnPick').onclick=function(){$('fileIn').click()};
+$('fileIn').onchange=function(){if(this.files[0])takePhoto(this.files[0]);this.value=''};
+async function takePhoto(file){
+  try{
+    var b=await resizeImage(file,800,'image/jpeg',0.85);
+    mBlob=b; if(mBlobUrl)URL.revokeObjectURL(mBlobUrl); mBlobUrl=URL.createObjectURL(b);
+    setPhotoPreview(null,mBlobUrl);
+  }catch(e){$('mErr').textContent=e.message}
+}
+var pb=$('photoBox');
+pb.addEventListener('dragover',function(e){e.preventDefault();pb.classList.add('drag')});
+pb.addEventListener('dragleave',function(){pb.classList.remove('drag')});
+pb.addEventListener('drop',function(e){e.preventDefault();pb.classList.remove('drag');var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)takePhoto(f)});
+document.addEventListener('paste',function(e){
+  if($('matOv').hidden||!e.clipboardData) return;
+  var items=e.clipboardData.items||[];
+  for(var i=0;i<items.length;i++){if(items[i].type.indexOf('image/')===0){var f=items[i].getAsFile();if(f){takePhoto(f);e.preventDefault()}break}}
+});
+
+function dupOf(m,exceptId){
+  return mats.filter(function(x){
+    return x.id!==exceptId && x.category_id===m.category_id && x.brand_id===m.brand_id &&
+      lc(x.product_name)===lc(m.product_name) && lc(x.code)===lc(m.code) && lc(x.color_name)===lc(m.color_name);
+  })[0];
+}
+var _saving=false;
+async function saveMat(next){
+  if(_saving) return;
+  var m={category_id:$('mCat').value,brand_id:$('mBrand').value,product_name:norm($('mProd').value),code:norm($('mCode').value),
+    color_name:norm($('mColor').value),spec:norm($('mSpec').value),memo:norm($('mMemo').value),favorite:mFav};
+  var er=$('mErr'); er.textContent='';
+  if(!m.category_id){er.textContent='카테고리를 선택해 주세요';return}
+  if(!m.brand_id){er.textContent='브랜드를 선택해 주세요 (+ 버튼으로 새 브랜드 추가)';return}
+  if(!m.product_name&&!m.code){er.textContent='제품명 또는 번호 중 하나는 입력해 주세요';return}
+  var d=dupOf(m,mEdit&&mEdit.id);
+  if(d){er.textContent='이미 같은 자재가 등록되어 있습니다 (카테고리·브랜드·제품명·번호·색상 동일).';return}
+  _saving=true; $('mSave').disabled=$('mSaveNext').disabled=true;
+  try{
+    var path=mEdit?mEdit.photo_path:null;
+    if(mBlob) path=await uploadBlob(mBlob,'lib');   // 이전 사진 파일은 지우지 않음 (과거 보드가 참조할 수 있음)
+    m.photo_path=path||null;
+    var row;
+    if(mEdit){
+      var r=await rest('PATCH','materials',{query:'id=eq.'+mEdit.id,body:m,prefer:'return=representation'});
+      row=r&&r[0]; if(row) mats[mats.indexOf(mEdit)]=row;
+    } else {
+      var r2=await rest('POST','materials',{body:m,prefer:'return=representation'});
+      row=r2&&r2[0]; if(row) mats.push(row);
+    }
+    var keep=next?{cat:m.category_id,brand:m.brand_id,prod:m.product_name,spec:m.spec}:null;
+    closeMat(); sel.cat=m.category_id; render(); toast(mEdit?'수정했습니다':'등록했습니다');
+    if(next) openMat(null,keep);
+  }catch(e){
+    er.textContent=(e.code==='23505')?'이미 같은 자재가 등록되어 있습니다.':'저장 실패: '+e.message;
+  }finally{_saving=false;$('mSave').disabled=$('mSaveNext').disabled=false}
+}
+$('mSave').onclick=function(){saveMat(false)};
+$('mSaveNext').onclick=function(){saveMat(true)};
+$('mDel').onclick=async function(){
+  if(!mEdit||!confirm('이 자재를 라이브러리에서 삭제할까요?\n(사진 파일은 보존됩니다)'))return;
+  try{await rest('DELETE','materials',{query:'id=eq.'+mEdit.id});mats=mats.filter(function(x){return x!==mEdit});closeMat();render();toast('삭제했습니다')}
+  catch(e){$('mErr').textContent='삭제 실패: '+e.message}
+};
+
+/* ================= 카테고리 모달 ================= */
+var cEdit=null;
+function openCat(id){
+  cEdit=id?catById(id):null; $('cErr').textContent='';
+  $('catTitle').textContent=cEdit?'카테고리 수정':'카테고리 추가';
+  $('cName').value=cEdit?cEdit.name:''; $('cGroup').value=cEdit?cEdit.list_group:''; $('cSub').value=cEdit?cEdit.list_sub:'';
+  $('cSort').value=cEdit?cEdit.sort:(cats.reduce(function(a,c){return Math.max(a,c.sort)},0)+10);
+  $('cDel').hidden=!cEdit; $('catOv').hidden=false; setTimeout(function(){$('cName').focus()},30);
+}
+$('cClose').onclick=function(){$('catOv').hidden=true};
+$('cSave').onclick=async function(){
+  var o={name:norm($('cName').value),list_group:norm($('cGroup').value),list_sub:norm($('cSub').value),sort:parseInt($('cSort').value,10)||0};
+  if(!o.name){$('cErr').textContent='이름을 입력해 주세요';return}
+  if(cats.some(function(c){return c.id!==(cEdit&&cEdit.id)&&lc(c.name)===lc(o.name)})){$('cErr').textContent='같은 이름의 카테고리가 있습니다';return}
+  try{
+    if(cEdit){await rest('PATCH','categories',{query:'id=eq.'+cEdit.id,body:o})}
+    else{var r=await rest('POST','categories',{body:o,prefer:'return=representation'});if(r&&r[0])sel.cat=r[0].id}
+    await loadAll();$('catOv').hidden=true;render();toast('저장했습니다');
+  }catch(e){$('cErr').textContent=(e.code==='23505')?'같은 이름의 카테고리가 있습니다':'저장 실패: '+e.message}
+};
+$('cDel').onclick=async function(){
+  if(!cEdit)return;
+  var n=mats.filter(function(m){return m.category_id===cEdit.id}).length;
+  if(n){$('cErr').textContent='이 카테고리에 자재 '+n+'건이 있어 삭제할 수 없습니다. 자재를 먼저 옮기거나 삭제하세요.';return}
+  if(!confirm('카테고리 "'+cEdit.name+'"을(를) 삭제할까요?'))return;
+  try{await rest('DELETE','categories',{query:'id=eq.'+cEdit.id});if(sel.cat===cEdit.id)sel.cat=null;await loadAll();$('catOv').hidden=true;render()}
+  catch(e){$('cErr').textContent='삭제 실패: '+e.message}
+};
+
+/* ================= 브랜드 모달 ================= */
+var bEdit=null,bBlob=null,bBlobUrl=null,bDone=null;
+function openBrand(id,done){
+  bEdit=id?brandById(id):null; bDone=done||null; bBlob=null; if(bBlobUrl){URL.revokeObjectURL(bBlobUrl);bBlobUrl=null}
+  $('bErr').textContent=''; $('brTitle').textContent=bEdit?'브랜드 수정':'브랜드 추가';
+  $('bName').value=bEdit?bEdit.name:''; $('bDel').hidden=!bEdit;
+  var lp=$('logoPrev');
+  if(bEdit&&bEdit.logo_path){lp.innerHTML='<img data-path="'+esc(bEdit.logo_path)+'" alt="">';hydrateImages(lp)} else lp.textContent='로고 이미지 없음';
+  $('brOv').hidden=false; setTimeout(function(){$('bName').focus()},30);
+}
+$('bClose').onclick=function(){$('brOv').hidden=true};
+$('btnLogoPick').onclick=function(){$('logoIn').click()};
+$('logoIn').onchange=async function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  try{bBlob=await resizeImage(f,400,'image/png');if(bBlobUrl)URL.revokeObjectURL(bBlobUrl);bBlobUrl=URL.createObjectURL(bBlob);$('logoPrev').innerHTML='<img src="'+bBlobUrl+'" alt="">'}
+  catch(e){$('bErr').textContent=e.message}
+};
+$('bSave').onclick=async function(){
+  var name=norm($('bName').value);
+  if(!name){$('bErr').textContent='이름을 입력해 주세요';return}
+  if(brands.some(function(b){return b.id!==(bEdit&&bEdit.id)&&lc(b.name)===lc(name)})){$('bErr').textContent='이미 있는 브랜드입니다 (대소문자 무시)';return}
+  try{
+    var o={name:name}; if(bBlob) o.logo_path=await uploadBlob(bBlob,'brand');
+    var saved;
+    if(bEdit){var r=await rest('PATCH','brands',{query:'id=eq.'+bEdit.id,body:o,prefer:'return=representation'});saved=r&&r[0]}
+    else{var r2=await rest('POST','brands',{body:o,prefer:'return=representation'});saved=r2&&r2[0]}
+    await loadAll(); $('brOv').hidden=true; render(); toast('저장했습니다');
+    if(bDone&&saved) bDone(saved);
+  }catch(e){$('bErr').textContent=(e.code==='23505')?'이미 있는 브랜드입니다':'저장 실패: '+e.message}
+};
+$('bDel').onclick=async function(){
+  if(!bEdit)return;
+  var n=mats.filter(function(m){return m.brand_id===bEdit.id}).length;
+  if(n){$('bErr').textContent='이 브랜드에 자재 '+n+'건이 있어 삭제할 수 없습니다.';return}
+  if(!confirm('브랜드 "'+bEdit.name+'"을(를) 삭제할까요?'))return;
+  try{await rest('DELETE','brands',{query:'id=eq.'+bEdit.id});if(sel.brand===bEdit.id)sel.brand=null;await loadAll();$('brOv').hidden=true;render()}
+  catch(e){$('bErr').textContent='삭제 실패: '+e.message}
+};
+
+/* ================= 백업(내보내기) ================= */
+function download(name,text,type){
+  var b=new Blob([text],{type:type}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function exportMenu(){
+  var d=new Date().toISOString().slice(0,10);
+  var kind=prompt('백업 형식을 입력하세요\n1 = JSON (전체 데이터, 복원용)\n2 = CSV (엑셀용)','1');
+  if(kind==='1'){
+    download('board-library-'+d+'.json',JSON.stringify({exported_at:new Date().toISOString(),categories:cats,brands:brands,materials:mats},null,1),'application/json');
+    toast('JSON 저장 (사진 파일은 포함되지 않습니다)');
+  } else if(kind==='2'){
+    var head=['카테고리','대분류','중분류','브랜드','제품명','번호','색상명','규격','메모','즐겨찾기','사진경로'];
+    var rows=[head].concat(sortMats(mats).map(function(m){
+      var c=catById(m.category_id)||{},b=brandById(m.brand_id)||{};
+      return [c.name,c.list_group,c.list_sub,b.name,m.product_name,m.code,m.color_name,m.spec,m.memo,m.favorite?'Y':'',m.photo_path||''];
+    }));
+    var csv='﻿'+rows.map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n');
+    download('board-library-'+d+'.csv',csv,'text/csv;charset=utf-8');
+    toast('CSV 저장 (사진 파일은 포함되지 않습니다)');
+  }
+}
+
+/* ================= 로그인 / 시작 ================= */
+function showLogin(msg){
+  $('appView').hidden=true; $('loginView').hidden=false; $('lgErr').textContent=msg||'';
+  ['matOv','catOv','brOv'].forEach(function(i){$(i).hidden=true});
+}
+async function startApp(){
+  $('loginView').hidden=true; $('appView').hidden=false;
+  try{await loadAll();render()}
+  catch(e){toast('불러오기 실패: '+e.message)}
+}
+$('loginForm').addEventListener('submit',async function(e){
+  e.preventDefault(); var er=$('lgErr'); er.textContent=''; $('lgBtn').disabled=true;
+  try{
+    var r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:norm($('lgMail').value),password:$('lgPw').value})});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok){er.textContent=(d.error_code==='invalid_credentials'||r.status===400)?'이메일 또는 비밀번호가 올바르지 않습니다':'로그인 실패: '+(d.msg||d.error_description||r.status);return}
+    saveSession(d); $('lgPw').value=''; await startApp();
+  }catch(x){er.textContent='네트워크 오류: '+x.message}
+  finally{$('lgBtn').disabled=false}
+});
+async function initPage(){
+  if(S.ref||S.tok){
+    var ok=true;
+    if(!S.tok||S.exp-Date.now()<120000) ok=await refreshSession();
+    if(ok&&S.tok){await startApp();return}
+  }
+  showLogin('');
+}
+initPage();
+</script>
+</body>
+</html>
