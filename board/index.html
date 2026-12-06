@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>마감재 보드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@200;300;400;500;700&family=Noto+Serif:ital@1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@200;300;400;500;700&family=Noto+Serif:ital@1&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1d1d1f;--mute:#777;--line:#e3e3e0;--bg:#f6f5f2;--card:#fff;--gold:#e8b23a;--gold-d:#b98a1d;--red:#c0392b}
 *{box-sizing:border-box}
@@ -180,7 +180,7 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .wk-empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:#aaa;font-size:12px;line-height:1.7}
 .wk-lg{left:40px;top:630px;display:flex;gap:16px;font-size:11px;color:#333;line-height:16px}
 .wk-lg .lgi i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15)}
-.wk-desc{text-align:left;left:40px;top:656px;width:1043px;font-size:12px;line-height:1.6;color:#333;white-space:pre-line;border-top:1px solid #e4e1d8;padding-top:8px}
+.wk-desc{text-align:left;left:40px;top:656px;width:1043px;line-height:1.6;color:#333;cursor:text;white-space:pre-line;border-top:1px solid #e4e1d8;padding-top:8px}
 .wk-desc.empty{color:#ccc}
 .mk{position:absolute;box-sizing:border-box;border:2px solid;cursor:move}
 .mk .bd,.co .bd{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;color:#fff;font-size:10px;font-weight:700;text-align:center;padding:0 4px;box-sizing:border-box}
@@ -203,6 +203,12 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .scrow select,.scrow input{margin:0}
 .scn{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
 .scn i{width:11px;height:11px;border-radius:2px;display:inline-block}
+.fmtrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:34px}
+.fmtrow select{width:auto;margin:0}
+.fmtrow input[type=color]{width:34px;height:30px;padding:2px;margin:0;flex:none}
+.lgc.sm{width:22px;height:22px}
+.wk-desc.editing{outline:2px solid #222;outline-offset:4px;cursor:text;user-select:text;-webkit-user-select:text}
+.lkhint{height:18px;line-height:18px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wkedit{margin-top:8px;padding:8px;border:1px solid #e4e1d8;border-radius:8px;background:#faf9f6}
 #stage{user-select:none}
 .pk{position:relative}
@@ -2062,9 +2068,18 @@ function workHTML(pg,idx,total,edit){
   var lg=legendOf(pg), used={}; its.forEach(function(it){if(it.rect)used[it.ci||0]=1});
   var lgh=lg.map(function(l,i){return used[i]&&l.n?'<span class="lgi"><i style="background:'+l.c+'"></i>'+esc(l.n)+'</span>':''}).join('');
   if(lgh) h+='<div class="a wk-lg">'+lgh+'</div>';
-  if(ex.desc||edit) h+='<div class="a wk-desc'+(ex.desc?'':' empty')+'">'+(ex.desc?esc(ex.desc):'간략한 설명 (아래 입력칸에서 작성)')+'</div>';
+  if(ex.desc||edit) h+='<div class="a wk-desc'+(ex.desc?'':' empty')+'" style="'+descStyle(ex)+'">'+(ex.desc?esc(ex.desc):'여기를 클릭해 이 공정의 전체 설명을 입력하세요')+'</div>';
   h+='<div class="a s-foot">| '+esc((pr.en||'').toUpperCase())+' · SCOPE &amp; SPECIFICATION</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
   return h;
+}
+var DFONT={sans:"'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif",serif:"'Noto Serif KR','Batang','Nanum Myeongjo',serif"};
+var DCOLS=['#333333','#d9534f','#3b82c4','#3fa34d','#e8a21b','#8e6bbf'];
+function descStyle(ex){
+  return 'font-size:'+(ex.dfs||12)+'px;font-weight:'+(ex.dbold?700:400)+';color:'+(ex.dcolor||'#333333')+';font-family:'+(DFONT[ex.dfont||'sans'])+';';
+}
+function descWarn(ex){
+  var sz=ex.dfs||12, ln=textLines(ex.desc||'',1043*11/sz);
+  return ln*sz*1.6>92?'글이 길어 페이지 아래로 넘칠 수 있어요 (글자 크기를 줄여 주세요)':'';
 }
 function nextCoPos(pg){
   var its=wkItems(pg), colX=[708,900], best=null;
@@ -2104,8 +2119,9 @@ function workTool(pg){
     if(it.rect){
       lk='<label>설명 박스 연결</label><select id="wkLink"'+(deps?' disabled':'')+'><option value="">이 영역 전용 박스</option>'
         +wkItems(pg).filter(function(x){return ownerOf(pg,x)===x&&x!==it}).map(function(x){var t=(x.text||'').replace(/\s+/g,' ');return '<option value="'+x.id+'"'+(it.link===x.id?' selected':'')+'>'+(nums[x.id]?nums[x.id]+'번 박스':'박스')+' — '+esc(t.slice(0,18)||'(내용 없음)')+'</option>'}).join('')+'</select>'
-        +(deps?'<div class="hint">다른 영역이 이 박스를 같이 쓰고 있어 연결을 바꿀 수 없어요.</div>':'');
+        ;
     }
+    lk+='<div class="hint lkhint">'+(it.rect&&deps?'다른 영역이 같이 쓰는 박스라 연결을 바꿀 수 없어요':'')+'</div>';
     h+='<div class="wkedit">'+lk+'<label style="margin-top:6px">'+(ow!==it?'연결된 설명 박스('+(nums[ow.id]||'')+'번) 내용':'선택한 '+(it.rect?'영역':'박스')+' 설명')+'</label><textarea id="wkText" rows="3"'+(has?'':' disabled')+' placeholder="'+(has?'예: 확장형 발코니 창 철거, 위치 표시':'도면의 영역이나 설명 박스를 클릭하면 여기에 내용을 입력할 수 있어요')+'">'+esc(ow.text||'')+'</textarea>'
      +'<div class="bt" style="margin-top:6px"><button class="btn sm" id="wkImgPick"'+(has?'':' disabled')+'>'+(ow.img?'이미지 교체':'＋ 시방 이미지')+'</button>'+(ow.img?'<button class="btn sm" id="wkImgDel">이미지 삭제</button>':'')
      +'<button class="btn sm danger" id="wkItemDel"'+(has?'':' disabled')+'>'+(it.rect?'영역·박스 삭제':'박스 삭제')+'</button></div></div>';
@@ -2113,7 +2129,13 @@ function workTool(pg){
   var lgd=legendOf(pg), act=it?(it.ci||0):(P.wci||0);
   h+='<label style="margin-top:8px">범례 · 색상 구분 <span class="hint">(색을 누르면 선택한 영역에 적용, 선택이 없으면 다음에 그릴 영역의 색)</span></label><div class="lgrows">'
     +lgd.map(function(l,i){return '<div class="lgrow"><button type="button" class="lgc'+(i===act?' on':'')+'" data-wkc="'+i+'" style="background:'+l.c+'" title="이 색 사용"></button><input id="wkLg-'+i+'" value="'+esc(l.n)+'" placeholder="구분 이름 (예: 벽체 철거)"></div>'}).join('')+'</div>';
-  h+='<label style="margin-top:8px">간략한 설명 (페이지 하단)</label><textarea id="wkDesc" rows="2" placeholder="예: 거실·주방 바닥 및 벽체 전체 철거, 욕실 2개소 방수층까지 철거">'+esc(ex.desc||'')+'</textarea>';
+  h+='<label style="margin-top:8px">하단 설명 서식 <span class="hint">(내용은 도면 아래 문구를 클릭해 바로 입력)</span></label><div class="fmtrow">'
+    +'<select id="wkFs">'+[11,12,14,16,18,20,24,28].map(function(n){return '<option value="'+n+'"'+((ex.dfs||12)===n?' selected':'')+'>'+n+'px</option>'}).join('')+'</select>'
+    +'<select id="wkFont"><option value="sans"'+((ex.dfont||'sans')==='sans'?' selected':'')+'>고딕</option><option value="serif"'+(ex.dfont==='serif'?' selected':'')+'>명조</option></select>'
+    +'<button type="button" class="btn sm'+(ex.dbold?' pri':'')+'" id="wkBold" style="font-weight:700">B 굵게</button>'
+    +DCOLS.map(function(c){return '<button type="button" class="lgc sm'+((ex.dcolor||'#333333')===c?' on':'')+'" data-wkdc="'+c+'" style="background:'+c+'" title="글자색"></button>'}).join('')
+    +'<input type="color" id="wkDcol" value="'+(ex.dcolor||'#333333')+'" title="직접 선택"></div>'
+    +'<div class="hint lkhint" style="color:#d9534f">'+descWarn(ex)+'</div>';
   return h;
 }
 
@@ -2140,6 +2162,22 @@ function startCoEdit(id){
   el.onpaste=function(ev){ev.preventDefault();var tt=(ev.clipboardData||window.clipboardData).getData('text');document.execCommand('insertText',false,tt)};
   el.onkeydown=function(ev){if(ev.key==='Escape'){ev.preventDefault();el.blur()}};
   el.onblur=function(){el.oninput=el.onpaste=el.onkeydown=el.onblur=null;flushSaves();if(P.wsel===it.id&&curPage()===pg)renderStage()};
+}
+function startDescEdit(pg){
+  var el=document.querySelector('#stage .wk-desc'); if(!el) return;
+  var ex=pg.extra=pg.extra||{};
+  if(!ex.desc) el.textContent='';
+  el.classList.remove('empty'); el.classList.add('editing'); el.contentEditable='true';
+  el.focus({preventScroll:true});
+  try{var rg=document.createRange();rg.selectNodeContents(el);rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(x){}
+  el.oninput=function(){
+    ex.desc=(el.innerText!==undefined?el.innerText:el.textContent).replace(/\n$/,'');
+    queueSave('pages',pg.id,{extra:ex});
+    var w=document.querySelector('#ptool .lkhint:last-child'); if(w) w.textContent=descWarn(ex);
+  };
+  el.onpaste=function(ev){ev.preventDefault();var tt=(ev.clipboardData||window.clipboardData).getData('text');document.execCommand('insertText',false,tt)};
+  el.onkeydown=function(ev){if(ev.key==='Escape'){ev.preventDefault();el.blur()}};
+  el.onblur=function(){el.oninput=el.onpaste=el.onkeydown=el.onblur=null;flushSaves();if(curPage()===pg){renderTool();renderStage()}};
 }
 document.addEventListener('keydown',function(e){
   var pg=curPage(); if(!pg||pg.kind!=='work'||$('viewProject').hidden) return;
@@ -2169,8 +2207,8 @@ function updItemDom(pg,it){
 document.addEventListener('pointerdown',function(e){
   var pg=curPage(); if(!pg||pg.kind!=='work'||$('viewProject').hidden) return;
   var t=e.target; if(!t.closest||!t.closest('#stage')) return;
-  if(t.closest('.co.editing')) return;
-  var ed=document.querySelector('.co.editing'); if(ed) ed.dispatchEvent(new Event('blur'));
+  if(t.closest('.co.editing')||t.closest('.wk-desc')) return;
+  var ed=document.querySelector('.co.editing,.wk-desc.editing'); if(ed) ed.dispatchEvent(new Event('blur'));
   var p=stagePt(e), el;
   if((el=t.closest('[data-rz]'))){
     var it=wkItems(pg).filter(function(x){return x.id===el.getAttribute('data-rz')})[0];
@@ -2246,7 +2284,7 @@ document.addEventListener('input',function(e){
   var ex=pg.extra=pg.extra||{};
   if(id==='wkRev'){ex.rev=e.target.value}
   else if(id==='wkDate'){ex.rdate=e.target.value}
-  else if(id==='wkDesc'){ex.desc=e.target.value}
+  else if(id==='wkDcol'){ex.dcolor=e.target.value; queueSave('pages',pg.id,{extra:ex}); renderStage(); return}
   else if(/^wkLg-/.test(id)){legendOf(pg)[+id.slice(5)].n=e.target.value}
   else if(id==='wkText'){var it=txItem(pg); if(!it) return; it.text=e.target.value}
   else if(/^sc(St|Nt)-/.test(id)){
@@ -2258,6 +2296,10 @@ document.addEventListener('input',function(e){
 document.addEventListener('change',function(e){
   var id=e.target.id, pg=curPage(); if(!pg||$('viewProject').hidden||!isWorkKind(pg.kind)) return;
   if(/^scSt-/.test(id)){var ex=pg.extra=pg.extra||{},k=id.slice(5),v=(ex.scope=ex.scope||{})[k]=(ex.scope||{})[k]||{st:'',note:''};v.st=e.target.value;queueSave('pages',pg.id,{extra:ex});renderStage();return}
+  if((id==='wkFs'||id==='wkFont')&&pg.kind==='work'){
+    var exf=pg.extra=pg.extra||{}; if(id==='wkFs') exf.dfs=+e.target.value; else exf.dfont=e.target.value;
+    queueSave('pages',pg.id,{extra:exf}); renderTool(); renderStage(); return;
+  }
   if(id==='wkLink'&&pg.kind==='work'){
     var li=selItem(pg); if(!li||!li.rect) return; var v=e.target.value;
     if(v){
@@ -2280,6 +2322,9 @@ document.addEventListener('click',function(e){
   if(!pg||$('viewProject').hidden||pg.kind!=='work') return;
   var cb=c('[data-wkc]');
   if(cb){var ci=+cb.getAttribute('data-wkc'),si=selItem(pg); if(si&&si.rect){si.ci=ci;queueSave('pages',pg.id,{extra:pg.extra})} P.wci=ci; renderTool(); renderStage(); return}
+  if(c('#wkBold')){pg.extra.dbold=!pg.extra.dbold;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();return}
+  var dcb=c('[data-wkdc]'); if(dcb){pg.extra.dcolor=dcb.getAttribute('data-wkdc');queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();return}
+  if(c('#stage .wk-desc')&&!c('.wk-desc.editing')){startDescEdit(pg);return}
   if(c('#wkDraw')){P.wdraw=!P.wdraw;renderTool();renderStage();return}
   if(c('#wkAddBox')){var pos=nextCoPos(pg),it={id:uuid(),rect:null,cx:pos.x,cy:pos.y,text:'',img:null,ci:P.wci||0};wkItems(pg).push(it);P.wsel=it.id;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();var tx=$('wkText');if(tx)tx.focus();return}
   if(c('#wkPlanPick')){wkFileTarget='plan';$('wkFile').click();return}
