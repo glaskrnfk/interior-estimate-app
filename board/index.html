@@ -1746,10 +1746,14 @@ function buildListRows(){
     if(pg.kind!=='space') return;
     pageSlots(pg,'material').concat(pageSlots(pg,'product')).forEach(function(sl){
       var sn=sl.snapshot; if(!sn){unsel++;return}
+      var lm=sn.material_id?mats.filter(function(x){return x.id===sn.material_id})[0]:null;
+      var lcat=lm?catById(lm.category_id):cats.filter(function(x){return x.name===sn.category})[0];
+      var gp=lcat?(lcat.list_group||'기타'):(sn.list_group||'기타'), sb=lcat?(lcat.list_sub||''):(sn.list_sub||'');
+      var crank=lcat?cats.indexOf(lcat):999;
       var key=(sn.material_id||[sn.brand,sn.product_name,sn.code,sn.color_name].map(lc).join('|'))+'##'+lc(sl.label);
       var r=map[key];
       if(!r){
-        r=map[key]={ord:rows.length,group:sn.list_group||'기타',sub:sn.list_sub||'',label:sl.label||'',brand:sn.brand||'',logo:sn.brand_logo||'',
+        r=map[key]={ord:rows.length,crank:crank,group:gp,sub:sb,label:sl.label||'',brand:sn.brand||'',logo:sn.brand_logo||'',
           product:sn.product_name||'',code:[sn.code,sn.color_name].filter(Boolean).join('\n'),photo:sn.photo_path||'',specs:[],places:[],notes:[]};
         rows.push(r);
       }
@@ -1758,7 +1762,7 @@ function buildListRows(){
   });
   rows.forEach(function(r){r.place=uniqJoin(r.places,' / ');r.spec=uniqJoin(r.specs,'\n');r.note=uniqJoin(r.notes,'\n')});
   rows.sort(function(a,b){
-    return groupRank(a.group)-groupRank(b.group)||collator(a.group,b.group)||collator(a.sub,b.sub)||a.ord-b.ord;
+    return groupRank(a.group)-groupRank(b.group)||collator(a.group,b.group)||a.crank-b.crank||collator(a.sub,b.sub)||a.ord-b.ord;
   });
   rows.forEach(function(r){
     var ln=Math.max(textLines(r.brand+'\n'+r.product,LCOL.b-16)+(r.logo?1:0),textLines(r.code,LCOL.c-16),textLines(r.spec,LCOL.s-16),textLines(r.place,LCOL.w-16),textLines(r.note,LCOL.n-16),textLines(r.label+(r.sub?'\n'+r.sub:''),LCOL.l-16));
