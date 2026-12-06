@@ -1193,7 +1193,8 @@ function renderSide(){
   $('pside').innerHTML=h; hydrateImages($('pside'));
 }
 
-function renderTool(){
+function renderTool(){var t=$('ptool'),h0=t.offsetHeight;if(h0)t.style.minHeight=h0+'px';keepScroll(_renderTool);t.style.minHeight=''}
+function _renderTool(){
   var pg=curPage(), h='';
   if(!pg){$('ptool').innerHTML='<div class="hint">페이지가 없습니다. 왼쪽의 <b>기본 페이지 만들기</b>를 눌러 주세요.</div>';return}
   var ex=pg.extra||{};
@@ -1285,7 +1286,17 @@ function overflowWarn(pg){
   var L=layoutFor(mats,prods), h=needH(L,mats,prods);
   return h>566?'이 페이지는 칸이 많아 인쇄 시 아래로 넘칠 수 있어요. 칸을 줄이거나 공간을 나눠 주세요.':'';
 }
+function keepScroll(fn){
+  var y=window.pageYOffset||document.documentElement.scrollTop||0, x=window.pageXOffset||0;
+  fn(); if((window.pageYOffset||0)!==y) window.scrollTo(x,y);
+}
 function renderStage(){
+  var host=$('stageHost'), h0=host.offsetHeight;
+  if(h0) host.style.minHeight=h0+'px';
+  keepScroll(_renderStage);
+  host.style.minHeight='';
+}
+function _renderStage(){
   var pg=curPage(), host=$('stageHost');
   if(!pg){host.innerHTML='';return}
   var html=stageHTMLFor(pg,true);
@@ -2086,17 +2097,18 @@ function workTool(pg){
    +'<div class="bt" style="margin-top:8px"><button class="btn sm'+(P.wdraw?' pri':'')+'" id="wkDraw">'+(P.wdraw?'도면에서 끌어서 영역 그리는 중… (R/Esc 취소)':'＋ 범위 영역 그리기 (R)')+'</button>'
    +'<button class="btn sm" id="wkAddBox">＋ 시방 설명 박스</button><button class="btn sm" id="wkPlanPick">도면 바꾸기</button>'+(ex.plan?'<button class="btn sm" id="wkPlanReset">프로젝트 도면으로</button>':'')+'</div>'
    +'<div class="hint" style="margin-top:4px">범위 영역은 선으로 설명 박스에 연결됩니다. 영역·박스는 끌어서 이동, 영역 모서리로 크기 조절. 설명 박스를 클릭하면 그 자리에서 바로 입력(Esc로 종료). R = 영역 그리기, Delete = 선택 삭제. <b>Shift+끌기 = 선택한 영역의 설명 박스를 같이 쓰는 새 영역</b> (여러 영역에 박스 1개).</div>';
-  if(it){
+  {
+    var has=!!it; it=it||{id:'',rect:null,text:'',img:null};
     var ow=ownerOf(pg,it), nums=wkNums(pg), deps=wkItems(pg).filter(function(x){return x.link===it.id}).length;
-    var lk='';
+    var lk='<label>설명 박스 연결</label><select id="wkLink" disabled><option>영역을 선택하면 연결할 수 있어요</option></select>';
     if(it.rect){
       lk='<label>설명 박스 연결</label><select id="wkLink"'+(deps?' disabled':'')+'><option value="">이 영역 전용 박스</option>'
         +wkItems(pg).filter(function(x){return ownerOf(pg,x)===x&&x!==it}).map(function(x){var t=(x.text||'').replace(/\s+/g,' ');return '<option value="'+x.id+'"'+(it.link===x.id?' selected':'')+'>'+(nums[x.id]?nums[x.id]+'번 박스':'박스')+' — '+esc(t.slice(0,18)||'(내용 없음)')+'</option>'}).join('')+'</select>'
         +(deps?'<div class="hint">다른 영역이 이 박스를 같이 쓰고 있어 연결을 바꿀 수 없어요.</div>':'');
     }
-    h+='<div class="wkedit">'+lk+'<label style="margin-top:6px">'+(ow!==it?'연결된 설명 박스('+(nums[ow.id]||'')+'번) 내용':'선택한 '+(it.rect?'영역':'박스')+' 설명')+'</label><textarea id="wkText" rows="3" placeholder="예: 확장형 발코니 창 철거, 위치 표시">'+esc(ow.text||'')+'</textarea>'
-     +'<div class="bt" style="margin-top:6px"><button class="btn sm" id="wkImgPick">'+(ow.img?'이미지 교체':'＋ 시방 이미지')+'</button>'+(ow.img?'<button class="btn sm" id="wkImgDel">이미지 삭제</button>':'')
-     +'<button class="btn sm danger" id="wkItemDel">'+(it.rect?'영역·박스 삭제':'박스 삭제')+'</button></div></div>';
+    h+='<div class="wkedit">'+lk+'<label style="margin-top:6px">'+(ow!==it?'연결된 설명 박스('+(nums[ow.id]||'')+'번) 내용':'선택한 '+(it.rect?'영역':'박스')+' 설명')+'</label><textarea id="wkText" rows="3"'+(has?'':' disabled')+' placeholder="'+(has?'예: 확장형 발코니 창 철거, 위치 표시':'도면의 영역이나 설명 박스를 클릭하면 여기에 내용을 입력할 수 있어요')+'">'+esc(ow.text||'')+'</textarea>'
+     +'<div class="bt" style="margin-top:6px"><button class="btn sm" id="wkImgPick"'+(has?'':' disabled')+'>'+(ow.img?'이미지 교체':'＋ 시방 이미지')+'</button>'+(ow.img?'<button class="btn sm" id="wkImgDel">이미지 삭제</button>':'')
+     +'<button class="btn sm danger" id="wkItemDel"'+(has?'':' disabled')+'>'+(it.rect?'영역·박스 삭제':'박스 삭제')+'</button></div></div>';
   }
   var lgd=legendOf(pg), act=it?(it.ci||0):(P.wci||0);
   h+='<label style="margin-top:8px">범례 · 색상 구분 <span class="hint">(색을 누르면 선택한 영역에 적용, 선택이 없으면 다음에 그릴 영역의 색)</span></label><div class="lgrows">'
@@ -2113,7 +2125,7 @@ function startCoEdit(id){
   var ph=el.querySelector('.ph0'); if(ph) ph.parentNode.removeChild(ph);
   el.classList.add('editing'); el.contentEditable='true'; el.style.height='auto'; el.style.minHeight='28px'; el.style.cursor='text'; el.style.overflow='visible';
   [].forEach.call(el.querySelectorAll('.bd'),function(b){b.contentEditable='false'});
-  el.focus();
+  el.focus({preventScroll:true});
   try{var rg=document.createRange();rg.selectNodeContents(el);rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(x){}
   var read=function(){return (el.innerText!==undefined?el.innerText:el.textContent).replace(/\n$/,'')};
   el.oninput=function(){
