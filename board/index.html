@@ -164,6 +164,9 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
   .print-page .imgcell.sel{outline:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.pk{position:relative}
+.pkclone{position:absolute;top:4px;right:4px;font-size:10px;padding:2px 7px;border:1px solid #bbb;background:rgba(255,255,255,.92);border-radius:10px;cursor:pointer;color:#555;z-index:2}
+.pkclone:hover{border-color:var(--gold);color:#000}
 .slot{cursor:pointer}
 .tile{width:var(--tile);height:var(--tile);border:1px solid #cfcbbf;background:#faf9f6;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;text-align:center;overflow:hidden}
 .tile .lbl{padding:6px}
@@ -1501,7 +1504,7 @@ function renderSlBody(){
     var n=s.snapshot;
     host.innerHTML='<div class="amat"><div class="ph">'+(n.photo_path?'<img data-path="'+esc(n.photo_path)+'" alt="">':'사진 없음')+'</div><div class="ti">'
       +'<div class="b">'+esc(n.brand)+(n.category?' · '+esc(n.category):'')+'</div><div class="p">'+esc(n.product_name||n.code)+'</div><div class="c">'+matLine(n)+'</div>'
-      +'<div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" data-slchange>자재 변경</button><button class="btn sm" data-slrelease>자재 해제</button></div></div></div>'
+      +'<div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" data-slchange>자재 변경</button><button class="btn sm" data-slclone title="같은 제품에서 번호·색상만 바꿔 새로 등록">이 자재로 새 색상 등록</button><button class="btn sm" data-slrelease>자재 해제</button></div></div></div>'
       +'<label>시공 공간 (마감재 리스트의 "시공 공간")</label><input id="slPlace" placeholder="예: 현관 전체 / 중문 / 신발장" value="'+esc(s.place)+'">'
       +'<label>규격 (이 현장 기준 · 라이브러리 값은 바뀌지 않음)</label><input id="slSpec" value="'+esc(s.spec)+'">'
       +'<label>비고</label><textarea id="slNote">'+esc(s.note)+'</textarea>';
@@ -1520,9 +1523,9 @@ function renderSlBody(){
   host.innerHTML=h;
   if(t==='lib') renderPk(); else if(t==='proj') renderProjPick(); else hydrateImages(host);
 }
-function pkCard(m){
+function pkCard(m){ /* 복제 버튼 포함 */
   var b=brandById(m.brand_id)||{name:'?'};
-  return '<div class="pk" data-pkapply="'+m.id+'"><div class="ph">'+(m.photo_path?'<img loading="lazy" data-path="'+esc(m.photo_path)+'" alt="">':'사진 없음')+'</div><div class="in"><span>'+esc(b.name)+'</span><b>'+esc(m.product_name||m.code||'(이름 없음)')+'</b><span>'+esc([m.product_name?m.code:'',m.color_name].filter(Boolean).join(' · '))+'</span></div></div>';
+  return '<div class="pk" data-pkapply="'+m.id+'"><button type="button" class="pkclone" data-pkclone="'+m.id+'" title="이 자재를 바탕으로 번호·색상만 바꿔 새로 등록">복제</button><div class="ph">'+(m.photo_path?'<img loading="lazy" data-path="'+esc(m.photo_path)+'" alt="">':'사진 없음')+'</div><div class="in"><span>'+esc(b.name)+'</span><b>'+esc(m.product_name||m.code||'(이름 없음)')+'</b><span>'+esc([m.product_name?m.code:'',m.color_name].filter(Boolean).join(' · '))+'</span></div></div>';
 }
 function pkFilter(ignoreBrand){
   var q=lc(slPick.q);
@@ -1563,17 +1566,28 @@ function renderProjPick(){
     :'<div class="hint" style="grid-column:1/-1;padding:14px 4px">이 프로젝트에서 아직 적용한 자재가 없습니다.</div>';
   hydrateImages($('pkGrid'));
 }
+function startClone(matId,snap){
+  var m=mats.filter(function(x){return x.id===matId})[0], cl;
+  if(m) cl={cat:m.category_id,brand:m.brand_id,prod:m.product_name,code:m.code,spec:m.spec,from:(brandById(m.brand_id)||{}).name+' '+(m.product_name||m.code)};
+  else if(snap){
+    var bb=brands.filter(function(b){return b.name===snap.brand})[0], cc=cats.filter(function(x){return x.name===snap.category})[0];
+    cl={cat:cc&&cc.id,brand:bb&&bb.id,prod:snap.product_name,code:snap.code,spec:snap.spec,from:snap.brand+' '+(snap.product_name||snap.code)};
+  } else return;
+  slMode='pick'; slPick.tab='new'; slPick.clone=cl; renderSlBody();
+  var el=$('rgColor'); if(el) el.focus();
+}
 function newFormHTML(){
-  var c=slPick.cat||suggestCat(slEdit.label)||lastPickCat||(cats[0]&&cats[0].id)||'';
-  var bsel=slPick.brand||lastRgBrand||'';
+  var cl=slPick.clone;
+  var c=(cl&&cl.cat)||slPick.cat||suggestCat(slEdit.label)||lastPickCat||(cats[0]&&cats[0].id)||'';
+  var bsel=(cl&&cl.brand)||slPick.brand||lastRgBrand||'';
   var copt=cats.map(function(x){return '<option value="'+x.id+'"'+(x.id===c?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'<option value="__new__">＋ 새 카테고리…</option>';
   var bopt='<option value="">— 선택 —</option>'+brands.slice().sort(function(a,b){return collator(a.name,b.name)}).map(function(x){return '<option value="'+x.id+'"'+(x.id===bsel?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'<option value="__new__">＋ 새 브랜드…</option>';
-  return '<div class="hint" style="margin-bottom:4px">여기서 등록하면 라이브러리에 자동 저장되고, 이 칸에 바로 적용됩니다. 다음부터는 라이브러리에서 선택만 하면 됩니다.</div>'
+  return (cl?'<div class="hint" style="margin-bottom:6px;color:#8a6d00;background:#fff8e1;padding:6px 8px;border-radius:6px"><b>'+esc(cl.from)+'</b> 를 바탕으로 복제 중 — 번호·색상명을 바꾸고 사진을 올려 등록하세요. (사진은 복사되지 않습니다)</div>':'')+'<div class="hint" style="margin-bottom:4px">여기서 등록하면 라이브러리에 자동 저장되고, 이 칸에 바로 적용됩니다. 다음부터는 라이브러리에서 선택만 하면 됩니다.</div>'
    +'<div class="two"><div><label>카테고리 *</label><select id="rgCat">'+copt+'</select><div id="rgCatNewBox" hidden><input id="rgCatNew" placeholder="새 카테고리 이름" style="margin-top:6px"><input id="rgCatGroup" placeholder="리스트 대분류 (예: 수장재)" style="margin-top:6px"></div></div>'
    +'<div><label>브랜드 *</label><select id="rgBrand">'+bopt+'</select><div id="rgBrandNewBox" hidden><input id="rgBrandNew" placeholder="새 브랜드 이름" style="margin-top:6px"></div></div></div>'
-   +'<label>제품명 / 시리즈</label><input id="rgProd" placeholder="예: 스토리 보드, 디아망 포티스">'
-   +'<div class="two"><div><label>번호 (모델 넘버)</label><input id="rgCode" placeholder="예: HSB 124002"></div><div><label>색상명</label><input id="rgColor" placeholder="예: 안도크림"></div></div>'
-   +'<label>규격</label><input id="rgSpec" placeholder="예: 폭 1220mm">'
+   +'<label>제품명 / 시리즈</label><input id="rgProd" placeholder="예: 스토리 보드, 디아망 포티스" value="'+esc(cl?cl.prod:'')+'">'
+   +'<div class="two"><div><label>번호 (모델 넘버)</label><input id="rgCode" placeholder="예: HSB 124002" value="'+esc(cl?cl.code:'')+'"></div><div><label>색상명</label><input id="rgColor" placeholder="예: 안도크림"></div></div>'
+   +'<label>규격</label><input id="rgSpec" placeholder="예: 폭 1220mm" value="'+esc(cl?cl.spec:'')+'">'
    +'<label>사진</label><div class="photo-box" id="rgBox"><div id="rgPrev">끌어다 놓기 · 붙여넣기(Ctrl+V) · 파일 선택</div><button type="button" class="btn sm" id="rgPick">이미지 파일 선택</button><input type="file" id="rgFile" accept="image/*" hidden></div>'
    +'<div class="err" id="rgErr"></div><div style="margin-top:10px"><button class="btn gold" id="rgSave">등록하고 이 칸에 적용</button></div>';
 }
@@ -1644,7 +1658,9 @@ async function registerAndApply(){
 $('slBody').addEventListener('click',async function(e){
   var t=e.target, el, c=function(s){return t.closest(s)};
   try{
-    if((el=c('[data-pktab]'))){slPick.tab=el.getAttribute('data-pktab');renderSlBody();return}
+    if((el=c('[data-pkclone]'))){e.stopPropagation();startClone(el.getAttribute('data-pkclone'));return}
+    if(c('[data-slclone]')){startClone(slEdit.material_id,slEdit.snapshot);return}
+    if((el=c('[data-pktab]'))){slPick.tab=el.getAttribute('data-pktab');slPick.clone=null;renderSlBody();return}
     if((el=c('[data-pkcat]'))){slPick.cat=el.getAttribute('data-pkcat')||null;slPick.brand=null;renderPk();return}
     if((el=c('[data-pkbrand]'))){slPick.brand=el.getAttribute('data-pkbrand')||null;renderPk();return}
     if((el=c('[data-pkapply]'))){var m=mats.filter(function(x){return x.id===el.getAttribute('data-pkapply')})[0];if(m)await applyMat(m);return}
