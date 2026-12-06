@@ -190,6 +190,7 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .mk .rz{position:absolute;right:-7px;bottom:-7px;width:12px;height:12px;background:#fff;border:2px solid;cursor:nwse-resize;box-sizing:border-box}
 .co{position:absolute;width:180px;box-sizing:border-box;border:1.5px solid;background:#fff;padding:6px 8px;font-size:11px;line-height:15px;white-space:pre-line;word-break:break-all;cursor:move;overflow:hidden}
 .co.sel{outline:2px dashed #222;outline-offset:2px}
+.co.editing{outline:2px solid #222;outline-offset:2px;user-select:text;-webkit-user-select:text;z-index:5}
 .co img{display:block;width:100%;height:100px;object-fit:cover;margin-bottom:5px;pointer-events:none}
 .co .ph0{color:#bbb}
 .lgrows{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -1979,8 +1980,29 @@ function edgePt(b,tx,ty){
   var cx=b.x+b.w/2,cy=b.y+b.h/2,dx=tx-cx,dy=ty-cy; if(!dx&&!dy) return {x:cx,y:cy};
   var t=Math.min(dx?(b.w/2)/Math.abs(dx):1e9,dy?(b.h/2)/Math.abs(dy):1e9); return {x:cx+dx*t,y:cy+dy*t};
 }
-function leaderPts(it){
-  var r=it.rect, c={x:it.cx,y:it.cy,w:WK.CW,h:calcCH(it,true)};
+function ownerOf(pg,it){
+  if(it&&it.link){var o=wkItems(pg).filter(function(x){return x.id===it.link})[0]; if(o&&!o.link) return o}
+  return it;
+}
+function wkNums(pg){
+  var its=wkItems(pg), m={}, n=0, used={};
+  its.forEach(function(x){var o=ownerOf(pg,x); if(o!==x) used[o.id]=1});
+  its.forEach(function(x){if(ownerOf(pg,x)===x&&(x.rect||used[x.id])){n++;m[x.id]=n}});
+  return m;
+}
+function wkDeleteItem(pg,it){
+  if(!it) return;
+  var its=wkItems(pg), deps=its.filter(function(x){return x.link===it.id});
+  if(deps.length){
+    var d0=deps[0]; d0.link=null; d0.cx=it.cx; d0.cy=it.cy; d0.text=it.text; d0.img=it.img;
+    deps.slice(1).forEach(function(x){x.link=d0.id});
+  }
+  pg.extra.items=its.filter(function(x){return x!==it});
+  P.wsel=null; queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage();
+}
+function leaderPts(it,own){
+  own=own||it;
+  var r=it.rect, c={x:own.cx,y:own.cy,w:WK.CW,h:calcCH(own,true)};
   var rc={x:r.x+r.w/2,y:r.y+r.h/2}, cc={x:c.x+c.w/2,y:c.y+c.h/2};
   return [edgePt(r,cc.x,cc.y),edgePt(c,rc.x,rc.y)];
 }
@@ -1999,14 +2021,16 @@ function scopeHTML(pg,idx,total){
 }
 function itemDomHTML(pg,it,n,edit,pr){
   var sel=edit&&P.wsel===it.id, h='', col=colorOf(pg,it); pr={c:col};
+  var linked=ownerOf(pg,it)!==it;
   if(it.rect){
     var r=it.rect;
     h+='<div class="mk'+(sel?' sel':'')+'" id="mk-'+it.id+'" data-it="'+it.id+'" style="left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px;border-color:'+pr.c+';background:'+pr.c+'2e"><span class="bd" style="background:'+pr.c+'">'+n+'</span>'+(sel?'<i class="rz" data-rz="'+it.id+'" style="border-color:'+pr.c+'"></i>':'')+'</div>';
   }
+  if(linked) return h;
   var ch=calcCH(it,edit);
   h+='<div class="co'+(sel?' sel':'')+'" id="co-'+it.id+'" data-it="'+it.id+'" style="left:'+it.cx+'px;top:'+it.cy+'px;height:'+ch+'px;border-color:'+pr.c+'">'
     +(it.img?'<img data-path="'+esc(it.img)+'" alt="" draggable="false">':'')
-    +(it.rect?'<span class="bd" style="background:'+pr.c+'">'+n+'</span>':'')
+    +(n?'<span class="bd" style="background:'+pr.c+'">'+n+'</span>':'')
     +(it.text?esc(it.text):(edit?'<span class="ph0">내용 입력</span>':''))+'</div>';
   return h;
 }
@@ -2017,10 +2041,11 @@ function workHTML(pg,idx,total,edit){
    +(rev?'<div class="a wk-rev">'+esc(rev)+'</div>':'')
    +'<div class="a wk-plan'+(edit&&P.wdraw?' drawing':'')+'" id="wkPlan" style="left:'+WK.px+'px;top:'+WK.py+'px;width:'+WK.pw+'px;height:'+WK.ph+'px">'
    +(plan?'<img data-path="'+esc(plan)+'" alt="" draggable="false">':'<div class="wk-empty">전체 도면이 없습니다<br>프로젝트 정보에서 등록하거나 "도면 바꾸기"를 눌러 주세요</div>')+'</div>';
-  var lines='', body='', n=0;
+  var lines='', body='', nums=wkNums(pg);
   its.forEach(function(it){
-    if(it.rect){var p=leaderPts(it); lines+='<line id="ln-'+it.id+'" x1="'+p[0].x+'" y1="'+p[0].y+'" x2="'+p[1].x+'" y2="'+p[1].y+'" stroke="'+colorOf(pg,it)+'" stroke-width="1.4"/>'; n++; body+=itemDomHTML(pg,it,n,edit,pr)}
-    else body+=itemDomHTML(pg,it,0,edit,pr);
+    var own=ownerOf(pg,it);
+    if(it.rect){var p=leaderPts(it,own); lines+='<line id="ln-'+it.id+'" x1="'+p[0].x+'" y1="'+p[0].y+'" x2="'+p[1].x+'" y2="'+p[1].y+'" stroke="'+colorOf(pg,it)+'" stroke-width="1.4"/>'}
+    body+=itemDomHTML(pg,it,nums[own.id]||0,edit,pr);
   });
   h+='<svg class="a" style="left:0;top:0;pointer-events:none" width="1123" height="794">'+lines+'</svg>'+body;
   var lg=legendOf(pg), used={}; its.forEach(function(it){if(it.rect)used[it.ci||0]=1});
@@ -2038,6 +2063,7 @@ function nextCoPos(pg){
   }
   return best||{x:708,y:WK.py};
 }
+function txItem(pg){var x=selItem(pg);return x?ownerOf(pg,x):null}
 function selItem(pg){return pg&&pg.kind==='work'?wkItems(pg).filter(function(x){return x.id===P.wsel})[0]||null:null}
 function workTool(pg){
   var ex=pg.extra||{}, h='';
@@ -2057,12 +2083,19 @@ function workTool(pg){
   var it=selItem(pg), pr=procOf(ex.proc);
   h='<div class="rowf"><div><label>공정</label><select id="wkProc">'+PROCS.map(function(p){return '<option value="'+p.k+'"'+(p.k===ex.proc?' selected':'')+'>'+p.n+'</option>'}).join('')+'</select></div>'
    +'<div><label>제목</label><input id="tbTitle" value="'+esc(pg.title)+'"></div><div><label>Rev.</label><input id="wkRev" value="'+esc(ex.rev||'')+'" placeholder="A"></div><div><label>날짜</label><input id="wkDate" value="'+esc(ex.rdate||'')+'" placeholder="2026.12.06"></div></div>'
-   +'<div class="bt" style="margin-top:8px"><button class="btn sm'+(P.wdraw?' pri':'')+'" id="wkDraw">'+(P.wdraw?'도면에서 끌어서 영역 그리는 중… (취소)':'＋ 범위 영역 그리기')+'</button>'
+   +'<div class="bt" style="margin-top:8px"><button class="btn sm'+(P.wdraw?' pri':'')+'" id="wkDraw">'+(P.wdraw?'도면에서 끌어서 영역 그리는 중… (R/Esc 취소)':'＋ 범위 영역 그리기 (R)')+'</button>'
    +'<button class="btn sm" id="wkAddBox">＋ 시방 설명 박스</button><button class="btn sm" id="wkPlanPick">도면 바꾸기</button>'+(ex.plan?'<button class="btn sm" id="wkPlanReset">프로젝트 도면으로</button>':'')+'</div>'
-   +'<div class="hint" style="margin-top:4px">범위 영역은 선으로 설명 박스에 연결됩니다. 영역·박스는 끌어서 이동, 영역 모서리로 크기 조절. 영역·박스를 클릭하면 아래에서 내용을 입력할 수 있어요.</div>';
+   +'<div class="hint" style="margin-top:4px">범위 영역은 선으로 설명 박스에 연결됩니다. 영역·박스는 끌어서 이동, 영역 모서리로 크기 조절. 설명 박스를 클릭하면 그 자리에서 바로 입력(Esc로 종료). R = 영역 그리기, Delete = 선택 삭제. <b>Shift+끌기 = 선택한 영역의 설명 박스를 같이 쓰는 새 영역</b> (여러 영역에 박스 1개).</div>';
   if(it){
-    h+='<div class="wkedit"><label>선택한 '+(it.rect?'영역':'박스')+' 설명</label><textarea id="wkText" rows="3" placeholder="예: 확장형 발코니 창 철거, 위치 표시">'+esc(it.text||'')+'</textarea>'
-     +'<div class="bt" style="margin-top:6px"><button class="btn sm" id="wkImgPick">'+(it.img?'이미지 교체':'＋ 시방 이미지')+'</button>'+(it.img?'<button class="btn sm" id="wkImgDel">이미지 삭제</button>':'')
+    var ow=ownerOf(pg,it), nums=wkNums(pg), deps=wkItems(pg).filter(function(x){return x.link===it.id}).length;
+    var lk='';
+    if(it.rect){
+      lk='<label>설명 박스 연결</label><select id="wkLink"'+(deps?' disabled':'')+'><option value="">이 영역 전용 박스</option>'
+        +wkItems(pg).filter(function(x){return ownerOf(pg,x)===x&&x!==it}).map(function(x){var t=(x.text||'').replace(/\s+/g,' ');return '<option value="'+x.id+'"'+(it.link===x.id?' selected':'')+'>'+(nums[x.id]?nums[x.id]+'번 박스':'박스')+' — '+esc(t.slice(0,18)||'(내용 없음)')+'</option>'}).join('')+'</select>'
+        +(deps?'<div class="hint">다른 영역이 이 박스를 같이 쓰고 있어 연결을 바꿀 수 없어요.</div>':'');
+    }
+    h+='<div class="wkedit">'+lk+'<label style="margin-top:6px">'+(ow!==it?'연결된 설명 박스('+(nums[ow.id]||'')+'번) 내용':'선택한 '+(it.rect?'영역':'박스')+' 설명')+'</label><textarea id="wkText" rows="3" placeholder="예: 확장형 발코니 창 철거, 위치 표시">'+esc(ow.text||'')+'</textarea>'
+     +'<div class="bt" style="margin-top:6px"><button class="btn sm" id="wkImgPick">'+(ow.img?'이미지 교체':'＋ 시방 이미지')+'</button>'+(ow.img?'<button class="btn sm" id="wkImgDel">이미지 삭제</button>':'')
      +'<button class="btn sm danger" id="wkItemDel">'+(it.rect?'영역·박스 삭제':'박스 삭제')+'</button></div></div>';
   }
   var lgd=legendOf(pg), act=it?(it.ci||0):(P.wci||0);
@@ -2074,17 +2107,58 @@ function workTool(pg){
 
 /* ---- 도면 위 그리기 / 이동 ---- */
 var wdrag=null;
+function startCoEdit(id){
+  var pg=curPage(), el=$('co-'+id); if(!pg||pg.kind!=='work'||!el) return;
+  var it=wkItems(pg).filter(function(x){return x.id===id})[0]; if(!it) return;
+  var ph=el.querySelector('.ph0'); if(ph) ph.parentNode.removeChild(ph);
+  el.classList.add('editing'); el.contentEditable='true'; el.style.height='auto'; el.style.minHeight='28px'; el.style.cursor='text'; el.style.overflow='visible';
+  [].forEach.call(el.querySelectorAll('.bd'),function(b){b.contentEditable='false'});
+  el.focus();
+  try{var rg=document.createRange();rg.selectNodeContents(el);rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(x){}
+  var read=function(){return (el.innerText!==undefined?el.innerText:el.textContent).replace(/\n$/,'')};
+  el.oninput=function(){
+    var cur=wkItems(pg).filter(function(x){return x.id===id})[0]||it; it=cur;
+    var nb=el.querySelector('.bd'); // 번호표는 텍스트에서 제외
+    var txt=read(); if(nb&&txt.indexOf(nb.textContent)===0){txt=txt.slice(nb.textContent.length)}
+    it.text=txt.replace(/^\s+/,'');
+    var tx=$('wkText'); if(tx) tx.value=it.text;
+    queueSave('pages',pg.id,{extra:pg.extra});
+    updLines(pg,it);
+  };
+  el.onpaste=function(ev){ev.preventDefault();var tt=(ev.clipboardData||window.clipboardData).getData('text');document.execCommand('insertText',false,tt)};
+  el.onkeydown=function(ev){if(ev.key==='Escape'){ev.preventDefault();el.blur()}};
+  el.onblur=function(){el.oninput=el.onpaste=el.onkeydown=el.onblur=null;flushSaves();if(P.wsel===it.id&&curPage()===pg)renderStage()};
+}
+document.addEventListener('keydown',function(e){
+  var pg=curPage(); if(!pg||pg.kind!=='work'||$('viewProject').hidden) return;
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  var t=e.target, tag=(t&&t.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select'||(t&&t.isContentEditable)) return;
+  if([].some.call(document.querySelectorAll('.ov'),function(o){return !o.hidden})) return;
+  if(e.code==='KeyR'){e.preventDefault();P.wdraw=!P.wdraw;renderTool();renderStage()}
+  else if(e.key==='Escape'&&P.wdraw){P.wdraw=false;renderTool();renderStage()}
+  else if(e.key==='Delete'&&selItem(pg)){e.preventDefault();wkDeleteItem(pg,selItem(pg))}
+});
 function stagePt(e){var r=$('stage').getBoundingClientRect(), s=P.scale||1; return {x:(e.clientX-r.left)/s,y:(e.clientY-r.top)/s}}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function updLines(pg,it){
+  wkItems(pg).forEach(function(x){
+    if(!x.rect||!(x===it||ownerOf(pg,x)===it)) return;
+    var l=$('ln-'+x.id); if(!l) return; var p=leaderPts(x,ownerOf(pg,x));
+    l.setAttribute('x1',p[0].x);l.setAttribute('y1',p[0].y);l.setAttribute('x2',p[1].x);l.setAttribute('y2',p[1].y);
+  });
+}
 function updItemDom(pg,it){
-  var m=$('mk-'+it.id), c=$('co-'+it.id), l=$('ln-'+it.id);
+  var m=$('mk-'+it.id), c=$('co-'+it.id);
   if(m&&it.rect){m.style.left=it.rect.x+'px';m.style.top=it.rect.y+'px';m.style.width=it.rect.w+'px';m.style.height=it.rect.h+'px'}
   if(c){c.style.left=it.cx+'px';c.style.top=it.cy+'px'}
-  if(l&&it.rect){var p=leaderPts(it);l.setAttribute('x1',p[0].x);l.setAttribute('y1',p[0].y);l.setAttribute('x2',p[1].x);l.setAttribute('y2',p[1].y)}
+  updLines(pg,it);
 }
 document.addEventListener('pointerdown',function(e){
   var pg=curPage(); if(!pg||pg.kind!=='work'||$('viewProject').hidden) return;
   var t=e.target; if(!t.closest||!t.closest('#stage')) return;
+  if(t.closest('.co.editing')) return;
+  var ed=document.querySelector('.co.editing'); if(ed) ed.dispatchEvent(new Event('blur'));
   var p=stagePt(e), el;
   if((el=t.closest('[data-rz]'))){
     var it=wkItems(pg).filter(function(x){return x.id===el.getAttribute('data-rz')})[0];
@@ -2097,10 +2171,10 @@ document.addEventListener('pointerdown',function(e){
     if(P.wsel!==it2.id){P.wsel=it2.id;renderTool();renderStage();wdrag.rerendered=true}
     e.preventDefault(); return;
   }
-  if(P.wdraw&&t.closest('#wkPlan')){
+  if((P.wdraw||e.shiftKey)&&t.closest('#wkPlan')){
     var x=clamp(p.x,WK.px,WK.px+WK.pw), y=clamp(p.y,WK.py,WK.py+WK.ph);
     var tmp=document.createElement('div'); tmp.className='mk'; tmp.style.cssText='left:'+x+'px;top:'+y+'px;width:0;height:0;border-color:'+procOf((pg.extra||{}).proc).c;
-    $('stage').appendChild(tmp); wdrag={t:'draw',pg:pg,x0:x,y0:y,tmp:tmp}; e.preventDefault(); return;
+    $('stage').appendChild(tmp); wdrag={t:'draw',pg:pg,x0:x,y0:y,tmp:tmp,shift:e.shiftKey}; e.preventDefault(); return;
   }
   if(P.wsel){P.wsel=null;renderTool();renderStage()}
 });
@@ -2122,14 +2196,21 @@ function wkEndDrag(){
   if(d.t==='draw'){
     if(d.tmp.parentNode) d.tmp.parentNode.removeChild(d.tmp);
     if(d.x1!==undefined&&Math.abs(d.x1-d.x0)>=10&&Math.abs(d.y1-d.y0)>=10){
+      var rc0={x:Math.round(Math.min(d.x0,d.x1)),y:Math.round(Math.min(d.y0,d.y1)),w:Math.round(Math.abs(d.x1-d.x0)),h:Math.round(Math.abs(d.y1-d.y0))};
+      var selI=d.shift?selItem(d.pg):null, ownI=selI?ownerOf(d.pg,selI):null;
+      if(ownI){
+        var li2={id:uuid(),rect:rc0,link:ownI.id,cx:0,cy:0,text:'',img:null,ci:(selI.rect?selI.ci:P.wci)||0};
+        wkItems(d.pg).push(li2); P.wsel=li2.id; P.wdraw=false; queueSave('pages',d.pg.id,{extra:d.pg.extra}); renderTool(); renderStage(); return;
+      }
       var pos=nextCoPos(d.pg), it={id:uuid(),rect:{x:Math.round(Math.min(d.x0,d.x1)),y:Math.round(Math.min(d.y0,d.y1)),w:Math.round(Math.abs(d.x1-d.x0)),h:Math.round(Math.abs(d.y1-d.y0))},cx:pos.x,cy:pos.y,text:'',img:null,ci:P.wci||0};
       wkItems(d.pg).push(it); P.wsel=it.id; P.wdraw=false; queueSave('pages',d.pg.id,{extra:d.pg.extra}); renderTool(); renderStage();
-      var tx=$('wkText'); if(tx) tx.focus();
+      startCoEdit(it.id);
     }
     return;
   }
   if(d.moved||d.t==='rz') queueSave('pages',d.pg.id,{extra:d.pg.extra});
   if(d.t==='rz') renderStage();
+  if(d.t==='co'&&!d.moved) startCoEdit(d.it.id);
 }
 document.addEventListener('pointerup',wkEndDrag);
 document.addEventListener('pointercancel',wkEndDrag);
@@ -2144,7 +2225,7 @@ $('wkFile').onchange=async function(){
   try{
     var path=await wkUpload(f,wkFileTarget);
     if(wkFileTarget==='plan'){pg.extra.plan=path}
-    else{var it=selItem(pg); if(!it) return; it.img=path}
+    else{var it=txItem(pg); if(!it) return; it.img=path}
     queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage();
   }catch(e){toast('이미지 실패: '+e.message)}
 };
@@ -2155,7 +2236,7 @@ document.addEventListener('input',function(e){
   else if(id==='wkDate'){ex.rdate=e.target.value}
   else if(id==='wkDesc'){ex.desc=e.target.value}
   else if(/^wkLg-/.test(id)){legendOf(pg)[+id.slice(5)].n=e.target.value}
-  else if(id==='wkText'){var it=selItem(pg); if(!it) return; it.text=e.target.value}
+  else if(id==='wkText'){var it=txItem(pg); if(!it) return; it.text=e.target.value}
   else if(/^sc(St|Nt)-/.test(id)){
     var k=id.slice(5), v=(ex.scope=ex.scope||{})[k]=(ex.scope||{})[k]||{st:'',note:''};
     if(id.indexOf('scSt-')===0) v.st=e.target.value; else v.note=e.target.value;
@@ -2165,6 +2246,14 @@ document.addEventListener('input',function(e){
 document.addEventListener('change',function(e){
   var id=e.target.id, pg=curPage(); if(!pg||$('viewProject').hidden||!isWorkKind(pg.kind)) return;
   if(/^scSt-/.test(id)){var ex=pg.extra=pg.extra||{},k=id.slice(5),v=(ex.scope=ex.scope||{})[k]=(ex.scope||{})[k]||{st:'',note:''};v.st=e.target.value;queueSave('pages',pg.id,{extra:ex});renderStage();return}
+  if(id==='wkLink'&&pg.kind==='work'){
+    var li=selItem(pg); if(!li||!li.rect) return; var v=e.target.value;
+    if(v){
+      if((li.text||li.img)&&!confirm('이 영역 전용 박스의 내용(글·이미지)이 삭제됩니다. 계속할까요?')){renderTool();return}
+      li.link=v; li.text=''; li.img=null; var tg=wkItems(pg).filter(function(x){return x.id===v})[0]; if(tg) li.ci=tg.rect?tg.ci:li.ci;
+    } else { var ps=nextCoPos(pg); li.link=null; li.cx=ps.x; li.cy=ps.y; li.text=''; li.img=null }
+    queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); return;
+  }
   if(id==='wkProc'&&pg.kind==='work'){
     var ex2=pg.extra, old=procOf(ex2.proc), np=procOf(e.target.value);
     if(!pg.title||pg.title===old.n+' 공사'){pg.title=np.n+' 공사'}
@@ -2184,8 +2273,8 @@ document.addEventListener('click',function(e){
   if(c('#wkPlanPick')){wkFileTarget='plan';$('wkFile').click();return}
   if(c('#wkPlanReset')){delete pg.extra.plan;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();return}
   if(c('#wkImgPick')){wkFileTarget='item';$('wkFile').click();return}
-  if(c('#wkImgDel')){var i1=selItem(pg);if(i1){i1.img=null;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage()}return}
-  if(c('#wkItemDel')){var i2=selItem(pg);if(i2){pg.extra.items=wkItems(pg).filter(function(x){return x!==i2});P.wsel=null;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage()}return}
+  if(c('#wkImgDel')){var i1=txItem(pg);if(i1){i1.img=null;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage()}return}
+  if(c('#wkItemDel')){wkDeleteItem(pg,selItem(pg));return}
 });
 
 /* ---- 공사 범위 페이지 추가 ---- */
