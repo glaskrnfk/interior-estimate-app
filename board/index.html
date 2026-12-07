@@ -1192,7 +1192,7 @@ function renderSide(){
   if(!spShown) h+='<div class="pgsec">마감재</div>';
   virtPages().forEach(function(pg,i){
     var on=pg.id===P.pageId;
-    h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(P.pages.length+i+1)+'</span><span class="nm">'+esc(pg.title)+(pg.n>1?' ('+(i+1)+'/'+pg.n+')':'')+'</span></div>';
+    h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(P.pages.length+i+1)+'</span><span class="nm">'+esc(pg.title)+(pg.n>1?' ('+(pg.idx+1)+'/'+pg.n+')':'')+'</span></div>';
   });
   h+='</div><button class="btn sm" id="sbAddWk" style="margin-top:8px;width:100%">+ 공사 범위 추가</button><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button>'
    +'<button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
@@ -1218,7 +1218,10 @@ function _renderTool(){
     h='<div class="rowf"><div><label>리스트 제목</label><input id="lsTitle" value="'+esc(cx.list_title!==undefined?cx.list_title:LIST_TITLE)+'"></div>'
      +'<div><label>하단 안내 문구</label><input id="lsNote" value="'+esc(cx.list_note!==undefined?cx.list_note:COVER_FOOTER)+'"></div></div>'
      +'<div class="hint">공간 페이지에서 선택한 마감재가 자동으로 모입니다. 같은 자재·같은 항목은 한 줄로 합쳐지고 시공 공간이 함께 표시됩니다. (지금 '+LI.rows.length+'줄 · '+LI.pages.length+'쪽)</div>'
-     +(LI.unsel?'<div class="warnbox" style="margin-top:4px">⚠ 아직 자재를 고르지 않은 칸이 '+LI.unsel+'개 있어 리스트에서 빠져 있습니다.</div>':'')
+     +(LI.unsel?'<div class="warnbox" style="margin-top:4px">⚠ 아직 자재를 고르지 않은 칸이 '+LI.unsel+'개 있어 리스트에서 빠져 있습니다. 뒤쪽 \'미결정 항목 리스트\' 페이지에 모아 두었습니다.</div>':'')
+     +'<div class="bt" style="margin-top:6px"><button class="btn sm pri" id="lsPrint">인쇄 / PDF 저장</button></div>';
+  } else if(pg.kind==='pend'){
+    h='<div class="hint">자재를 아직 고르지 않은 칸 '+pg.total+'개를 공간별로 모은 페이지입니다. 자재를 고르면 이 목록에서 자동으로 빠지고, 모두 정해지면 페이지가 사라집니다. 미팅 때 출력해 \'결정 내용\' 칸에 적어 가며 확인하세요.</div>'
      +'<div class="bt" style="margin-top:6px"><button class="btn sm pri" id="lsPrint">인쇄 / PDF 저장</button></div>';
   } else if(pg.kind==='space'){
     var imgs=pageImages(pg), n=imgs.length, L=imgLayout(Math.max(n,1)), sel=Math.min(P.imgSel||0,Math.max(n-1,0)), info='';
@@ -1818,11 +1821,11 @@ function groupRank(g){
   var r=999; cats.forEach(function(c,i){if((c.list_group||'기타')===g&&i<r)r=i}); return r;
 }
 function buildListRows(){
-  var map={},rows=[],unsel=0;
+  var map={},rows=[],unsel=0,pend=[];
   P.pages.forEach(function(pg){
     if(pg.kind!=='space') return;
     pageSlots(pg,'material').concat(pageSlots(pg,'product')).forEach(function(sl){
-      var sn=sl.snapshot; if(!sn){unsel++;return}
+      var sn=sl.snapshot; if(!sn){unsel++;pend.push({space:pg.title||'',kind:sl.kind==='product'?'제품':'마감재',label:sl.label||'',place:sl.place||'',memo:[sl.spec,sl.note].filter(Boolean).join(' / ')});return}
       var lm=sn.material_id?mats.filter(function(x){return x.id===sn.material_id})[0]:null;
       var lcat=lm?catById(lm.category_id):cats.filter(function(x){return x.name===sn.category})[0];
       var gp=lcat?(lcat.list_group||'기타'):(sn.list_group||'기타'), sb=lcat?(lcat.list_sub||''):(sn.list_sub||'');
@@ -1845,7 +1848,7 @@ function buildListRows(){
     var ln=Math.max(textLines(r.brand+'\n'+r.product,LCOL.b-16)+(r.logo?1:0),textLines(r.code,LCOL.c-16),textLines(r.spec,LCOL.s-16),textLines(r.place,LCOL.w-16),textLines(r.note,LCOL.n-16),textLines(r.label+(r.sub?'\n'+r.sub:''),LCOL.l-16));
     r.h=Math.max(LIST_ROW_MIN,ln*15+16);
   });
-  return {rows:rows,unsel:unsel};
+  return {rows:rows,unsel:unsel,pend:pend};
 }
 function listInfo(){
   var b=buildListRows(), pages=[[]], used=0;
@@ -1853,7 +1856,9 @@ function listInfo(){
     if(used+r.h>LIST_BODY_H&&pages[pages.length-1].length){pages.push([]);used=0}
     pages[pages.length-1].push(r); used+=r.h;
   });
-  return {rows:b.rows,unsel:b.unsel,pages:pages};
+  b.pend=b.pend||[]; var pp=[[]], PN=18; b.pend.forEach(function(r){if(pp[pp.length-1].length>=PN) pp.push([]); pp[pp.length-1].push(r)});
+  if(!b.pend.length) pp=[];
+  return {rows:b.rows,unsel:b.unsel,pages:pages,pend:b.pend,pendPages:pp};
 }
 function listTitle(){
   var cv=P.pages.filter(function(x){return x.kind==='cover'})[0], cx=(cv&&cv.extra)||{};
@@ -1862,7 +1867,23 @@ function listTitle(){
 function virtPages(){
   if(!P.project||!P.pages.length) return [];
   var LI=listInfo(), t=listTitle();
-  return LI.pages.map(function(rows,i){return {id:'list:'+(i+1),kind:'list',title:t,subtitle:'MATERIAL LIST',n:LI.pages.length,rows:rows,idx:i}});
+  var out=LI.pages.map(function(rows,i){return {id:'list:'+(i+1),kind:'list',title:t,subtitle:'MATERIAL LIST',n:LI.pages.length,rows:rows,idx:i}});
+  LI.pendPages.forEach(function(rows,i){out.push({id:'pend:'+(i+1),kind:'pend',title:'미결정 항목 리스트',subtitle:'PENDING ITEMS',n:LI.pendPages.length,rows:rows,idx:i,total:LI.pend.length})});
+  return out;
+}
+function pendPageHTML(pg,no,total){
+  var rows=pg.rows, W=[120,90,200,240,240,153];
+  var h='<table class="ltbl a" style="left:40px;top:78px;width:1043px"><colgroup>'+W.map(function(w){return '<col style="width:'+w+'px">'}).join('')+'</colgroup>'
+    +'<tr>'+['공간','구분','항목','시공 위치','규격 · 메모','결정 내용'].map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>';
+  rows.forEach(function(r,i){
+    var span=0; if(i===0||rows[i-1].space!==r.space){for(var j=i;j<rows.length&&rows[j].space===r.space;j++)span++}
+    h+='<tr style="height:'+(r.label&&r.label.length>14||r.memo.length>20?40:32)+'px">'+(span?'<td class="g" rowspan="'+span+'">'+esc(r.space)+'</td>':'')
+      +'<td>'+r.kind+'</td><td>'+(esc(r.label)||'<span style="color:#aaa">(항목명 없음)</span>')+'</td><td>'+esc(r.place)+'</td><td>'+esc(r.memo)+'</td><td></td></tr>';
+  });
+  h+='</table>';
+  return '<div class="a s-title">'+esc(pg.title)+'</div><div class="a s-sub">'+esc(pg.subtitle)+' · '+pg.total+' ITEMS</div>'+brandBlock()+'<div class="a s-rule"></div>'
+    +h+'<div class="a l-note">아직 자재가 정해지지 않은 항목입니다. 미팅에서 결정 후 \'결정 내용\' 칸에 기록해 주세요.</div>'
+    +'<div class="a s-foot">| PENDING ITEMS</div><div class="a s-pno">'+pad2(no)+' / '+pad2(total)+'</div>';
 }
 function totalPageCount(){return P.pages.length+virtPages().length}
 function listPageHTML(pg,no,total){
@@ -1890,6 +1911,7 @@ function stageHTMLFor(pg,edit){
   if(pg.kind==='cover') return coverHTML(pg,P.project);
   if(pg.kind==='space') return spaceHTML(pg,P.pages.indexOf(pg),total);
   if(pg.kind==='list') return listPageHTML(pg,P.pages.length+pg.idx+1,total);
+  if(pg.kind==='pend') return pendPageHTML(pg,P.pages.length+virtPages().map(function(x){return x.id}).indexOf(pg.id)+1,total);
   if(pg.kind==='scope') return scopeHTML(pg,P.pages.indexOf(pg),total);
   if(pg.kind==='work') return workHTML(pg,P.pages.indexOf(pg),total,!!edit);
   return '';
@@ -1900,7 +1922,7 @@ function allPrintable(){return P.pages.concat(virtPages())}
 function openPrint(){
   flushSaves();
   var h=allPrintable().map(function(pg,i){
-    return '<label class="prrow"><input type="checkbox" class="prck" value="'+pg.id+'" checked><span class="prno">'+pad2(i+1)+'</span><span class="prnm">'+esc(pg.title||'(이름 없음)')+(pg.kind==='list'&&pg.n>1?' ('+(pg.idx+1)+'/'+pg.n+')':'')+'</span></label>';
+    return '<label class="prrow"><input type="checkbox" class="prck" value="'+pg.id+'" checked><span class="prno">'+pad2(i+1)+'</span><span class="prnm">'+esc(pg.title||'(이름 없음)')+((pg.kind==='list'||pg.kind==='pend')&&pg.n>1?' ('+(pg.idx+1)+'/'+pg.n+')':'')+'</span></label>';
   }).join('');
   $('prList').innerHTML=h; $('prOv').hidden=false;
 }
