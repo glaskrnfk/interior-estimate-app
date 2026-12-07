@@ -187,11 +187,12 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .mk .bd{position:absolute;left:-2px;top:-19px}
 .co .bd{margin-right:6px;vertical-align:1px}
 .mk.sel{outline:2px dashed #222;outline-offset:2px}
+.co .co-rz{right:0;bottom:0;border-color:#222}
 .mk .rz{position:absolute;right:-7px;bottom:-7px;width:12px;height:12px;background:#fff;border:2px solid;cursor:nwse-resize;box-sizing:border-box}
 .co{position:absolute;width:180px;box-sizing:border-box;border:1.5px solid;background:#fff;padding:6px 8px;font-size:11px;line-height:15px;white-space:pre-line;word-break:break-all;cursor:move;overflow:hidden}
 .co.sel{outline:2px dashed #222;outline-offset:2px}
 .co.editing{outline:2px solid #222;outline-offset:2px;user-select:text;-webkit-user-select:text;z-index:5}
-.co img{display:block;width:100%;height:100px;object-fit:cover;margin-bottom:5px;pointer-events:none}
+.co img{display:block;width:100%;height:100px;object-fit:contain;margin-bottom:5px;pointer-events:none}
 .co .ph0{color:#bbb}
 .lgrows{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .lgrow{display:flex;gap:6px;align-items:center}
@@ -1990,9 +1991,11 @@ function legendOf(pg){
 }
 function colorOf(pg,it){var lg=legendOf(pg);return (lg[it.ci||0]||lg[0]).c}
 function wkItems(pg){pg.extra=pg.extra||{}; if(!Array.isArray(pg.extra.items)) pg.extra.items=[]; return pg.extra.items}
+function cwOf(it){return Math.max(100,Math.min(520,it.cw||WK.CW))}
+function imgH(it){return Math.round((cwOf(it)-19)*(it.ia||0.66))}
 function calcCH(it,edit){
-  var ln=it.text?textLines(it.text,WK.CW-18):(edit?1:0);
-  return Math.max(28,(it.img?105:0)+ln*15+14);
+  var ln=it.text?textLines(it.text,cwOf(it)-18):(edit?1:0);
+  return Math.max(28,(it.img?imgH(it)+5:0)+ln*15+14);
 }
 function edgePt(b,tx,ty){
   var cx=b.x+b.w/2,cy=b.y+b.h/2,dx=tx-cx,dy=ty-cy; if(!dx&&!dy) return {x:cx,y:cy};
@@ -2020,7 +2023,7 @@ function wkDeleteItem(pg,it){
 }
 function leaderPts(it,own){
   own=own||it;
-  var r=it.rect, c={x:own.cx,y:own.cy,w:WK.CW,h:calcCH(own,true)};
+  var r=it.rect, c={x:own.cx,y:own.cy,w:cwOf(own),h:calcCH(own,true)};
   var rc={x:r.x+r.w/2,y:r.y+r.h/2}, cc={x:c.x+c.w/2,y:c.y+c.h/2};
   return [edgePt(r,cc.x,cc.y),edgePt(c,rc.x,rc.y)];
 }
@@ -2046,10 +2049,11 @@ function itemDomHTML(pg,it,n,edit,pr){
   }
   if(linked) return h;
   var ch=calcCH(it,edit);
-  h+='<div class="co'+(sel?' sel':'')+'" id="co-'+it.id+'" data-it="'+it.id+'" style="left:'+it.cx+'px;top:'+it.cy+'px;height:'+ch+'px;border-color:'+pr.c+'">'
-    +(it.img?'<img data-path="'+esc(it.img)+'" alt="" draggable="false">':'')
+  h+='<div class="co'+(sel?' sel':'')+'" id="co-'+it.id+'" data-it="'+it.id+'" style="left:'+it.cx+'px;top:'+it.cy+'px;width:'+cwOf(it)+'px;height:'+ch+'px;border-color:'+pr.c+'">'
+    +(it.img?'<img data-path="'+esc(it.img)+'" alt="" draggable="false" style="height:'+imgH(it)+'px">':'')
     +(n?'<span class="bd" style="background:'+pr.c+'">'+n+'</span>':'')
-    +(it.text?esc(it.text):(edit?'<span class="ph0">내용 입력</span>':''))+'</div>';
+    +(it.text?esc(it.text):(edit?'<span class="ph0">내용 입력</span>':''))
+    +(sel?'<i class="rz co-rz" data-corz="'+it.id+'" title="드래그해서 크기 조절"></i>':'')+'</div>';
   return h;
 }
 function workHTML(pg,idx,total,edit){
@@ -2273,7 +2277,7 @@ function updLines(pg,it){
 function updItemDom(pg,it){
   var m=$('mk-'+it.id), c=$('co-'+it.id);
   if(m&&it.rect){m.style.left=it.rect.x+'px';m.style.top=it.rect.y+'px';m.style.width=it.rect.w+'px';m.style.height=it.rect.h+'px'}
-  if(c){c.style.left=it.cx+'px';c.style.top=it.cy+'px'}
+  if(c){c.style.left=it.cx+'px';c.style.top=it.cy+'px';c.style.width=cwOf(it)+'px';c.style.height=calcCH(it,true)+'px';var im=c.querySelector('img'); if(im) im.style.height=imgH(it)+'px'}
   updLines(pg,it);
 }
 document.addEventListener('pointerdown',function(e){
@@ -2282,6 +2286,10 @@ document.addEventListener('pointerdown',function(e){
   if(t.closest('.co.editing')||t.closest('.wk-desc')) return;
   var ed=document.querySelector('.co.editing,.wk-desc.editing'); if(ed) ed.dispatchEvent(new Event('blur'));
   var p=stagePt(e), el;
+  if((el=t.closest('[data-corz]'))){
+    var itc=wkItems(pg).filter(function(x){return x.id===el.getAttribute('data-corz')})[0];
+    if(itc){wdrag={t:'corz',it:itc,pg:pg};e.preventDefault()} return;
+  }
   if((el=t.closest('[data-rz]'))){
     var it=wkItems(pg).filter(function(x){return x.id===el.getAttribute('data-rz')})[0];
     if(it){wdrag={t:'rz',it:it,pg:pg};e.preventDefault()} return;
@@ -2308,11 +2316,19 @@ document.addEventListener('pointermove',function(e){
   } else if(d.t==='mk'){
     d.moved=true; it.rect.x=Math.round(clamp(d.sx+p.x-d.ox,WK.px,WK.px+WK.pw-it.rect.w)); it.rect.y=Math.round(clamp(d.sy+p.y-d.oy,WK.py,WK.py+WK.ph-it.rect.h)); updItemDom(d.pg,it);
   } else if(d.t==='co'){
-    d.moved=true; it.cx=Math.round(clamp(d.sx+p.x-d.ox,0,1123-WK.CW)); it.cy=Math.round(clamp(d.sy+p.y-d.oy,0,794-calcCH(it,true))); updItemDom(d.pg,it);
+    d.moved=true; it.cx=Math.round(clamp(d.sx+p.x-d.ox,0,1123-cwOf(it))); it.cy=Math.round(clamp(d.sy+p.y-d.oy,0,794-calcCH(it,true))); updItemDom(d.pg,it);
+  } else if(d.t==='corz'){
+    it.cw=Math.round(clamp(p.x-it.cx,100,Math.min(520,1123-it.cx))); updItemDom(d.pg,it);
   } else if(d.t==='rz'){
     it.rect.w=Math.round(clamp(p.x-it.rect.x,12,WK.px+WK.pw-it.rect.x)); it.rect.h=Math.round(clamp(p.y-it.rect.y,12,WK.py+WK.ph-it.rect.y)); updItemDom(d.pg,it);
   }
 });
+document.addEventListener('load',function(e){
+  var im=e.target; if(!im||im.tagName!=='IMG'||!im.closest) return; var c=im.closest('.co'); if(!c||!im.naturalWidth) return;
+  var pg=curPage(); if(!pg||pg.kind!=='work') return;
+  var it=wkItems(pg).filter(function(x){return 'co-'+x.id===c.id})[0]; if(!it||it.ia) return;
+  it.ia=Math.round(im.naturalHeight/im.naturalWidth*1000)/1000; updItemDom(pg,it); queueSave('pages',pg.id,{extra:pg.extra});
+},true);
 function wkEndDrag(){
   if(!wdrag) return; var d=wdrag; wdrag=null;
   if(d.t==='draw'){
@@ -2330,7 +2346,7 @@ function wkEndDrag(){
     }
     return;
   }
-  if(d.moved||d.t==='rz') queueSave('pages',d.pg.id,{extra:d.pg.extra});
+  if(d.moved||d.t==='rz'||d.t==='corz') queueSave('pages',d.pg.id,{extra:d.pg.extra});
   if(d.t==='rz') renderStage();
   if(d.t==='co'&&!d.moved) startCoEdit(d.it.id);
 }
@@ -2338,8 +2354,11 @@ document.addEventListener('pointerup',wkEndDrag);
 document.addEventListener('pointercancel',wkEndDrag);
 
 /* ---- 도구 입력 ---- */
+var wkLastAspect=0;
 async function wkUpload(file,kind){
-  var r=await prepImage(file,kind==='plan'?2400:1000,'image/jpeg',0.88); return uploadBlob(r.blob,kind==='plan'?'plan':'work');
+  var r=await prepImage(file,kind==='plan'?2400:1000,'image/jpeg',0.88);
+  wkLastAspect=(r.w&&r.h)?r.h/r.w:0;
+  return uploadBlob(r.blob,kind==='plan'?'plan':'work');
 }
 var wkFileTarget=null;
 $('wkFile').onchange=async function(){
@@ -2347,7 +2366,7 @@ $('wkFile').onchange=async function(){
   try{
     var path=await wkUpload(f,wkFileTarget);
     if(wkFileTarget==='plan'){pg.extra.plan=path}
-    else{var it=txItem(pg); if(!it) return; it.img=path}
+    else{var it=txItem(pg); if(!it) return; it.img=path; it.ia=wkLastAspect||undefined}
     queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage();
   }catch(e){toast('이미지 실패: '+e.message)}
 };
