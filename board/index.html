@@ -2283,6 +2283,11 @@ function updItemDom(pg,it){
 document.addEventListener('pointerdown',function(e){
   var pg=curPage(); if(!pg||pg.kind!=='work'||$('viewProject').hidden) return;
   var t=e.target; if(!t.closest||!t.closest('#stage')) return;
+  if(t.closest('[data-corz]')){
+    var ed0=document.querySelector('.co.editing'); if(ed0) ed0.dispatchEvent(new Event('blur'));
+    var itc0=wkItems(pg).filter(function(x){return x.id===t.closest('[data-corz]').getAttribute('data-corz')})[0];
+    if(itc0){wdrag={t:'corz',it:itc0,pg:pg};e.preventDefault()} return;
+  }
   if(t.closest('.co.editing')||t.closest('.wk-desc')) return;
   var ed=document.querySelector('.co.editing,.wk-desc.editing'); if(ed) ed.dispatchEvent(new Event('blur'));
   var p=stagePt(e), el;
