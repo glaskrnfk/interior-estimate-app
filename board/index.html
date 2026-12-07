@@ -2222,7 +2222,8 @@ function startCoEdit(id){
   var it=wkItems(pg).filter(function(x){return x.id===id})[0]; if(!it) return;
   var ph=el.querySelector('.ph0'); if(ph) ph.parentNode.removeChild(ph);
   el.classList.add('editing'); el.contentEditable='true'; el.style.height='auto'; el.style.minHeight='28px'; el.style.cursor='text'; el.style.overflow='visible';
-  [].forEach.call(el.querySelectorAll('.bd'),function(b){b.contentEditable='false'});
+  [].forEach.call(el.querySelectorAll('.bd,.co-rz'),function(b){b.contentEditable='false'});
+  var rzh=el.querySelector('.co-rz'); if(rzh) el.insertBefore(rzh,el.firstChild);
   el.focus({preventScroll:true});
   try{var rg=document.createRange();rg.selectNodeContents(el);rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(x){}
   var read=function(){return (el.innerText!==undefined?el.innerText:el.textContent).replace(/\n$/,'')};
