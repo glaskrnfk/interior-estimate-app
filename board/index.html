@@ -2119,6 +2119,29 @@ function wkDeleteItem(pg,it){
   pg.extra.items=its.filter(function(x){return x!==it});
   P.wsel=null; queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage();
 }
+function planScale(pg){var v=(pg.extra||{}).ps; return (v>=0.6&&v<=1)?v:1}
+function planBox(pg){var k=planScale(pg); return {x:WK.px,y:WK.py,w:Math.round(WK.pw*k),h:Math.round(WK.ph*k)}}
+function leaderPath(pg,it,own){
+  own=own||it; var r=it.rect, c={x:own.cx,y:own.cy,w:cwOf(own),h:calcCH(own,true)};
+  var rcx=r.x+r.w/2, rcy=r.y+r.h/2;
+  if(((pg.extra||{}).ls)==='straight') return leaderPts(it,own);
+  var pb=planBox(pg), rank=Math.max(0,wkItems(pg).indexOf(it));
+  if(c.x>=r.x+r.w+8||c.x+c.w<=r.x-8){
+    var right=c.x>=r.x+r.w+8, sx=right?r.x+r.w:r.x, ex=right?c.x:c.x+c.w;
+    var ey=(rcy>=c.y+6&&rcy<=c.y+c.h-6)?rcy:c.y+c.h/2;
+    if(ey===rcy) return [{x:sx,y:rcy},{x:ex,y:rcy}];
+    var bx=right?(c.x>=pb.x+pb.w+10?pb.x+pb.w+10+(rank%5)*8:(sx+ex)/2):(sx+ex)/2;
+    bx=right?Math.max(sx+6,Math.min(bx,ex-6)):Math.min(sx-6,Math.max(bx,ex+6));
+    return [{x:sx,y:rcy},{x:bx,y:rcy},{x:bx,y:ey},{x:ex,y:ey}];
+  }
+  if(c.y+c.h<=r.y-8||c.y>=r.y+r.h+8){
+    var up=c.y+c.h<=r.y-8, sy=up?r.y:r.y+r.h, ey2=up?c.y+c.h:c.y, exx=clamp(rcx,c.x+8,c.x+c.w-8);
+    if(exx===rcx) return [{x:rcx,y:sy},{x:rcx,y:ey2}];
+    var by=(sy+ey2)/2; return [{x:rcx,y:sy},{x:rcx,y:by},{x:exx,y:by},{x:exx,y:ey2}];
+  }
+  return leaderPts(it,own);
+}
+function ptsAttr(p){return p.map(function(q){return Math.round(q.x*10)/10+','+Math.round(q.y*10)/10}).join(' ')}
 function leaderPts(it,own){
   own=own||it;
   var r=it.rect, c={x:own.cx,y:own.cy,w:cwOf(own),h:calcCH(own,true)};
@@ -2159,12 +2182,12 @@ function workHTML(pg,idx,total,edit){
   var rev=[ex.rev?'Rev.'+ex.rev:'',ex.rdate].filter(Boolean).join(' · ');
   var h='<div class="a s-title">'+esc(pg.title)+'</div><div class="a s-sub">'+esc((pg.subtitle||'').toUpperCase())+'</div>'+brandBlock()+'<div class="a s-rule"></div>'
    +(rev?'<div class="a wk-rev">'+esc(rev)+'</div>':'')
-   +'<div class="a wk-plan'+(edit&&P.wdraw?' drawing':'')+'" id="wkPlan" style="left:'+WK.px+'px;top:'+WK.py+'px;width:'+WK.pw+'px;height:'+WK.ph+'px">'
+   +'<div class="a wk-plan'+(edit&&P.wdraw?' drawing':'')+'" id="wkPlan" style="left:'+WK.px+'px;top:'+WK.py+'px;width:'+planBox(pg).w+'px;height:'+planBox(pg).h+'px">'
    +(plan?'<img data-path="'+esc(plan)+'" alt="" draggable="false">':'<div class="wk-empty">전체 도면이 없습니다<br>프로젝트 정보에서 등록하거나 "도면 바꾸기"를 눌러 주세요</div>')+'</div>';
   var lines='', body='', nums=wkNums(pg);
   its.forEach(function(it){
     var own=ownerOf(pg,it);
-    if(it.rect){var p=leaderPts(it,own); lines+='<line id="ln-'+it.id+'" x1="'+p[0].x+'" y1="'+p[0].y+'" x2="'+p[1].x+'" y2="'+p[1].y+'" stroke="'+colorOf(pg,it)+'" stroke-width="1.4"/>'}
+    if(it.rect){lines+='<polyline id="ln-'+it.id+'" points="'+ptsAttr(leaderPath(pg,it,own))+'" fill="none" stroke="'+colorOf(pg,it)+'" stroke-width="1.4" stroke-dasharray="4 3" stroke-linejoin="round"/>'}
     body+=itemDomHTML(pg,it,nums[own.id]||0,edit,pr);
   });
   h+='<svg class="a" style="left:0;top:0;pointer-events:none" width="1123" height="794">'+lines+'</svg>'+body;
@@ -2285,6 +2308,8 @@ function workTool(pg){
    +'<div><label>제목</label><input id="tbTitle" value="'+esc(pg.title)+'"></div><div><label>Rev.</label><input id="wkRev" value="'+esc(ex.rev||'')+'" placeholder="A"></div><div><label>날짜</label><input id="wkDate" value="'+esc(ex.rdate||'')+'" placeholder="2026.12.06"></div></div>'
    +'<div class="bt" style="margin-top:8px"><button class="btn sm'+(P.wdraw?' pri':'')+'" id="wkDraw">'+(P.wdraw?'도면에서 끌어서 영역 그리는 중… (R/Esc 취소)':'＋ 범위 영역 그리기 (R)')+'</button>'
    +'<button class="btn sm" id="wkAddBox">＋ 시방 설명 박스</button><button class="btn sm" id="wkPlanPick">도면 바꾸기</button>'+(ex.plan?'<button class="btn sm" id="wkPlanReset">프로젝트 도면으로</button>':'')+'</div>'
+   +'<div class="rowf" style="margin-top:6px"><div><label>도면 크기</label><select id="wkPs">'+[1,0.9,0.85,0.8,0.7].map(function(v){return '<option value="'+v+'"'+(planScale(pg)===v?' selected':'')+'>'+Math.round(v*100)+'%'+(v===1?' (기본)':'')+'</option>'}).join('')+'</select></div>'
+   +'<div><label>연결선 모양</label><select id="wkLs"><option value="elbow"'+(ex.ls!=='straight'?' selected':'')+'>꺾은선 (점선)</option><option value="straight"'+(ex.ls==='straight'?' selected':'')+'>직선 (점선)</option></select></div></div>'
    +'<div class="hint" style="margin-top:4px">범위 영역은 선으로 설명 박스에 연결됩니다. 영역·박스는 끌어서 이동, 영역 모서리로 크기 조절. 설명 박스를 클릭하면 그 자리에서 바로 입력(Esc로 종료). R = 영역 그리기, Delete = 선택 삭제. <b>Shift+끌기 = 선택한 영역의 설명 박스를 같이 쓰는 새 영역</b> (여러 영역에 박스 1개).</div>';
   {
     var has=!!it; it=it||{id:'',rect:null,text:'',img:null};
@@ -2369,8 +2394,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function updLines(pg,it){
   wkItems(pg).forEach(function(x){
     if(!x.rect||!(x===it||ownerOf(pg,x)===it)) return;
-    var l=$('ln-'+x.id); if(!l) return; var p=leaderPts(x,ownerOf(pg,x));
-    l.setAttribute('x1',p[0].x);l.setAttribute('y1',p[0].y);l.setAttribute('x2',p[1].x);l.setAttribute('y2',p[1].y);
+    var l=$('ln-'+x.id); if(!l) return; l.setAttribute('points',ptsAttr(leaderPath(pg,x,ownerOf(pg,x))));
   });
 }
 function updItemDom(pg,it){
@@ -2406,7 +2430,7 @@ document.addEventListener('pointerdown',function(e){
     e.preventDefault(); return;
   }
   if((P.wdraw||e.shiftKey)&&t.closest('#wkPlan')){
-    var x=clamp(p.x,WK.px,WK.px+WK.pw), y=clamp(p.y,WK.py,WK.py+WK.ph);
+    var pb0=planBox(pg), x=clamp(p.x,pb0.x,pb0.x+pb0.w), y=clamp(p.y,pb0.y,pb0.y+pb0.h);
     var tmp=document.createElement('div'); tmp.className='mk'; tmp.style.cssText='left:'+x+'px;top:'+y+'px;width:0;height:0;border-color:'+procOf((pg.extra||{}).proc).c;
     $('stage').appendChild(tmp); wdrag={t:'draw',pg:pg,x0:x,y0:y,tmp:tmp,shift:e.shiftKey}; e.preventDefault(); return;
   }
@@ -2415,16 +2439,16 @@ document.addEventListener('pointerdown',function(e){
 document.addEventListener('pointermove',function(e){
   if(!wdrag) return; var p=stagePt(e), d=wdrag, it=d.it;
   if(d.t==='draw'){
-    var x1=clamp(p.x,WK.px,WK.px+WK.pw), y1=clamp(p.y,WK.py,WK.py+WK.ph);
+    var pb1=planBox(d.pg), x1=clamp(p.x,pb1.x,pb1.x+pb1.w), y1=clamp(p.y,pb1.y,pb1.y+pb1.h);
     d.tmp.style.left=Math.min(d.x0,x1)+'px';d.tmp.style.top=Math.min(d.y0,y1)+'px';d.tmp.style.width=Math.abs(x1-d.x0)+'px';d.tmp.style.height=Math.abs(y1-d.y0)+'px';d.x1=x1;d.y1=y1;
   } else if(d.t==='mk'){
-    d.moved=true; it.rect.x=Math.round(clamp(d.sx+p.x-d.ox,WK.px,WK.px+WK.pw-it.rect.w)); it.rect.y=Math.round(clamp(d.sy+p.y-d.oy,WK.py,WK.py+WK.ph-it.rect.h)); updItemDom(d.pg,it);
+    d.moved=true; var pb2=planBox(d.pg); it.rect.x=Math.round(clamp(d.sx+p.x-d.ox,pb2.x,pb2.x+pb2.w-it.rect.w)); it.rect.y=Math.round(clamp(d.sy+p.y-d.oy,pb2.y,pb2.y+pb2.h-it.rect.h)); updItemDom(d.pg,it);
   } else if(d.t==='co'){
     d.moved=true; it.cx=Math.round(clamp(d.sx+p.x-d.ox,0,1123-cwOf(it))); it.cy=Math.round(clamp(d.sy+p.y-d.oy,0,794-calcCH(it,true))); updItemDom(d.pg,it);
   } else if(d.t==='corz'){
     it.cw=Math.round(clamp(p.x-it.cx,100,Math.min(520,1123-it.cx))); updItemDom(d.pg,it);
   } else if(d.t==='rz'){
-    it.rect.w=Math.round(clamp(p.x-it.rect.x,12,WK.px+WK.pw-it.rect.x)); it.rect.h=Math.round(clamp(p.y-it.rect.y,12,WK.py+WK.ph-it.rect.y)); updItemDom(d.pg,it);
+    var pb3=planBox(d.pg); it.rect.w=Math.round(clamp(p.x-it.rect.x,12,pb3.x+pb3.w-it.rect.x)); it.rect.h=Math.round(clamp(p.y-it.rect.y,12,pb3.y+pb3.h-it.rect.y)); updItemDom(d.pg,it);
   }
 });
 document.addEventListener('load',function(e){
@@ -2500,6 +2524,12 @@ document.addEventListener('change',function(e){
     } else { var ps=nextCoPos(pg); li.link=null; li.cx=ps.x; li.cy=ps.y; li.text=''; li.img=null }
     queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); return;
   }
+  if(id==='wkPs'&&pg.kind==='work'){
+    var nk=parseFloat(e.target.value), ok0=planScale(pg), f=nk/ok0;
+    if(f!==1){ wkItems(pg).forEach(function(x){ if(!x.rect) return; x.rect.x=Math.round(WK.px+(x.rect.x-WK.px)*f); x.rect.y=Math.round(WK.py+(x.rect.y-WK.py)*f); x.rect.w=Math.max(12,Math.round(x.rect.w*f)); x.rect.h=Math.max(12,Math.round(x.rect.h*f)) }); }
+    pg.extra.ps=nk; queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); return;
+  }
+  if(id==='wkLs'&&pg.kind==='work'){ pg.extra.ls=e.target.value==='straight'?'straight':'elbow'; queueSave('pages',pg.id,{extra:pg.extra}); renderStage(); return; }
   if(id==='wkProc'&&pg.kind==='work'){
     var ex2=pg.extra, old=procOf(ex2.proc), np=procOf(e.target.value);
     if(!pg.title||pg.title===old.n+' 공사'){pg.title=np.n+' 공사'}
