@@ -1239,7 +1239,6 @@ input[type=number] { user-select:none; }
           <h3 style="font-size:13.5px;font-weight:800;color:var(--text)"><i class="fas fa-receipt" style="margin-right:6px"></i>변동 지출 / 추가 수입</h3>
           <div style="display:flex;gap:8px">
             <button class="btn btn-secondary" onclick="openExpenseModal('biz_var')" style="font-size:11.5px;padding:4px 10px;color:var(--navy);border-color:var(--navy)"><i class="fas fa-plus"></i> 사업 지출</button>
-            <button class="btn btn-secondary" onclick="openExpenseModal('site')" style="font-size:11.5px;padding:4px 10px;color:#b45309;border-color:#b45309"><i class="fas fa-plus"></i> 현장 지출</button>
             <button class="btn btn-secondary" onclick="openExpenseModal('personal')" style="font-size:11.5px;padding:4px 10px;color:#7c3aed;border-color:#7c3aed"><i class="fas fa-plus"></i> 개인 지출</button>
             <button class="btn btn-secondary" onclick="openExpenseModal('income')" style="font-size:11.5px;padding:4px 10px;color:#059669;border-color:#059669"><i class="fas fa-plus"></i> 추가 수입</button>
           </div>
@@ -1247,7 +1246,6 @@ input[type=number] { user-select:none; }
         <div id="var-expense-list"><div style="text-align:center;color:#bbb;padding:16px;font-size:12px">이달 내역이 없습니다.</div></div>
         <div style="border-top:2px solid var(--border);padding-top:8px;margin-top:8px;display:flex;justify-content:flex-end;gap:20px;font-size:12.5px;font-weight:700;flex-wrap:wrap">
           <span>사업 변동비: <span id="biz-var-total" style="color:var(--navy)">₩0</span></span>
-          <span>현장 지출: <span id="site-var-total" style="color:#b45309">₩0</span></span>
           <span>개인 변동비: <span id="personal-var-total" style="color:#7c3aed">₩0</span></span>
           <span>추가 수입: <span id="income-total" style="color:#059669">₩0</span></span>
         </div>
@@ -1378,17 +1376,17 @@ input[type=number] { user-select:none; }
           <i class="fas fa-pencil-alt" style="margin-right:6px"></i>수동 입력 <span style="font-size:11px;font-weight:400;color:#aaa">(꼭 필요한 항목만)</span>
         </div>
         <div style="font-size:12px;color:#888;margin-bottom:14px;padding:8px 12px;background:#f0fdf4;border-radius:6px">
-          💡 매출(도급금액)과 견적 원가는 위 '이달 계약 현황'에서 자동 계산됩니다. 견적보다 실제로 더 쓴 금액이 있을 때만 입력하세요.
+          💡 이달 손익은 '현장 손익' 탭의 입금·현장지출과 지출 관리의 사업 지출에서 자동 계산됩니다. 여기에는 대표 급여 이체액만 입력하세요. ('이달 계약 현황'은 계약일 기준 실적으로 손익 계산과 별개입니다.)
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <input type="hidden" id="rev-cashflow" value="">
           <!-- 추가수입은 지출관리 탭 > 추가수입 버튼으로 입력 -->
           <div class="fg">
             <label style="font-size:12px;font-weight:700;color:var(--text2)">
-              ⚠️ 실행원가 초과분
-              <span style="font-weight:400;color:#aaa;font-size:10.5px;display:block">견적 원가보다 실제 더 쓴 금액만</span>
+              👤 대표 급여 이체
+              <span style="font-weight:400;color:#aaa;font-size:10.5px;display:block">사업통장 → 개인통장으로 옮긴 금액 (비용 아님·사업 현금 유출)</span>
             </label>
-            <input type="number" id="rev-overrun" placeholder="0" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:14px">
+            <input type="number" id="rev-salary" placeholder="0" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:14px">
           </div>
           <div class="fg">
             <label style="font-size:12px;font-weight:700;color:var(--text2)">메모</label>
@@ -5390,7 +5388,7 @@ function _expCatGroup(cat) {
 function _expCatTotals(rows) {
     var m = {};
     (rows || []).forEach(function(x) {
-        if (!x || x.bucket === 'income') return;
+        if (!x || x.bucket === 'income' || x.bucket === 'site_in') return;
         var a = Number(x.amount) || 0;
         if (a <= 0) return;
         var k = _expCatGroup(x.category);
@@ -5497,7 +5495,7 @@ function _buildAnnualChart(mon) {
     svg += '</svg>';
     var lg = function(c, t, round){ return '<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;background:' + c + ';border-radius:' + (round ? '50%' : '2px') + '"></span>' + t + '</span>'; };
     return '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:#555;margin-bottom:6px">' +
-           lg('#2563eb', '매출(도급금액+추가수입)') + lg('#f59e0b', '총지출(실행원가 + 사업운영비 + 개인생활비)') + lg('#059669', '실질잔액', true) + '</div>' + svg;
+           lg('#2563eb', '입금(현장 입금+추가수입)') + lg('#f59e0b', '지출(현장지출 + 사업운영비 + 대표 급여)') + lg('#059669', '현금흐름', true) + '</div>' + svg;
 }
 /* ── END 지출 그래프 ── */
 
@@ -5510,7 +5508,7 @@ async function loadExpenseTab() {
 
     try {
         var res = await fetch(SB_URL + '/rest/v1/monthly_expenses?year_month=eq.' + _profitMonth + '&select=*&order=created_at.asc', { headers: sbHeaders() });
-        _expenseCache = await res.json() || [];
+        _expenseCache = (await res.json() || []).filter(function(x){ return x.bucket !== 'site' && x.bucket !== 'site_in'; });   /* 현장지출·입금은 '현장 손익' 탭에서만 */
     } catch(e) { _expenseCache = []; }
 
     renderFixedSection('biz_fixed',      'biz-fixed-list',      'biz-fixed-total');
@@ -5545,7 +5543,7 @@ function renderFixedSection(bucket, listId, totId) {
 
 function renderVarSection() {
     var items = _expenseCache.filter(function(x){
-        return x.bucket === 'biz_var' || x.bucket === 'personal' || x.bucket === 'income' || x.bucket === 'site';
+        return x.bucket === 'biz_var' || x.bucket === 'personal' || x.bucket === 'income';
     });
     var el    = document.getElementById('var-expense-list');
     var siteT = document.getElementById('site-var-total');
@@ -6064,6 +6062,30 @@ function changeMonthlyPeriod(delta) {
     loadMonthlySummary();
 }
 
+/* 월 손익 공통 계산 (월간·연간 공용)
+   exps: 해당 월 monthly_expenses (사업/개인/추가수입), 현장 입금·지출은 _siteData / _siteGroups 에서 */
+function profitMonthCalc(ym, exps, salary) {
+    var sum = function(list){ return list.reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0); };
+    var b = function(k){ return sum((exps||[]).filter(function(x){ return x.bucket === k; })); };
+    var groups = window._siteGroups || [];
+    var title = {}; groups.forEach(function(g){ g.all.forEach(function(r){ title[r.id] = r.title || r.siteName || ''; }); });
+    var mon = function(x){ return (x.expense_date || '').slice(0,7) || x.year_month; };
+    var ins  = _siteData.exp.filter(function(x){ return x.bucket === 'site_in' && mon(x) === ym; });
+    var outs = _siteData.exp.filter(function(x){ return x.bucket === 'site' && mon(x) === ym; });
+    var M = { bizFixed: b('biz_fixed'), bizVar: b('biz_var'), persExp: b('personal_fixed') + b('personal'), extraInc: b('income'), salary: salary || 0 };
+    M.bizExp = M.bizFixed + M.bizVar;
+    M.inSum = sum(ins); M.siteOut = sum(outs);
+    M.siteMat = sum(outs.filter(function(x){ return x.cost_type !== '노무비'; })); M.siteLab = M.siteOut - M.siteMat;
+    M.inRows = ins.map(function(x){ return { d: x.expense_date || '', site: title[x.estimate_id] || '', t: x.cost_type || '', amt: Number(x.amount)||0 }; });
+    M.done = groups.filter(function(g){ return g.done && (g.completed || '').slice(0,7) === ym; });
+    M.confirmed = M.done.reduce(function(s,g){ return s + g.work - g.spent; }, 0);
+    M.net = M.confirmed - M.bizExp;
+    M.cash = M.inSum + M.extraInc - M.siteOut - M.bizExp - M.salary;
+    M.open = groups.filter(function(g){ return !g.done; });
+    M.locked = M.open.reduce(function(s,g){ return s + g.inc - g.spent; }, 0);
+    return M;
+}
+
 async function loadMonthlySummary() {
     if (!_profitMonth) _profitMonth = new Date().toISOString().slice(0,7);
 
@@ -6126,45 +6148,40 @@ async function loadMonthlySummary() {
 
     var setVal = function(id, v){ var el=document.getElementById(id); if(el) el.value=v||''; };
     setVal('rev-cashflow', rev.cashflow_amount);
-    setVal('rev-overrun',  rev.cost_labor);
+    setVal('rev-salary',  rev.cost_other);
     setVal('rev-memo',     rev.memo);
 
-    var cashflow  = Number(rev.cashflow_amount)||0;
-    var overrun   = Number(rev.cost_labor)||0;
-    var totalInc  = autoDopup + incomeAmt;            /* 매출 = 이달 계약 도급금액 + 추가수입 */
-    autoCost      = Math.round(autoCost);
-    var realCost  = autoCost + overrun;
-    var constrP   = totalInc - realCost;
-    var bizExpT   = bizFixed + bizVar;
-    var bizNet    = constrP - bizExpT;
-    var persExpT  = persFixed + persVar;
-    var realBal   = bizNet - persExpT;
-
+    await siteRefresh(true);
+    var M = profitMonthCalc(_profitMonth, exps, Number(rev.cost_other)||0);
     function wf(n){ var c=n>=0?'pos':'neg'; return '<span class="pl-val '+c+'">'+(n>=0?'&#8361; ':'-&#8361; ')+Math.abs(n).toLocaleString()+'</span>'; }
     function w(n){ return '<span class="pl-val">&#8361; '+Number(n||0).toLocaleString()+'</span>'; }
-
+    var kp = function(t, v, c, sub){ return '<div style="flex:1;min-width:170px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px"><div style="font-size:11px;color:#888">'+t+'</div><div style="font-size:18px;font-weight:800;color:'+c+'">'+(v<0?'-':'')+'&#8361; '+Math.abs(v).toLocaleString()+'</div><div style="font-size:10.5px;color:#999">'+sub+'</div></div>'; };
     var html =
-        '<div class="pl-section"><div class="pl-section-header">&#128200; 이달 매출</div>' +
-        '<div class="pl-row sub"><span>계약 도급금액 (계약완료일 기준·'+monthEsts.length+'건)</span>'+w(autoDopup)+'</div>' +
-        (incomeAmt?'<div class="pl-row sub"><span>추가 수입 (AS·용역 등)</span><span class="pl-val pos">+&#8361; '+incomeAmt.toLocaleString()+'</span></div>':'') +
-        '<div class="pl-row total"><span>총 매출</span>'+wf(totalInc)+'</div></div>' +
-        '<div class="pl-section"><div class="pl-section-header">&#127959;&#65039; 공사 원가</div>' +
-        '<div class="pl-row sub"><span>견적 원가 (자동·'+monthEsts.length+'건)</span>'+w(autoCost)+'</div>' +
-        (overrun?'<div class="pl-row sub"><span>실행원가 초과분</span><span class="pl-val neg">+&#8361; '+overrun.toLocaleString()+'</span></div>':'') +
-        '<div class="pl-row total"><span>공사 이익</span>'+wf(constrP)+'</div></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">' +
+        kp('이달 순이익 (확정)', M.net, M.net>=0?'#059669':'#dc2626', '준공 현장 이익 − 사업 운영비') +
+        kp('이달 현금흐름', M.cash, M.cash>=0?'var(--navy)':'#dc2626', '입금 − 현장지출 − 사업지출 − 대표 급여') +
+        kp('대표 급여 이체', M.salary, '#7c3aed', M.net - M.salary >= 0 ? '순이익 중 유보 ₩ ' + (M.net - M.salary).toLocaleString() : '순이익 초과 인출 ₩ ' + Math.abs(M.net - M.salary).toLocaleString()) +
+        kp('진행 중 현장 묶인 돈', M.locked, '#b45309', '입금 − 지출 (공사중 현장 합)') + '</div>' +
+        '<div class="pl-section"><div class="pl-section-header">&#128176; 이달 입금</div>' +
+        M.inRows.map(function(x){ return '<div class="pl-row sub"><span>'+escHtml(x.d+' · '+x.site+' · '+x.t)+'</span>'+w(x.amt)+'</div>'; }).join('') +
+        (M.extraInc?'<div class="pl-row sub"><span>추가 수입 (AS·용역 등)</span>'+w(M.extraInc)+'</div>':'') +
+        '<div class="pl-row total"><span>입금 합계</span>'+w(M.inSum+M.extraInc)+'</div></div>' +
+        '<div class="pl-section"><div class="pl-section-header">&#127959;&#65039; 이달 현장 지출</div>' +
+        '<div class="pl-row sub"><span>자재비</span>'+w(M.siteMat)+'</div><div class="pl-row sub"><span>노무비</span>'+w(M.siteLab)+'</div>' +
+        '<div class="pl-row total"><span>현장 지출 합계</span>'+w(M.siteOut)+'</div></div>' +
         '<div class="pl-section"><div class="pl-section-header">&#127970; 사업 운영비</div>' +
-        '<div class="pl-row sub"><span>사업 고정비 (이달)</span>'+w(bizFixed)+'</div>' +
-        '<div class="pl-row sub"><span>사업 변동비</span>'+w(bizVar)+'</div>' +
-        '<div class="pl-row total"><span>사업 운영비 합계</span>'+w(bizExpT)+'</div>' +
-        '<div class="pl-row highlight"><span>&#128176; 사업 순이익</span>'+wf(bizNet)+'</div></div>' +
-        '<div class="pl-section"><div class="pl-section-header">&#127968; 개인 생활비</div>' +
-        '<div class="pl-row sub"><span>개인 고정비 (이달)</span>'+w(persFixed)+'</div>' +
-        '<div class="pl-row sub"><span>개인 변동비</span>'+w(persVar)+'</div>' +
-        '<div class="pl-row total"><span>개인 생활비 합계</span>'+w(persExpT)+'</div></div>' +
-        '<div class="pl-section">' +
-        '<div class="pl-row highlight" style="font-size:17px"><span>&#128181; 실질 잔액</span>'+wf(realBal)+'</div>' +
-        '<div class="pl-row sub"><span>월 손익분기 (공사 이익이 이 금액 이상 필요)</span><span style="color:#888">&#8361; '+(bizExpT+persExpT).toLocaleString()+'</span></div>' +
-        '</div>';
+        '<div class="pl-row sub"><span>사업 고정비 (이달)</span>'+w(M.bizFixed)+'</div>' +
+        '<div class="pl-row sub"><span>사업 변동비</span>'+w(M.bizVar)+'</div>' +
+        '<div class="pl-row total"><span>사업 운영비 합계</span>'+w(M.bizExp)+'</div></div>' +
+        '<div class="pl-section"><div class="pl-section-header">&#127881; 이달 준공 현장 확정 이익 <span style="font-weight:400;font-size:11px;color:#888">(준공월에 한 번에 인식 · 공사금액 − 현장지출)</span></div>' +
+        (M.done.length ? M.done.map(function(g){ return '<div class="pl-row sub"><span>'+escHtml((g.rec.title||g.rec.siteName||'')+' (준공 '+g.completed+')')+'</span>'+wf(g.work-g.spent)+'</div>'; }).join('') : '<div class="pl-row sub"><span style="color:#aaa">이달 준공 현장이 없습니다.</span><span></span></div>') +
+        '<div class="pl-row total"><span>확정 이익 합계</span>'+wf(M.confirmed)+'</div>' +
+        '<div class="pl-row highlight"><span>&#128176; 이달 순이익 (확정 이익 − 사업 운영비)</span>'+wf(M.net)+'</div></div>' +
+        '<div class="pl-section"><div class="pl-section-header">&#128274; 진행 중 현장 (아직 이익 미확정)</div>' +
+        (M.open.length ? M.open.map(function(g){ return '<div class="pl-row sub"><span>'+escHtml(g.rec.title||g.rec.siteName||'')+' · 입금 '+g.inc.toLocaleString()+' / 지출 '+g.spent.toLocaleString()+'</span>'+w(g.inc-g.spent)+'</div>'; }).join('') : '<div class="pl-row sub"><span style="color:#aaa">진행 중 현장이 없습니다.</span><span></span></div>') +
+        '</div>' +
+        '<div class="pl-section"><div class="pl-section-header">&#127968; 개인 (참고 · 사업 손익에 포함 안 됨)</div>' +
+        '<div class="pl-row sub"><span>개인 고정비 + 개인 변동비</span>'+w(M.persExp)+'</div></div>';
 
     var card = document.getElementById('monthly-summary-card');
     if (card) card.innerHTML = html;
@@ -6172,15 +6189,15 @@ async function loadMonthlySummary() {
 
 async function saveMonthlyRevenue() {
     var cashflow = parseInt((document.getElementById('rev-cashflow')||{}).value)||0;
-    var overrun  = parseInt((document.getElementById('rev-overrun')||{}).value)||0;
+    var salary   = parseInt((document.getElementById('rev-salary')||{}).value)||0;
     var memo     = ((document.getElementById('rev-memo')||{}).value||'').trim();
     var payload  = {
         id: 'rev_' + _profitMonth.replace('-',''),
         year_month: _profitMonth,
         cashflow_amount: cashflow,
         cost_material: 0,
-        cost_labor: overrun,
-        cost_other: 0,
+        cost_labor: 0,
+        cost_other: salary,
         memo: memo,
         updated_at: new Date().toISOString()
     };
@@ -6211,10 +6228,11 @@ async function loadAnnualSummary() {
     var revRows = await revRes.json() || [];
     var expRes  = await fetch(SB_URL + '/rest/v1/monthly_expenses?year_month=like.' + _profitYear + '-*&select=*', { headers: sbHeaders() });
     var expRows = await expRes.json() || [];
+    await siteRefresh(true);
     var allEst  = loadContractedEstimates();
 
     var months = ['01','02','03','04','05','06','07','08','09','10','11','12'];
-    var totals = { dopup:0, cashflow:0, cost:0, bizExp:0, persExp:0, balance:0 };
+    var totals = { confirmed:0, bizExp:0, net:0, cash:0, salary:0, inc:0, out:0, done:0 };
     var rows = '';
     var monSeries = [];
 
@@ -6222,47 +6240,24 @@ async function loadAnnualSummary() {
         var ym  = _profitYear + '-' + mm;
         var rev = revRows.find(function(r){ return r.year_month === ym; }) || {};
         var me  = expRows.filter(function(x){ return x.year_month === ym; });
-
-        var monthEsts = allEst.filter(function(r){ return r.contractedAt && new Date(r.contractedAt).toISOString().slice(0,7) === ym; });
-        var autoDopup = 0, autoCost = 0;
-        monthEsts.forEach(function(r){
-            var f = extractFinancials(r);
-            var snap = r.costSnapshot || {};
-            var cost = Number(snap.matCost||0)+Number(snap.labCost||0);
-            if (!cost && snap.fin && snap.margin) cost = Math.round(snap.fin - snap.margin);
-            autoDopup += f.fin; autoCost += cost;
-        });
-
-        var cashflow  = Number(rev.cashflow_amount||0);
-        var overrun   = Number(rev.cost_labor||0);
-        var incomeAmt = me.filter(function(x){ return x.bucket==='income'; }).reduce(function(s,x){ return s+(Number(x.amount)||0);},0);
-        var totalInc  = autoDopup + incomeAmt;            /* 매출 = 계약 도급금액 + 추가수입 */
-        var bizFixed  = me.filter(function(x){ return x.bucket==='biz_fixed'; }).reduce(function(s,x){ return s+(Number(x.amount)||0);},0);
-        var bizVar    = me.filter(function(x){ return x.bucket==='biz_var'; }).reduce(function(s,x){ return s+(Number(x.amount)||0);},0);
-        var persFixed = me.filter(function(x){ return x.bucket==='personal_fixed'; }).reduce(function(s,x){ return s+(Number(x.amount)||0);},0);
-        var persVar   = me.filter(function(x){ return x.bucket==='personal'; }).reduce(function(s,x){ return s+(Number(x.amount)||0);},0);
-        var be  = bizFixed + bizVar;
-        var pe  = persFixed + persVar;
-        var costAll = Math.round(autoCost) + overrun;      /* 실행원가 = 견적 원가 + 초과분 */
-        var bal = totalInc - costAll - be - pe;
-
-        monSeries.push({ m: parseInt(mm), inc: totalInc, exp: costAll + be + pe, bal: bal });
-        totals.dopup    += autoDopup;
-        totals.cashflow += totalInc;
-        totals.cost     += costAll;
-        totals.bizExp   += be;
-        totals.persExp  += pe;
-        totals.balance  += bal;
-
-        var has = autoDopup || incomeAmt || costAll || be || pe;
+        var M = profitMonthCalc(ym, me, Number(rev.cost_other)||0);
+        var contracts = allEst.filter(function(r){ return r.contractedAt && new Date(r.contractedAt).toISOString().slice(0,7) === ym; }).length;
+        var inc = M.inSum + M.extraInc, out = M.siteOut + M.bizExp + M.salary;
+        monSeries.push({ m: parseInt(mm), inc: inc, exp: out, bal: M.cash });
+        totals.confirmed += M.confirmed; totals.bizExp += M.bizExp; totals.net += M.net; totals.cash += M.cash;
+        totals.salary += M.salary; totals.inc += inc; totals.out += out; totals.done += M.done.length;
+        var has = inc || out || M.done.length || contracts;
+        var money = function(n, colored){ return !has ? '—' : '<span' + (colored ? ' style="font-weight:700;color:' + (n>=0?'#059669':'#dc2626') + '"' : '') + '>' + (n<0?'-':'') + '&#8361; ' + Math.abs(n).toLocaleString() + '</span>'; };
         rows += '<tr style="'+(has?'':'color:#ccc')+'">' +
             '<td>'+parseInt(mm)+'월</td>' +
-            '<td>'+(monthEsts.length?monthEsts.length+'건':'—')+'</td>' +
-            '<td>'+(totalInc?'&#8361; '+totalInc.toLocaleString():'—')+'</td>' +
-            '<td>'+(costAll?'&#8361; '+costAll.toLocaleString():'—')+'</td>' +
-            '<td>&#8361; '+be.toLocaleString()+'</td>' +
-            '<td>&#8361; '+pe.toLocaleString()+'</td>' +
-            '<td style="font-weight:700;color:'+(bal>=0?'#059669':'#dc2626')+'">'+(has?(bal>=0?'&#8361; ':'-&#8361; ')+Math.abs(bal).toLocaleString():'—')+'</td></tr>';
+            '<td>'+(contracts?contracts+'건':'—')+'</td>' +
+            '<td>'+(M.done.length?M.done.length+'건':'—')+'</td>' +
+            '<td>'+money(M.confirmed,true)+'</td>' +
+            '<td>'+money(M.bizExp)+'</td>' +
+            '<td>'+money(M.net,true)+'</td>' +
+            '<td>'+money(M.salary)+'</td>' +
+            '<td>'+money(inc)+'</td><td>'+money(out)+'</td>' +
+            '<td>'+money(M.cash,true)+'</td></tr>';
     });
 
     var wrap = document.getElementById('annual-summary-wrap');
@@ -6270,29 +6265,30 @@ async function loadAnnualSummary() {
     var chartHtml =
         '<div class="card" style="padding:18px;margin-bottom:16px"><h3 style="font-size:13.5px;font-weight:800;color:var(--navy);margin-bottom:10px"><i class="fas fa-chart-bar" style="margin-right:6px"></i>월별 수입 · 지출</h3>' +
         _buildAnnualChart(monSeries) + '</div>' +
-        '<div class="card" style="padding:18px;margin-bottom:16px"><h3 style="font-size:13.5px;font-weight:800;color:var(--navy);margin-bottom:10px"><i class="fas fa-chart-pie" style="margin-right:6px"></i>올해 지출 구성 <span style="font-size:11px;font-weight:400;color:#aaa">사업·개인 고정/변동 합계 (공사원가 제외)</span></h3>' +
+        '<div class="card" style="padding:18px;margin-bottom:16px"><h3 style="font-size:13.5px;font-weight:800;color:var(--navy);margin-bottom:10px"><i class="fas fa-chart-pie" style="margin-right:6px"></i>올해 지출 구성 <span style="font-size:11px;font-weight:400;color:#aaa">사업·개인 고정/변동 + 현장지출 합계</span></h3>' +
         _buildDonutHtml(_expCatTotals(expRows), '올해 지출 내역이 없습니다.', '올해') + '</div>';
     wrap.innerHTML = chartHtml +
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;width:100%;box-sizing:border-box">' +
-          _miniKpi('&#128200; 연 매출','계약 도급금액 + 추가수입','&#8361; '+totals.cashflow.toLocaleString(),'var(--navy)') +
-          _miniKpi('&#127959;&#65039; 실행원가 합계','견적 원가 + 초과분','&#8361; '+totals.cost.toLocaleString(),'#1d4ed8') +
-          _miniKpi('&#127970; 사업+개인 지출','','&#8361; '+(totals.bizExp+totals.persExp).toLocaleString(),'#d97706') +
-          _miniKpi('&#127881; 연간 실질 잔액','','&#8361; '+totals.balance.toLocaleString(),totals.balance>=0?'#059669':'#dc2626') +
+          _miniKpi('&#127881; 연 확정 이익','준공 현장 이익 합','&#8361; '+totals.confirmed.toLocaleString(),'#059669') +
+          _miniKpi('&#128176; 연 순이익','확정 이익 − 사업 운영비','&#8361; '+totals.net.toLocaleString(),totals.net>=0?'var(--navy)':'#dc2626') +
+          _miniKpi('&#128100; 대표 급여 이체','','&#8361; '+totals.salary.toLocaleString(),'#7c3aed') +
+          _miniKpi('&#128181; 연 현금흐름','입금 − 지출 − 급여','&#8361; '+totals.cash.toLocaleString(),totals.cash>=0?'#059669':'#dc2626') +
         '</div>' +
         '<div style="background:#fff;border-radius:10px;border:1px solid var(--border);overflow-x:auto;width:100%;box-sizing:border-box">' +
         '<table class="annual-tbl"><thead><tr>' +
-          '<th style="width:45px">월</th><th>계약건수</th><th>매출(도급+추가수입)</th><th>실행원가</th><th>사업운영비</th><th>개인생활비</th><th>실질잔액</th>' +
+          '<th style="width:45px">월</th><th>계약</th><th>준공</th><th>확정 이익</th><th>사업 운영비</th><th>월 순이익</th><th>대표 급여</th><th>입금</th><th>지출</th><th>현금흐름</th>' +
         '</tr></thead><tbody>'+rows+'</tbody>' +
         '<tfoot><tr class="total-row">' +
-          '<td>합계</td><td>—</td>' +
-          '<td>&#8361; '+totals.cashflow.toLocaleString()+'</td>' +
-          '<td>&#8361; '+totals.cost.toLocaleString()+'</td>' +
+          '<td>합계</td><td>—</td><td>'+totals.done+'건</td>' +
+          '<td>&#8361; '+totals.confirmed.toLocaleString()+'</td>' +
           '<td>&#8361; '+totals.bizExp.toLocaleString()+'</td>' +
-          '<td>&#8361; '+totals.persExp.toLocaleString()+'</td>' +
-          '<td style="color:'+(totals.balance>=0?'#059669':'#dc2626')+'">&#8361; '+totals.balance.toLocaleString()+'</td>' +
+          '<td style="color:'+(totals.net>=0?'#059669':'#dc2626')+'">&#8361; '+totals.net.toLocaleString()+'</td>' +
+          '<td>&#8361; '+totals.salary.toLocaleString()+'</td>' +
+          '<td>&#8361; '+totals.inc.toLocaleString()+'</td><td>&#8361; '+totals.out.toLocaleString()+'</td>' +
+          '<td style="color:'+(totals.cash>=0?'#059669':'#dc2626')+'">&#8361; '+totals.cash.toLocaleString()+'</td>' +
         '</tr></tfoot></table></div>' +
         '<div style="margin-top:12px;padding:10px 14px;background:#f8fafc;border-radius:8px;font-size:12px;color:#666">' +
-        '※ 매출은 계약완료일이 속한 달에 도급금액 전액을 반영합니다(추가공사 견적도 "계약 완료"로 표시하면 그 달 매출에 포함) / 실행원가는 견적서 기준 자동 + 월간 손익의 초과분 / 사업·개인 비용은 해당 월 등록 기준' +
+        '※ 확정 이익은 현장이 <b>준공된 달</b>에 공사금액(부가세 제외) − 현장지출로 한 번에 반영합니다. 월 순이익 = 확정 이익 − 사업 운영비. 현금흐름 = 현장 입금 + 추가수입 − 현장지출 − 사업 운영비 − 대표 급여 이체. 개인 고정비·변동비는 포함하지 않습니다. 계약 건수는 계약완료일 기준 참고용입니다.' +
         '</div>';
 }
 
