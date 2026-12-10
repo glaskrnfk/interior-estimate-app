@@ -5870,8 +5870,34 @@ function siteRenderDetail() {
     };
     h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:16px">' +
         '<div style="border:1px solid var(--border);border-radius:10px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12.5px;color:#059669">입금 내역</b><button class="btn btn-secondary" onclick="siteAddIn()" style="font-size:11px;padding:3px 9px;color:#059669;border-color:#059669">+ 입금 추가</button></div>' + rowsHtml(ins, true) + '</div>' +
-        '<div style="border:1px solid var(--border);border-radius:10px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12.5px;color:#b45309">현장 지출</b><button class="btn btn-secondary" onclick="siteAddOut()" style="font-size:11px;padding:3px 9px;color:#b45309;border-color:#b45309">+ 지출 추가</button></div>' + rowsHtml(outs, false) + '</div></div></div>';
+        '<div style="border:1px solid var(--border);border-radius:10px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12.5px;color:#b45309">현장 지출 <span style="font-weight:400;color:#888;font-size:11px">(공정별)</span></b><button class="btn btn-secondary" onclick="siteAddOut()" style="font-size:11px;padding:3px 9px;color:#b45309;border-color:#b45309">+ 지출 추가</button></div>' + outsByProcess(outs, order) + '</div></div></div>';
     box.innerHTML = h;
+}
+
+/* 현장지출을 공정별로 묶어 자재/노무 소계와 함께 표시 */
+function outsByProcess(outs, order) {
+    if (!outs.length) return '<div style="text-align:center;color:#bbb;padding:10px;font-size:12px">내역이 없습니다.</div>';
+    var map = {}, keys = [];
+    outs.forEach(function(x){ var k = (x.process || '').trim() || '(공정 미지정)'; if (!map[k]) { map[k] = []; keys.push(k); } map[k].push(x); });
+    keys.sort(function(a,b){ var ia = order.indexOf(a), ib = order.indexOf(b); return (ia<0?999:ia) - (ib<0?999:ib); });
+    var sum = function(l, t){ return l.filter(function(x){ return (x.cost_type === '노무비') === (t === '노무비'); }).reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0); };
+    var tag = function(t){ return t === '노무비' ? '<span style="background:#dbeafe;color:#1d4ed8;padding:0 6px;border-radius:99px;font-size:10.5px;font-weight:700">노무</span>' : '<span style="background:#fef3c7;color:#b45309;padding:0 6px;border-radius:99px;font-size:10.5px;font-weight:700">자재</span>'; };
+    var h = '';
+    keys.forEach(function(k){
+        var l = map[k].slice().sort(function(a,b){ return (a.cost_type === b.cost_type ? 0 : a.cost_type === '자재비' ? -1 : 1) || String(a.expense_date||'').localeCompare(String(b.expense_date||'')); });
+        var m = sum(l,'자재비'), r = sum(l,'노무비');
+        h += '<div style="margin-top:8px;padding:5px 8px;background:#f8fafc;border-radius:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px"><b>' + escHtml(k) + '</b>' +
+             '<span style="color:#666">자재 <b>' + _sw(m) + '</b> · 노무 <b>' + _sw(r) + '</b> · 합계 <b style="color:#b45309">' + _sw(m + r) + '</b></span></div><table style="width:100%;border-collapse:collapse;font-size:12px">';
+        l.forEach(function(x){
+            h += '<tr><td style="padding:4px 6px;border-bottom:1px solid #f0f4f8;white-space:nowrap">' + tag(x.cost_type) + '</td>' +
+                '<td style="padding:4px 6px;border-bottom:1px solid #f0f4f8;color:#888;white-space:nowrap">' + (x.expense_date || '—') + '</td>' +
+                '<td style="padding:4px 6px;border-bottom:1px solid #f0f4f8">' + escHtml(x.name||'') + (x.memo ? '<span style="color:#aaa;margin-left:6px">' + escHtml(x.memo) + '</span>' : '') + '</td>' +
+                '<td style="padding:4px 6px;border-bottom:1px solid #f0f4f8;text-align:right;font-weight:700">' + _sw(x.amount) + '</td>' +
+                '<td style="padding:4px 4px;border-bottom:1px solid #f0f4f8;white-space:nowrap;text-align:right"><button onclick="siteEditOut(\'' + x.id + '\')" style="border:none;background:none;cursor:pointer" title="수정">✏️</button><button onclick="siteDelExp(\'' + x.id + '\')" style="border:none;background:none;cursor:pointer" title="삭제">🗑️</button></td></tr>';
+        });
+        h += '</table>';
+    });
+    return h;
 }
 
 function siteAddOut() { openExpenseModal('site', _siteSel); }
