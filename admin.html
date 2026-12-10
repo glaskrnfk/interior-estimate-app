@@ -239,6 +239,35 @@ input[type=number] { user-select:none; }
 .cl-memo-input { width:100%; padding:9px 11px; border:1.5px solid var(--border); border-radius:7px;
                  font:13px 'Noto Sans KR',sans-serif; resize:vertical; min-height:60px; }
 .cl-memo-input:focus { outline:none; border-color:var(--navy2); }
+
+/* ━━━ 상담일지 v2 (체크리스트형) ━━━ */
+.cl2-top{display:grid;grid-template-columns:330px 1fr;gap:22px;margin-bottom:18px}
+.cl2-plan{border:1.5px dashed #c5cbd8;border-radius:10px;background:#fafbfd;height:240px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#8a93a6;font-size:12.5px;text-align:center;line-height:1.6}
+.cl2-plan img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
+.cl2-plan-btns{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.cl2-plan-btns span.h{font-size:11px;color:#8a93a6}
+.cl2-seg{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cl2-seggrp{display:flex;align-items:center;gap:8px;background:#f6f8fc;border:1px solid var(--border);border-radius:10px;padding:8px 14px}
+.cl2-seggrp b{font-size:12.5px;color:var(--navy);margin-right:4px}
+.cl2-pill{display:inline-flex;cursor:pointer;user-select:none}
+.cl2-pill input{display:none}
+.cl2-pill span{border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:5px 13px;font-size:13px}
+.cl2-pill input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+.cl2-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.cl2-cards,.cl2-top{grid-template-columns:1fr}}
+.cl2-pc{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}
+.cl2-pc h4{margin:0;padding:8px 14px;font-size:13px;background:#f3f6fb;color:var(--navy);display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.cl2-pc h4 small{font-weight:400;color:#8a93a6;font-size:11px}
+.cl2-bd{padding:11px 14px 6px;display:flex;flex-wrap:wrap;gap:7px}
+.cl2-sub{width:100%;font-size:11px;color:#8a93a6;margin-top:2px}
+.cl2-chip{display:inline-flex;cursor:pointer;user-select:none}
+.cl2-chip input{display:none}
+.cl2-chip span{border:1.5px solid var(--border);border-radius:7px;padding:4px 10px;font-size:12.5px;background:#fff}
+.cl2-chip input:checked+span{background:#e8f0fc;border-color:var(--navy2);color:var(--navy);font-weight:600}
+.cl2-chip input:checked+span::before{content:'✓ ';font-weight:700}
+.cl2-etc{padding:0 14px 12px}
+.cl2-etc input{width:100%;border:0;border-bottom:1.5px solid var(--border);padding:5px 2px;font:13px 'Noto Sans KR',sans-serif;background:transparent;outline:none}
+.cl2-etc input:focus{border-bottom-color:var(--navy2)}
 /* ━━━ 상담일지: 화면용 숨김 영역 (팝업 출력 방식 – admin CSS 간섭 없음) ━━━ */
 #cl-print-area { display:none; }
 
@@ -1390,77 +1419,70 @@ input[type=number] { user-select:none; }
         </div>
 
         <input type="hidden" id="cl-id">
+        <input type="hidden" id="cl-email">
 
-        <!-- 기본 정보 -->
-        <div class="cl-section">
-          <div class="cl-section-label">기본 정보</div>
-          <div class="frow frow3" style="margin-bottom:12px">
-            <div class="fg">
-              <label>방문(상담)일 <span class="req">*</span></label>
-              <input type="date" id="cl-date">
-            </div>
-            <div class="fg">
-              <label>고객 성함 <span class="req">*</span></label>
-              <input type="text" id="cl-name" placeholder="홍길동">
-            </div>
-            <div class="fg">
-              <label>연락처</label>
-              <input type="text" id="cl-phone" placeholder="010-0000-0000">
+        <!-- 도면 + 고객·현장 정보 -->
+        <div class="cl2-top">
+          <div>
+            <div class="cl2-plan" id="cl-plan-box"><span id="cl-plan-ph">현장 도면을 업로드하세요<br>(출력물 좌측 상단에 들어갑니다)</span><img id="cl-plan-img" alt="" style="display:none"></div>
+            <div class="cl2-plan-btns">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('cl-plan-file').click()"><i class="fas fa-upload"></i> 도면 업로드</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="cl-plan-del" onclick="clPlanClear()" style="display:none">삭제</button>
+              <span class="h">사진·캡처 가능</span>
+              <input type="file" id="cl-plan-file" accept="image/*" style="display:none" onchange="clPlanPick(this)">
             </div>
           </div>
-          <div class="frow" style="margin-bottom:12px">
-            <div class="fg">
-              <label>공사 희망일정</label>
-              <div style="display:flex;align-items:center;gap:6px">
-                <input type="text" id="cl-work-from" placeholder="예: 3/10" style="width:80px;padding:9px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px">
-                <span style="color:#888">~</span>
-                <input type="text" id="cl-work-to" placeholder="예: 3/20" style="width:80px;padding:9px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px">
+          <div>
+            <div class="cl-section-label" style="margin-top:0">고객 · 현장 정보</div>
+            <div class="frow frow3" style="margin-bottom:12px">
+              <div class="fg"><label>상담일 <span class="req">*</span></label><input type="date" id="cl-date"></div>
+              <div class="fg"><label>고객 성함 <span class="req">*</span></label><input type="text" id="cl-name" placeholder="홍길동"></div>
+              <div class="fg"><label>연락처</label><input type="text" id="cl-phone" placeholder="010-0000-0000"></div>
+            </div>
+            <div class="frow frow3" style="margin-bottom:12px">
+              <div class="fg"><label>현장 주소 (단지명)</label><input type="text" id="cl-addr-dong" placeholder="예: 청담동 한양아파트"></div>
+              <div class="fg"><label>동 / 호수</label><input type="text" id="cl-addr-ho" placeholder="예: 101동 504호"></div>
+              <div class="fg"><label>평형</label><input type="text" id="cl-addr-size" placeholder="예: 34평형"></div>
+            </div>
+            <div class="frow" style="margin-bottom:0">
+              <div class="fg">
+                <label>희망 공사일정</label>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input type="text" id="cl-work-from" placeholder="예: 3/10" style="width:90px;padding:9px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px">
+                  <span style="color:#888">~</span>
+                  <input type="text" id="cl-work-to" placeholder="예: 3/20" style="width:90px;padding:9px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px">
+                </div>
               </div>
-            </div>
-            <div class="fg">
-              <label>이메일</label>
-              <input type="email" id="cl-email" placeholder="example@email.com">
-            </div>
-          </div>
-          <div class="frow frow3" style="margin-bottom:0">
-            <div class="fg">
-              <label>주소 (동/아파트명)</label>
-              <input type="text" id="cl-addr-dong" placeholder="예: 청담동 한양아파트">
-            </div>
-            <div class="fg">
-              <label>호수</label>
-              <input type="text" id="cl-addr-ho" placeholder="예: 101동 504호">
-            </div>
-            <div class="fg">
-              <label>평형</label>
-              <input type="text" id="cl-addr-size" placeholder="예: 34평형">
+              <div class="fg"><label>공사 희망예산</label><input type="text" id="cl-budget" placeholder="예: 5,000만원"></div>
             </div>
           </div>
         </div>
 
-        <!-- 상담 내역 테이블 -->
+        <!-- 현장 상태 -->
         <div class="cl-section">
-          <div class="cl-section-label">상담 내역</div>
-          <div style="overflow-x:auto">
-            <table class="cl-consult-tbl" id="cl-consult-tbl">
-              <thead>
-                <tr>
-                  <th style="width:70px">공종</th>
-                  <th>선택 항목</th>
-                  <th style="width:200px">제품번호 / 메모</th>
-                </tr>
-              </thead>
-              <tbody id="cl-tbl-body">
-                <!-- JS로 렌더링 -->
-              </tbody>
-            </table>
+          <div class="cl-section-label">현장 상태</div>
+          <div class="cl2-seg">
+            <div class="cl2-seggrp"><b>공사 범위</b>
+              <label class="cl2-pill"><input type="radio" name="cl-scope" value="full" onclick="clRadioToggle(this)"><span>전체공사</span></label>
+              <label class="cl2-pill"><input type="radio" name="cl-scope" value="part" onclick="clRadioToggle(this)"><span>부분공사</span></label>
+            </div>
+            <div class="cl2-seggrp"><b>현재 상태</b>
+              <label class="cl2-pill"><input type="radio" name="cl-occ" value="tenant" onclick="clRadioToggle(this)"><span>세입자 거주중</span></label>
+              <label class="cl2-pill"><input type="radio" name="cl-occ" value="vacant" onclick="clRadioToggle(this)"><span>공실</span></label>
+            </div>
           </div>
         </div>
 
-        <!-- 요청사항 -->
+        <!-- 공정별 체크 -->
         <div class="cl-section">
-          <div class="cl-section-label">요청사항 / 특이사항</div>
-          <textarea class="cl-memo-input" id="cl-memo" rows="4" placeholder="고객 요청사항, 특이사항, 메모 등을 자유롭게 입력하세요…"></textarea>
+          <div class="cl-section-label">공정별 체크 <span style="font-weight:400;color:#8a93a6;letter-spacing:0;text-transform:none;margin-left:6px">보이는 것 · 고객이 말한 것을 눌러서 체크</span></div>
+          <div class="cl2-cards" id="cl-tbl-body"></div>
+        </div>
+
+        <!-- 특이사항 -->
+        <div class="cl-section">
+          <div class="cl-section-label">특이사항 / 협의사항</div>
+          <textarea class="cl-memo-input" id="cl-memo" rows="4" placeholder="고객 요청, 현장에서 눈에 띈 점, 협의가 필요한 내용…"></textarea>
         </div>
 
         <!-- 연동된 견적서 정보 -->
@@ -6378,42 +6400,125 @@ document.addEventListener('DOMContentLoaded', function() {
    consultation_logs 테이블 (Supabase)
 ════════════════════════════════════════════════════════ */
 
-/* ── 공종별 선택 항목 정의 ── */
+/* ── 공정별 체크 항목 정의 (v2) ──
+   opts 안의 배열 [소제목, 항목…] 은 소제목 아래 묶음. etc:1 = '기타' 입력칸 */
 var CL_CATS = [
-    { key:'도배',         opts:['실크','합지','실크+합지','포인트 벽지','천장'] },
-    { key:'마루',         opts:['강마루','원목마루','LPL마루','강화마루','데코타일','카펫'] },
-    { key:'커튼&블라인드', opts:['암막커튼','린넨커튼','롤블라인드','버티컬','우드블라인드','허니콤'] },
-    { key:'싱크대',       opts:['상부장','하부장','키큰장','상판교체','전체교체','수전교체'] },
-    { key:'욕실',         opts:['타일','위생도기','수전','욕조','샤워부스','천장/벽','전체리모델링'] },
-    { key:'샷시',         opts:['발코니샷시','창문교체','중문','현관문','방문','단열샷시'] },
-    { key:'가구',         opts:['붙박이장','침실가구','거실가구','서재/책상','신발장','TV장','도어교체'] },
-    { key:'조명',         opts:['거실','침실','주방','욕실','현관','센서등','스마트조명','3000K(전구색)','4000K(주백색)','6500K(주광색)'] },
-    { key:'에어컨',       opts:['삼성','LG','배관교체','실외기설치','시스템에어컨','이전설치'] },
-    { key:'필름리폼',     opts:['창호틀','문·문틀','가구도어','기타'] },
-    { key:'발코니확장',   opts:['발코니확장','단열','마루','방수','확장샷시'] },
-    { key:'철거',         opts:['도배철거','마루철거','욕실철거','전체철거','부분철거'] },
-    { key:'도장',         opts:['내부도장','외부도장','천장도장','목공도장','에폭시'] }
+    { key:'철거',     etc:1, opts:[['가구철거','주방가구','붙박이장','수납장','현관장'],'욕실 전체','위생기구만 철거','발코니 확장철거','날개벽 철거','구조변경 철거'] },
+    { key:'창호공사', etc:1, opts:['창호 전체 교체','일부교체 (협의)'] },
+    { key:'설비',     etc:1, opts:['욕실배관 이설/신설','냉온수 이설/신설','주방 냉온수 이설/신설','확장부 난방공사','전체 난방배관 + 방통공사'] },
+    { key:'에어컨',   etc:1, opts:['시스템에어컨','2in1 에어컨','고객 이전설치'] },
+    { key:'전기',     etc:1, opts:['회로분리 신설','전열·조명 전체교체','인덕션 등 단독배선','분전함 이설 및 신설','단순교체'] },
+    { key:'목공',     etc:1, opts:['벽체신설','천장몰딩','걸레받이','문교체','문틀교체','천장공사','단열공사','TV아트월','간접조명 커튼월','천장 단내림'] },
+    { key:'타일',     etc:1, opts:['안방욕실','공용욕실','현관','보조주방','발코니','세탁실'] },
+    { key:'도장',     etc:1, opts:['현관','거실','침실','복도','주방','발코니 탄성코트','보조주방 탄성코트','세탁실 탄성코트'] },
+    { key:'필름',     etc:1, opts:['문/문틀','현관문','붙박이장','현관장','창호'] },
+    { key:'도배',     etc:1, opts:['전체 도배','부분 도배','실크','합지'] },
+    { key:'바닥재',   etc:1, opts:['장판','강마루','원목마루','타일','데코타일'] },
+    { key:'가구',     etc:1, opts:[['주방가구','ㄱ자형','일자형','ㄷ자형','대면형 아일랜드'],'냉장고장','현관장','붙박이장','수납장'] },
+    { key:'입주청소', etc:1, opts:['유','무'] }
 ];
+/* 화면 카드 순서 = 출력 순서 (왼쪽 6, 오른쪽 7) */
+var CL_PRINT_LEFT = 6;
 
-/* ── 상담내역 테이블 초기화 ── */
+function clFlatOpts(cat) {
+    var out = [];
+    cat.opts.forEach(function(o) { if (Array.isArray(o)) { o.slice(1).forEach(function(x){ out.push(x); }); } else out.push(o); });
+    return out;
+}
+
+/* ── 공정 카드 초기화 ── */
 function clInitTable() {
-    var tbody = document.getElementById('cl-tbl-body');
-    if (!tbody || tbody.dataset.inited === '1') return;
-    tbody.dataset.inited = '1';
+    var box = document.getElementById('cl-tbl-body');
+    if (!box || box.dataset.inited === '1') return;
+    box.dataset.inited = '1';
     var html = '';
     CL_CATS.forEach(function(cat, idx) {
-        html += '<tr data-cat="' + cat.key + '">';
-        html += '<td class="cl-tbl-cat">' + cat.key + '</td>';
-        html += '<td><div class="cl-check-group" id="cl-chk-' + idx + '">';
-        cat.opts.forEach(function(opt) {
-            var sid = 'cl_' + idx + '_' + opt.replace(/[^a-zA-Z0-9가-힣]/g,'_');
-            html += '<label><input type="checkbox" id="' + sid + '" data-cat="' + cat.key + '" data-opt="' + opt + '"> ' + opt + '</label>';
+        var chip = function(o) {
+            return '<label class="cl2-chip"><input type="checkbox" data-cat="' + idx + '" data-opt="' + escHtml(o) + '"><span>' + escHtml(o) + '</span></label>';
+        };
+        var body = '';
+        cat.opts.forEach(function(o) {
+            if (Array.isArray(o)) { body += '<div class="cl2-sub">' + escHtml(o[0]) + '</div>'; o.slice(1).forEach(function(x){ body += chip(x); }); }
+            else body += chip(o);
         });
-        html += '</div></td>';
-        html += '<td><input type="text" class="cl-prod-input" id="cl-prod-' + idx + '" placeholder="제품번호 / 메모"></td>';
-        html += '</tr>';
+        html += '<div class="cl2-pc"><h4>' + escHtml(cat.key) + '<small id="cl-cnt-' + idx + '"></small></h4>'
+              + '<div class="cl2-bd">' + body + '</div>'
+              + (cat.etc ? '<div class="cl2-etc"><input type="text" id="cl-etc-' + idx + '" placeholder="기타:"></div>' : '')
+              + '</div>';
     });
-    tbody.innerHTML = html;
+    box.innerHTML = html;
+    box.addEventListener('change', function(e) {
+        var t = e.target; if (!t || !t.dataset || t.dataset.cat === undefined) return;
+        clUpdateCount(parseInt(t.dataset.cat, 10));
+    });
+}
+function clUpdateCount(idx) {
+    var n = document.querySelectorAll('#cl-tbl-body input[data-cat="' + idx + '"]:checked').length;
+    var el = document.getElementById('cl-cnt-' + idx);
+    if (el) el.textContent = n ? n + '개 선택' : '';
+}
+function clRadioToggle(el) {
+    /* 같은 버튼을 다시 누르면 선택 해제 */
+    if (el.dataset.was === '1') { el.checked = false; el.dataset.was = '0'; return; }
+    document.querySelectorAll('input[name="' + el.name + '"]').forEach(function(r){ r.dataset.was = '0'; });
+    el.dataset.was = '1';
+}
+
+/* ── 도면 이미지 (data URL 로 items._meta.plan 에 저장) ── */
+var _clPlan = '';
+function clPlanShow() {
+    var img = document.getElementById('cl-plan-img'), ph = document.getElementById('cl-plan-ph'), del = document.getElementById('cl-plan-del');
+    if (!img) return;
+    if (_clPlan) { img.src = _clPlan; img.style.display = ''; if (ph) ph.style.display = 'none'; if (del) del.style.display = ''; }
+    else { img.removeAttribute('src'); img.style.display = 'none'; if (ph) ph.style.display = ''; if (del) del.style.display = 'none'; }
+}
+function clPlanClear() { _clPlan = ''; clPlanShow(); }
+function clPlanPick(inp) {
+    var f = inp.files && inp.files[0]; inp.value = '';
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function() {
+        var im = new Image();
+        im.onload = function() {
+            var MAX = 1100, sc = Math.min(1, MAX / Math.max(im.width, im.height));
+            var c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+            var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+            _clPlan = c.toDataURL('image/jpeg', 0.82); clPlanShow();
+        };
+        im.onerror = function() { alert('이미지를 읽을 수 없습니다.'); };
+        im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+}
+function clGetMeta() {
+    var r = function(n){ var e = document.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ''; };
+    return { scope: r('cl-scope'), occ: r('cl-occ'), budget: ((document.getElementById('cl-budget') || {}).value || '').trim(), plan: _clPlan };
+}
+function clSetMeta(m) {
+    m = m || {};
+    ['cl-scope','cl-occ'].forEach(function(n) {
+        var v = n === 'cl-scope' ? m.scope : m.occ;
+        document.querySelectorAll('input[name="' + n + '"]').forEach(function(r){ r.checked = (r.value === v); r.dataset.was = r.checked ? '1' : '0'; });
+    });
+    var b = document.getElementById('cl-budget'); if (b) b.value = m.budget || '';
+    _clPlan = m.plan || ''; clPlanShow();
+}
+function clResetChecks() {
+    clInitTable();
+    document.querySelectorAll('#cl-tbl-body input[type=checkbox]').forEach(function(e){ e.checked = false; });
+    CL_CATS.forEach(function(cat, idx) { var t = document.getElementById('cl-etc-' + idx); if (t) t.value = ''; clUpdateCount(idx); });
+    clSetMeta({});
+}
+function clRestoreItems(items) {
+    clResetChecks();
+    if (!items || items._v !== 2) return;      /* 예전 양식으로 저장된 일지는 체크 내용을 표시하지 않음 */
+    CL_CATS.forEach(function(cat, idx) {
+        var d = items[cat.key] || {}, ck = d.checked || [];
+        document.querySelectorAll('#cl-tbl-body input[data-cat="' + idx + '"]').forEach(function(e){ e.checked = ck.indexOf(e.dataset.opt) !== -1; });
+        var t = document.getElementById('cl-etc-' + idx); if (t) t.value = d.etc || '';
+        clUpdateCount(idx);
+    });
+    clSetMeta(items._meta);
 }
 
 /* ── 연도 필터 채우기 ── */
@@ -6527,17 +6632,7 @@ function clNew() {
     if (lsec) lsec.style.display = 'none';
     var heading = document.getElementById('cl-form-heading');
     if (heading) heading.innerHTML = '<i class="fas fa-file-alt" style="margin-right:6px;color:var(--navy2)"></i>새 상담일지 작성';
-    /* 체크박스 초기화 */
-    clInitTable();
-    CL_CATS.forEach(function(cat, idx) {
-        cat.opts.forEach(function(opt) {
-            var sid = 'cl_' + idx + '_' + opt.replace(/[^a-zA-Z0-9가-힣]/g,'_');
-            var el = document.getElementById(sid);
-            if (el) el.checked = false;
-        });
-        var prod = document.getElementById('cl-prod-' + idx);
-        if (prod) prod.value = '';
-    });
+    clResetChecks();
     /* 목록 하이라이트 해제 */
     document.querySelectorAll('.cl-item').forEach(function(el){ el.classList.remove('active-item'); });
     /* 폼으로 스크롤 */
@@ -6582,20 +6677,9 @@ function clOpenItem(id) {
         linfo.innerHTML = '<i class="fas fa-link" style="margin-right:6px"></i>연동 견적서: ' + escHtml(log.estimate_id);
     } else if (lsec) { lsec.style.display = 'none'; }
 
-    /* 체크박스 / 제품번호 복원 */
     var items = {};
     try { items = typeof log.items === 'string' ? JSON.parse(log.items) : (log.items || {}); } catch(e){}
-    CL_CATS.forEach(function(cat, idx) {
-        var catData = items[cat.key] || {};
-        var checked = catData.checked || [];
-        cat.opts.forEach(function(opt) {
-            var sid = 'cl_' + idx + '_' + opt.replace(/[^a-zA-Z0-9가-힣]/g,'_');
-            var el = document.getElementById(sid);
-            if (el) el.checked = checked.indexOf(opt) !== -1;
-        });
-        var prod = document.getElementById('cl-prod-' + idx);
-        if (prod) prod.value = catData.product || '';
-    });
+    clRestoreItems(items);
 
     /* 목록 하이라이트 */
     document.querySelectorAll('.cl-item').forEach(function(el){
@@ -6606,20 +6690,14 @@ function clOpenItem(id) {
     document.getElementById('cl-form-area').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-/* ── 폼에서 items 객체 수집 ── */
+/* ── 폼에서 items 객체 수집 (v2) ── */
 function clCollectItems() {
-    var items = {};
+    var items = { _v: 2, _meta: clGetMeta() };
     CL_CATS.forEach(function(cat, idx) {
         var checked = [];
-        cat.opts.forEach(function(opt) {
-            var sid = 'cl_' + idx + '_' + opt.replace(/[^a-zA-Z0-9가-힣]/g,'_');
-            var el = document.getElementById(sid);
-            if (el && el.checked) checked.push(opt);
-        });
-        var prod = (document.getElementById('cl-prod-' + idx) || {}).value || '';
-        if (checked.length || prod) {
-            items[cat.key] = { checked: checked, product: prod };
-        }
+        document.querySelectorAll('#cl-tbl-body input[data-cat="' + idx + '"]:checked').forEach(function(e){ checked.push(e.dataset.opt); });
+        var etc = ((document.getElementById('cl-etc-' + idx) || {}).value || '').trim();
+        if (checked.length || etc) items[cat.key] = { checked: checked, etc: etc };
     });
     return items;
 }
@@ -6891,74 +6969,13 @@ function clSelectEst(idx) {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   clBuildPrintHTML - 팝업 창에 주입할 완전한 독립 HTML 생성
-   ★ script 블록 안에서 닫는 HTML 태그를 문자열로 쓰면 파서가
-     해당 위치에서 script를 강제 종료시키는 버그가 발생한다.
-     따라서 위험 태그는 모두 배열 join() 방식으로 우회한다.
+   상담일지 출력 (v2) — A4 세로 1장, 팝업 창 단독 출력
+   ★ script 안에서 구조 태그(style/body/html 등)의 닫는 태그를 문자열로 쓰면
+     파서가 script 를 끊어버리므로 배열 join() 으로 우회한다.
 ══════════════════════════════════════════════════════════════ */
-function clBuildPrintHTML(blank, compName, visitDate, cName, cPhone,
-                          wRange, cEmail, aDong, aHo, aSize, memo, items) {
-
-    var dateDisp = visitDate ? visitDate.replace(/-/g,'.') : '____.__.__ ';
-
-    /* ══════════════════════════════════════════════════════════
-     * A4 높이 레이아웃 계산 (96 dpi 기준: 1mm ≈ 3.7795px)
-     *
-     * A4 총 높이    : 297mm  ≈ 1122px
-     * padding 상하  : 8mm×2 = 16mm ≈  61px  (각 30.5px)
-     * ─────────────────────────────────────────────────────────
-     * 콘텐츠 순 높이 : 297 - 16 = 281mm ≈ 1061px
-     *
-     * 각 고정 요소:
-     *  #ttl       height:30px  + mb:3px          =  33px
-     *  #hdr       height:18px  + mb:4px          =  22px
-     *  .lbl(×3)   height:16px  + mt:3px + mb:2px =  21px × 3 = 63px
-     *  #ci-wrap   테이블 thead(20)+tbody(24×2)   =  68px
-     *  #memo      height:58px                    =  58px
-     *  #sign      height:34px  + mt:3px          =  37px
-     *  여유(border/gap)                           =  20px
-     *  소계                                       = 301px
-     *
-     * #ct-wrap 가용 높이 = 1061 - 301 = 760px
-     *  ├ thead 1행  : 20px
-     *  └ tbody 13행 : (760 - 20) / 13 ≈ 56px/행
-     * ══════════════════════════════════════════════════════════ */
-
-    /* ── 상담내역 행 (인라인 style로 높이 이중 잠금) ── */
-    var ROW_H = 56; /* tbody 행 높이 px */
-    var catRows = '';
-    CL_CATS.forEach(function(cat) {
-        var d       = items[cat.key] || {};
-        var checked = d.checked || [];
-        var product = d.product || '';
-        var opts = cat.opts.map(function(o) {
-            var box = (!blank && checked.indexOf(o) !== -1) ? '&#9745;' : '&#9744;';
-            return '<span style="white-space:nowrap;margin-right:4px">'
-                 + box + '&thinsp;' + escHtml(o) + '</span>';
-        }).join('');
-
-        var rStyle = 'height:' + ROW_H + 'px;max-height:' + ROW_H + 'px;overflow:hidden';
-        catRows += '<tr style="' + rStyle + '">'
-            + '<td style="width:62px;text-align:center;font-weight:800;'
-            +   'background:#e8e8e8;white-space:nowrap;overflow:hidden;'
-            +   'height:' + ROW_H + 'px;max-height:' + ROW_H + 'px">'
-            +   escHtml(cat.key)
-            + '</td>'
-            + '<td style="overflow:hidden;line-height:1.5;padding:2px 3px;'
-            +   'height:' + ROW_H + 'px;max-height:' + ROW_H + 'px;word-break:keep-all">'
-            +   opts
-            + '</td>'
-            + '<td style="width:108px;overflow:hidden;padding:2px 3px;'
-            +   'height:' + ROW_H + 'px;max-height:' + ROW_H + 'px">'
-            +   escHtml(product)
-            + '</td>'
-            + '</tr>';
-    });
-
-    /* ── 팝업 HTML 조립 ── */
-    /* 주의: script 블록 안에서 닫는 구조 태그(style/body/html 등)를
-       문자열로 직접 쓰면 브라우저 파서가 script를 강제 종료시킴.
-       따라서 모든 구조 태그는 배열 join() 변수로 우회한다.               */
+function clBuildPrintHTML(blank, compName, visitDate, cName, cPhone, wRange, cEmail, aDong, aHo, aSize, memo, items, meta) {
+    meta = meta || {};
+    var dateDisp = visitDate ? visitDate.replace(/-/g, '. ') : '';
     var _s  = ['<','s','t','y','l','e','>'].join('');
     var _es = ['<','/','s','t','y','l','e','>'].join('');
     var _h  = ['<','h','e','a','d','>'].join('');
@@ -6976,121 +6993,93 @@ function clBuildPrintHTML(blank, compName, visitDate, cName, cPhone,
         '*{margin:0;padding:0;box-sizing:border-box}',
         '@page{size:A4 portrait;margin:0}',
         '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}',
-        'html{width:210mm;max-width:210mm;height:297mm;max-height:297mm;overflow:hidden}',
-        'body{width:210mm;max-width:210mm;height:297mm;max-height:297mm;overflow:hidden;background:#fff;font-family:"Noto Sans KR","Malgun Gothic",Arial,sans-serif;font-size:7.5pt;color:#000}',
-        '#page{position:fixed;top:0;left:0;width:210mm;height:297mm;padding:8mm 12mm;overflow:hidden;background:#fff}',
-        '#ttl{height:30px;max-height:30px;overflow:hidden;text-align:center;font-size:13pt;font-weight:900;letter-spacing:2px;border-bottom:2px solid #000;padding-bottom:2px;margin-bottom:3px;line-height:26px}',
-        '#hdr{height:18px;max-height:18px;overflow:hidden;display:flex;justify-content:space-between;align-items:center;font-size:8pt;margin-bottom:4px}',
-        '.lbl{height:16px;max-height:16px;overflow:hidden;font-size:7.5pt;font-weight:800;letter-spacing:.5px;border-bottom:1.5px solid #000;line-height:14px;margin-top:3px;margin-bottom:2px}',
-        'table{width:100%;border-collapse:collapse;font-size:7pt}',
-        'th{background:#e0e0e0;border:1px solid #555;padding:1px 3px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden}',
-        'td{border:1px solid #aaa;padding:1px 3px;vertical-align:middle;overflow:hidden}',
-        '#ci-wrap{overflow:hidden}',
-        '#ci tbody tr{height:24px;max-height:24px;overflow:hidden}',
-        '#ci td,#ci th{overflow:hidden}',
-        '#ct-wrap{height:760px;max-height:760px;overflow:hidden}',
-        '#ct-wrap table{height:760px;table-layout:fixed;border-collapse:collapse;width:100%}',
-        '#ct-wrap thead tr{height:20px;max-height:20px}',
-        '#ct-wrap td,#ct-wrap th{overflow:hidden}',
-        '#memo{border:1px solid #000;padding:2px 5px;height:58px;max-height:58px;overflow:hidden;font-size:7pt;line-height:1.4;white-space:pre-wrap}',
-        '#sign{display:grid;grid-template-columns:1fr 1fr;border:1px solid #000;margin-top:3px;height:34px;max-height:34px;overflow:hidden}',
-        '#sign .sc{height:34px;max-height:34px;overflow:hidden;padding:2px 12px;font-size:8pt;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:6px}',
-        '#sign .sc:first-child{border-right:1px solid #000}',
-        '#sign .sl{border-bottom:1px solid #888;flex:1;min-width:40px}',
-        'tr,td,th,div,table{page-break-inside:avoid!important;break-inside:avoid!important}'
+        'html,body{width:210mm;height:297mm;overflow:hidden;background:#fff;font-family:"Noto Sans KR","Malgun Gothic",Arial,sans-serif;color:#1b1b1b}',
+        '.paper{width:210mm;height:297mm;padding:9mm 10mm 8mm;display:flex;flex-direction:column;overflow:hidden}',
+        '.p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1a3e72;padding-bottom:8px;margin-bottom:12px}',
+        '.p-head .t{font-size:22px;font-weight:700;letter-spacing:1px}',
+        '.p-head .t small{display:block;font-size:9px;letter-spacing:3px;color:#8a93a6;font-weight:400;margin-top:2px}',
+        '.p-head .r{font-size:11px;color:#555;text-align:right;line-height:1.5}',
+        '.p-top{display:grid;grid-template-columns:318px 1fr;gap:16px;margin-bottom:12px}',
+        '.p-plan{border:1px solid #bfc5d2;height:232px;position:relative;background:#fff}',
+        '.p-plan img{position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}',
+        '.p-plan i{position:absolute;left:6px;top:4px;font-size:8.5px;color:#9aa;font-style:normal}',
+        '.p-info{border-top:1px solid #1a3e72}',
+        '.p-info .row{display:grid;grid-template-columns:74px 1fr;border-bottom:1px solid #d9dde6;min-height:36px;align-items:center}',
+        '.p-info .row b{font-weight:500;color:#1a3e72;font-size:11px;padding-left:4px}',
+        '.p-info .row span{font-size:12.5px;word-break:keep-all}',
+        '.bx{display:inline-block;width:11px;height:11px;border:1.3px solid #333;vertical-align:-2px;margin-right:4px;position:relative;background:#fff}',
+        '.bx.k::after{content:"\\2713";position:absolute;left:0;top:-4px;font-size:12px;font-weight:700;color:#1a3e72}',
+        '.p-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;flex:1;align-content:start;min-height:0}',
+        '.p-col{display:flex;flex-direction:column;gap:8px}',
+        '.p-card{border:1px solid #cfd5e0}',
+        '.p-card h5{margin:0;font-size:12px;padding:3px 9px 2px;color:#1a3e72;font-weight:700;letter-spacing:.5px;border-bottom:1.5px solid #1a3e72}',
+        '.p-card .o{padding:5px 9px 4px;display:flex;flex-wrap:wrap;gap:3px 12px;font-size:10.8px;line-height:1.55}',
+        '.p-card .o .s{width:100%;font-size:9.5px;color:#7a8396;margin-top:1px}',
+        '.p-card .o span{white-space:nowrap}',
+        '.p-card .e{padding:0 9px 6px;font-size:10.5px;display:flex;gap:6px;align-items:flex-end}',
+        '.p-card .e em{font-style:normal;color:#555}',
+        '.p-card .e u{flex:1;border-bottom:1px solid #9aa3b5;min-height:13px;text-decoration:none;font-size:10.5px;line-height:13px}',
+        '.p-note{margin-top:8px;border:1px solid #cfd5e0;height:96px;flex:none;background:repeating-linear-gradient(transparent 0 23px,#e4e8ef 23px 24px);background-position:0 22px;overflow:hidden}',
+        '.p-note h5{margin:0;font-size:12px;padding:3px 9px 2px;color:#1a3e72;font-weight:700;letter-spacing:.5px;border-bottom:1.5px solid #1a3e72;background:#fff}',
+        '.p-note div{padding:2px 9px;font-size:11px;line-height:24px;white-space:pre-wrap}',
+        '.p-foot{margin-top:6px;font-size:9px;color:#8a93a6;text-align:right;letter-spacing:1px}'
     ].join('');
 
-    var memoContent = blank ? '' : escHtml(memo).replace(/\n/g, '<br>');
-    var addrFull = escHtml(aDong + (aDong && aHo ? ' ' : '') + aHo);
+    var box = function(on) { return '<i class="bx' + (on && !blank ? ' k' : '') + '"></i>'; };
+    var card = function(cat) {
+        var d = (items && items[cat.key]) || {}, ck = d.checked || [];
+        var body = '';
+        cat.opts.forEach(function(o) {
+            if (Array.isArray(o)) {
+                body += '<div class="s">' + escHtml(o[0]) + '</div>';
+                o.slice(1).forEach(function(x){ body += '<span>' + box(ck.indexOf(x) !== -1) + escHtml(x) + '</span>'; });
+            } else body += '<span>' + box(ck.indexOf(o) !== -1) + escHtml(o) + '</span>';
+        });
+        return '<div class="p-card"><h5>' + escHtml(cat.key) + '</h5><div class="o">' + body + '</div>'
+             + (cat.etc ? '<div class="e"><em>기타 :</em><u>' + (blank ? '' : escHtml(d.etc || '')) + '</u></div>' : '') + '</div>';
+    };
+    var left = '', right = '';
+    CL_CATS.forEach(function(cat, i) { if (i < CL_PRINT_LEFT) left += card(cat); else right += card(cat); });
 
-    var HTML =
-        _dt + _ht +
-        _h + _mt + _tt + '마감자재 상담일지' + _et + _s + CSS + _es + _eh +
-        _b +
-        '<div id="page">' +
-            '<div id="ttl">마감자재 상담일지</div>' +
-            '<div id="hdr"><span style="font-weight:800">' + escHtml(compName) + '</span>' +
-            '<span>상담일 : <strong>' + escHtml(dateDisp) + '</strong></span></div>' +
-            '<div class="lbl">고 객 정 보</div>' +
-            '<div id="ci-wrap"><table id="ci"><tbody>' +
-            '<tr>' +
-            '<th style="width:42px">성&nbsp;함</th><td style="width:17%">' + escHtml(cName) + '</td>' +
-            '<th style="width:42px">연락처</th><td style="width:22%">' + escHtml(cPhone) + '</td>' +
-            '<th style="width:50px">공사일정</th><td style="width:17%">' + escHtml(wRange) + '</td>' +
-            '<th style="width:34px">평형</th><td>' + escHtml(aSize) + '</td>' +
-            '</tr>' +
-            '<tr>' +
-            '<th>주&nbsp;&nbsp;소</th><td colspan="5">' + addrFull + '</td>' +
-            '<th>이메일</th><td>' + escHtml(cEmail) + '</td>' +
-            '</tr>' +
-            '</tbody></table></div>' +
-            '<div class="lbl">상 담 내 역</div>' +
-            '<div id="ct-wrap"><table>' +
-            '<thead><tr style="height:20px;max-height:20px">' +
-            '<th style="width:62px">공종</th>' +
-            '<th>선택 항목</th>' +
-            '<th style="width:108px">제품번호 / 메모</th>' +
-            '</tr></thead><tbody>' + catRows + '</tbody></table></div>' +
-            '<div class="lbl">요 청 사 항</div>' +
-            '<div id="memo">' + memoContent + '</div>' +
-            '<div id="sign">' +
-            '<div class="sc"><span>고 객 확 인</span><div class="sl"></div><span style="font-size:7pt;color:#444">(인)</span></div>' +
-            '<div class="sc"><span>담 당 자</span><div class="sl"></div><span style="font-size:7pt;color:#444">(인)</span></div>' +
-            '</div>' +
-        '</div>' +
-        _eb + _eht;
+    var addr = escHtml((aDong || '') + (aDong && aHo ? ' ' : '') + (aHo || '')) + (aSize ? ' · ' + escHtml(aSize) : '');
+    var state = box(meta.scope === 'full') + '전체공사 &nbsp;' + box(meta.scope === 'part') + '부분공사 &nbsp; '
+              + box(meta.occ === 'tenant') + '세입자 거주 &nbsp;' + box(meta.occ === 'vacant') + '공실';
+    var plan = (!blank && meta.plan) ? '<img src="' + meta.plan + '" alt="">' : '';
 
-    return HTML;
+    return _dt + _ht + _h + _mt + _tt + '상담일지' + _et + _s + CSS + _es + _eh + _b +
+        '<div class="paper">' +
+          '<div class="p-head"><div class="t">상담일지<small>CONSULTATION NOTE</small></div>' +
+            '<div class="r">' + escHtml(compName) + '<br>상담일 ' + (dateDisp ? escHtml(dateDisp) : '&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;') + '</div></div>' +
+          '<div class="p-top"><div class="p-plan"><i>FLOOR PLAN</i>' + plan + '</div>' +
+            '<div class="p-info">' +
+              '<div class="row"><b>고객명</b><span>' + escHtml(cName) + '</span></div>' +
+              '<div class="row"><b>연락처</b><span>' + escHtml(cPhone) + '</span></div>' +
+              '<div class="row"><b>현장주소</b><span>' + addr + '</span></div>' +
+              '<div class="row"><b>희망일정</b><span>' + escHtml(wRange) + '</span></div>' +
+              '<div class="row"><b>희망예산</b><span>' + escHtml(blank ? '' : (meta.budget || '')) + '</span></div>' +
+              '<div class="row" style="border-bottom:0"><b>현장상태</b><span style="font-size:11.5px">' + state + '</span></div>' +
+            '</div></div>' +
+          '<div class="p-grid"><div class="p-col">' + left + '</div><div class="p-col">' + right + '</div></div>' +
+          '<div class="p-note"><h5>특이사항 / 협의사항</h5><div>' + escHtml(memo) + '</div></div>' +
+          '<div class="p-foot">' + escHtml(compName) + ' · 010-2794-3191</div>' +
+        '</div>' + _eb + _eht;
 }
 
 /* ── 출력 (공란 / 작성내용) ── */
 function clPrint(blank) {
     var company = {};
-    try { company = (typeof loadCompanyInfo==='function') ? (loadCompanyInfo()||{}) : {}; } catch(e){}
-    var compName  = company.companyName || '정결 Design Studio';
-    var visitDate = blank ? '' : (document.getElementById('cl-date').value || '');
-    var cName     = blank ? '' : (document.getElementById('cl-name').value || '');
-    var cPhone    = blank ? '' : (document.getElementById('cl-phone').value || '');
-    var wFrom     = blank ? '' : (document.getElementById('cl-work-from').value || '');
-    var wTo       = blank ? '' : (document.getElementById('cl-work-to').value || '');
-    var cEmail    = blank ? '' : (document.getElementById('cl-email').value || '');
-    var aDong     = blank ? '' : (document.getElementById('cl-addr-dong').value || '');
-    var aHo       = blank ? '' : (document.getElementById('cl-addr-ho').value || '');
-    var aSize     = blank ? '' : (document.getElementById('cl-addr-size').value || '');
-    var memo      = blank ? '' : (document.getElementById('cl-memo').value || '');
-    var wRange    = (wFrom||wTo) ? (wFrom+' ~ '+wTo) : '';
-    var items     = blank ? {} : clCollectItems();
-
-    /* 완전 독립 HTML 생성 */
-    var docHtml = clBuildPrintHTML(
-        blank, compName, visitDate,
-        cName, cPhone, wRange, cEmail,
-        aDong, aHo, aSize, memo, items
-    );
-
-    /* ════ window.open() 팝업 방식 ════
-       admin.html 의 모든 CSS/스크립트와 완전히 격리
-       브라우저 인쇄 대화상자 = 팝업 창 단독 출력
-       → admin.html 의 레이아웃, 스크롤, 탭 등 100% 무관 */
-    var pw = window.open('', '_blank',
-        'width=900,height=700,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes');
-    if (!pw) {
-        alert('팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도하세요.');
-        return;
-    }
-    pw.document.open();
-    pw.document.write(docHtml);
-    pw.document.close();
-
-    /* 폰트 로드 후 자동 인쇄 실행 */
-    pw.onload = function() {
-        setTimeout(function() {
-            pw.focus();
-            pw.print();
-            /* 인쇄 완료 후 팝업 자동 닫기 (선택 가능 – 주석 처리하면 유지) */
-            /* pw.close(); */
-        }, 400);
-    };
+    try { company = (typeof loadCompanyInfo === 'function') ? (loadCompanyInfo() || {}) : {}; } catch(e) {}
+    var compName  = company.companyName || '정결디자인스튜디오';
+    var g = function(id) { return blank ? '' : ((document.getElementById(id) || {}).value || ''); };
+    var wFrom = g('cl-work-from'), wTo = g('cl-work-to');
+    var wRange = (wFrom || wTo) ? (wFrom + ' ~ ' + wTo) : '';
+    var items = blank ? { _v: 2 } : clCollectItems();
+    var docHtml = clBuildPrintHTML(blank, compName, g('cl-date'), g('cl-name'), g('cl-phone'), wRange, '',
+                                   g('cl-addr-dong'), g('cl-addr-ho'), g('cl-addr-size'), g('cl-memo'), items, blank ? {} : items._meta);
+    var pw = window.open('', '_blank', 'width=900,height=700,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes');
+    if (!pw) { alert('팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도하세요.'); return; }
+    pw.document.open(); pw.document.write(docHtml); pw.document.close();
+    pw.onload = function() { setTimeout(function() { pw.focus(); pw.print(); }, 400); };
 }
 
 /* ════════════════════════════════════════════════════════
