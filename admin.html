@@ -1074,14 +1074,6 @@ input[type=number] { user-select:none; }
           <div id="ct-pay-preview" style="font-size:12px;color:#555;margin-top:8px;padding-top:8px;border-top:1px solid #f0f4f8"></div>
         </div>
 
-        <!-- 입금 확인 · 준공 처리 (손익관리 연동) -->
-        <div id="ct-ledger-card" style="margin-top:14px;border:1.5px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:14px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <span style="font-size:13px;font-weight:800;color:#b45309"><i class="fas fa-coins" style="margin-right:6px"></i>입금 확인 · 준공 처리 <span style="font-weight:400;font-size:11px;color:#92400e">(손익관리용 · 계약서 출력물에는 나오지 않음)</span></span>
-          </div>
-          <div id="ct-ledger-body" style="font-size:12.5px;color:#92400e">견적서로 계약서를 채우면(위 "견적서 선택") 이곳에서 입금 확인과 준공 처리를 할 수 있습니다.</div>
-        </div>
-
         <!-- 수급인(을) -->
         <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;letter-spacing:.5px">▶ 수급인 (乙)</div>
         <div class="frow">
@@ -1175,6 +1167,9 @@ input[type=number] { user-select:none; }
       <button class="profit-sub-tab active" onclick="switchProfitTab('profit-expense',this)">
         <i class="fas fa-wallet"></i> 지출 관리
       </button>
+      <button class="profit-sub-tab" onclick="switchProfitTab('profit-site',this)">
+        <i class="fas fa-hard-hat"></i> 현장 손익
+      </button>
       <button class="profit-sub-tab" onclick="switchProfitTab('profit-monthly',this)">
         <i class="fas fa-calendar-check"></i> 월간 손익
       </button>
@@ -1256,6 +1251,40 @@ input[type=number] { user-select:none; }
           <span>개인 변동비: <span id="personal-var-total" style="color:#7c3aed">₩0</span></span>
           <span>추가 수입: <span id="income-total" style="color:#059669">₩0</span></span>
         </div>
+      </div>
+    </div>
+
+    <!-- ━━━ 현장 손익 ━━━ -->
+    <div id="profit-site" class="profit-pane" style="display:none">
+      <div class="card" style="padding:16px;margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+          <h3 style="font-size:13.5px;font-weight:800;color:var(--navy)"><i class="fas fa-hard-hat" style="margin-right:6px"></i>현장 목록 <span style="font-weight:400;font-size:11px;color:#888">(계약 완료된 견적 · 클릭하면 아래에 상세)</span></h3>
+          <button class="btn btn-secondary" onclick="siteRefresh(true)" style="font-size:11.5px;padding:4px 10px"><i class="fas fa-sync"></i> 새로고침</button>
+        </div>
+        <div id="site-list-body" style="overflow-x:auto"></div>
+      </div>
+      <div id="site-detail-body"></div>
+    </div>
+
+    <!-- 입금 내역 입력 모달 -->
+    <div id="site-in-modal" class="modal-overlay">
+      <div class="modal-box" style="max-width:400px">
+        <div class="modal-header"><span>입금 내역 추가</span><button onclick="closeModal('site-in-modal')">×</button></div>
+        <div class="modal-body">
+          <input type="hidden" id="si-est">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+            <div class="fg" style="margin:0"><label style="font-size:12px;font-weight:700">구분</label>
+              <select id="si-type" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px"><option>계약금</option><option>중도금</option><option>잔금</option><option>기타</option></select></div>
+            <div class="fg" style="margin:0"><label style="font-size:12px;font-weight:700">입금일</label>
+              <input type="date" id="si-date" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px"></div>
+          </div>
+          <div class="fg" style="margin-bottom:12px"><label style="font-size:12px;font-weight:700">입금액 <span class="req">*</span></label>
+            <input type="number" id="si-amount" placeholder="0" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px"></div>
+          <div class="fg" style="margin-bottom:0"><label style="font-size:12px;font-weight:700">메모 (선택)</label>
+            <input type="text" id="si-memo" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:13px"></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('site-in-modal')">취소</button>
+          <button class="btn btn-primary" onclick="saveSiteIncome()"><i class="fas fa-save"></i> 저장</button></div>
       </div>
     </div>
 
@@ -4960,7 +4989,6 @@ async function loadContractTmplById(id) {
         if (picker) picker.remove();
         showToast('✅ 계약서를 불러왔습니다.' + (c.signature_data ? ' ✍️ 고객 서명 포함.' : '') + ' 수정 후 "저장" 버튼을 누르면 갱신됩니다.');
         showSendLinkBtn(c.id);
-        ledgerRefresh();
     } catch(e) {
         showToast('계약서 불러오기 실패: ' + e.message);
     }
@@ -4981,7 +5009,7 @@ async function deleteContractTmpl(id) {
 }
 
 /* ── 계약 견적에서 자동 채우기 시, 해당 견적과 계약서를 연결해두기 위한 보조 ── */
-function ctResetCurrentDbId() { _currentContractDbId = null; _currentLinkedEstId = null; _currentLinkedScheduleId = null; _currentSignatureData = null; _ledger = null; var lb = document.getElementById('ct-ledger-body'); if (lb) lb.innerHTML = '견적서로 계약서를 채우면(위 "견적서 선택") 이곳에서 입금 확인과 준공 처리를 할 수 있습니다.'; }
+function ctResetCurrentDbId() { _currentContractDbId = null; _currentLinkedEstId = null; _currentLinkedScheduleId = null; _currentSignatureData = null; }
 
 /* ════════════════════════════════════════════════════════
    전자계약 — 고객 링크 발송
@@ -5332,6 +5360,8 @@ function switchProfitTab(id, btn) {
     if (id === 'profit-expense') {
         initExpenseMonth();
         loadExpenseTab();
+    } else if (id === 'profit-site') {
+        siteRefresh(true);
     } else if (id === 'profit-monthly') {
         if (!_profitMonth) _profitMonth = new Date().toISOString().slice(0,7);
         renderMonthlyPeriodLabel();
@@ -5425,7 +5455,7 @@ function renderExpenseChart() {
     var rows = (_expenseCache || []).filter(function(x) {
         if (_expChartScope === 'biz')      return x.bucket === 'biz_fixed' || x.bucket === 'biz_var' || x.bucket === 'site';
         if (_expChartScope === 'personal') return x.bucket === 'personal_fixed' || x.bucket === 'personal';
-        return x.bucket !== 'income';
+        return x.bucket !== 'income' && x.bucket !== 'site_in';
     });
     body.innerHTML = _buildDonutHtml(_expCatTotals(rows), '이달 지출 내역이 없습니다.', '이달');
     document.querySelectorAll('#exp-scope-btns .exp-scope-btn').forEach(function(b) {
@@ -5620,7 +5650,7 @@ async function copyFromLastMonth() {
 }
 
 /* ── 항목 추가/수정 모달 ── */
-function openExpenseModal(bucket) {
+function openExpenseModal(bucket, presetEst) {
     var titles = { biz_fixed:'사업 고정비 추가', personal_fixed:'개인 고정비 추가', biz_var:'사업 변동비 추가', personal:'개인 변동비 추가', income:'추가 수입 등록', site:'현장 지출 추가' };
     document.getElementById('expense-modal-title').textContent = titles[bucket] || '항목 추가';
     document.getElementById('ee-id').value       = '';
@@ -5631,7 +5661,7 @@ function openExpenseModal(bucket) {
     document.getElementById('ee-memo').value     = '';
     document.getElementById('ee-date').value     = new Date().toISOString().slice(0,10);
     document.getElementById('ee-save-btn').innerHTML = '<i class="fas fa-save"></i> 저장';
-    eeSetupSite(bucket, null);
+    eeSetupSite(bucket, presetEst ? { estimate_id: presetEst } : null);
     openModal('expense-entry-modal');
 }
 
@@ -5652,6 +5682,272 @@ function editExpenseEntry(id) {
     openModal('expense-entry-modal');
 }
 
+
+/* ════════════════════════════════════════════════════════
+   현장 손익 — 계약 완료 견적(원 계약 + 추가견적) 기준
+   · 계약금액/실행비는 항상 견적서의 "현재" 값을 그대로 읽음 (견적 수정 시 자동 반영)
+   · 입금 내역·현장지출은 monthly_expenses (bucket 'site_in' / 'site'), 준공·추가견적 연결은 site_ledger
+════════════════════════════════════════════════════════ */
+var _siteData = { exp: [], ledger: {}, contracts: {} };
+var _siteSel = null;
+
+function _sw(n) { return (Math.round(Number(n)||0)).toLocaleString(); }
+
+/* 견적서 1건의 현재 금액 계산 (js/app.js recalc 와 동일 규칙) */
+function siteCalc(rec) {
+    var R = rec.estRates || {}, rows = rec.detailRows || [];
+    var by = {}, order = [];
+    var mat = 0, lab = 0, exMat = 0, exLab = 0;
+    rows.forEach(function(r) {
+        if (r.isNonEst) return;
+        var c = (r.category || '').trim() || '기타';
+        if (!by[c]) { by[c] = { estMat:0, estLab:0, exMat:0, exLab:0 }; order.push(c); }
+        var q = Number(r.qty) || 0;
+        var a = (Number(r.matPrice)||0)*q, b = (Number(r.labPrice)||0)*q, c2 = (Number(r.execMatPrice)||0)*q, d = (Number(r.execLabPrice)||0)*q;
+        by[c].estMat += a; by[c].estLab += b; by[c].exMat += c2; by[c].exLab += d;
+        mat += a; lab += b; exMat += c2; exLab += d;
+    });
+    var direct = mat + lab;
+    var pct = function(k){ return Number(R[k]) || 0; };
+    var sup = direct + lab*(pct('간접노무비')+pct('산재보험')+pct('건강보험')+pct('연금보험')+pct('고용보험'))/100
+            + direct*(pct('산업안전보건관리비')+pct('일반관리비')+pct('기업이윤'))/100;
+    var incl = (rec.vatMode || 'include') === 'include';
+    var vt = incl ? sup * pct('부가세') / 100 : 0;
+    var fin = Math.floor((sup + vt) / 10000) * 10000;          /* 고객이 내는 총 금액 */
+    var work = incl && pct('부가세') ? Math.round(fin / (1 + pct('부가세')/100)) : fin;   /* 공사금액(부가세 제외) */
+    return { by: by, order: order, estMat: mat, estLab: lab, exMat: exMat, exLab: exLab, direct: direct,
+             execDirect: exMat + exLab, fin: fin, work: work, vatIncl: incl };
+}
+
+async function siteRefresh(reload) {
+    var listEl = document.getElementById('site-list-body');
+    if (!listEl) return;
+    if (reload) {
+        try { if (typeof syncEstimatesFromCloud === 'function') await syncEstimatesFromCloud(); } catch(e) {}
+        try {
+            var r1 = await fetch(SB_URL + '/rest/v1/monthly_expenses?bucket=in.(site,site_in)&select=*&order=expense_date.asc', { headers: sbHeaders() });
+            _siteData.exp = r1.ok ? await r1.json() : [];
+            var r2 = await fetch(SB_URL + '/rest/v1/site_ledger?select=*', { headers: sbHeaders() });
+            var lg = r2.ok ? await r2.json() : [];
+            _siteData.ledger = {}; lg.forEach(function(x){ _siteData.ledger[x.estimate_id] = x; });
+            var r3 = await fetch(SB_URL + '/rest/v1/contracts?select=estimate_id,total_amount,contract_amount,contract_data&estimate_id=not.is.null', { headers: sbHeaders() });
+            var cs = r3.ok ? await r3.json() : [];
+            _siteData.contracts = {}; cs.forEach(function(x){ _siteData.contracts[x.estimate_id] = x; });
+            if (!r1.ok) listEl.innerHTML = '<div style="color:#b91c1c;font-size:12.5px">⚠ 데이터를 불러오지 못했습니다 (' + r1.status + ').</div>';
+        } catch(e) { _siteData.exp = []; }
+    }
+    var recs = _estLocalList().filter(function(r){ return r.contracted; });
+    var kids = {};   /* 원 계약 id → 추가견적 rec 목록 */
+    var childIds = {};
+    recs.forEach(function(r){
+        var l = _siteData.ledger[r.id];
+        if (l && l.parent_estimate_id && recs.some(function(x){ return x.id === l.parent_estimate_id; })) {
+            (kids[l.parent_estimate_id] = kids[l.parent_estimate_id] || []).push(r); childIds[r.id] = 1;
+        }
+    });
+    var groups = recs.filter(function(r){ return !childIds[r.id]; }).map(function(r){
+        var all = [r].concat(kids[r.id] || []);
+        var ids = all.map(function(x){ return x.id; });
+        var calcs = all.map(siteCalc);
+        var fin = 0, work = 0; calcs.forEach(function(c){ fin += c.fin; work += c.work; });
+        var inc = 0, spent = 0;
+        _siteData.exp.forEach(function(x){
+            if (ids.indexOf(x.estimate_id) < 0) return;
+            if (x.bucket === 'site_in') inc += Number(x.amount)||0; else if (x.bucket === 'site') spent += Number(x.amount)||0;
+        });
+        var l = _siteData.ledger[r.id] || {};
+        return { rec: r, all: all, ids: ids, calcs: calcs, fin: fin, work: work, inc: inc, spent: spent,
+                 done: l.status === '준공', completed: l.completed_at || '' };
+    });
+    groups.sort(function(a,b){ return (a.done - b.done) || ((b.rec.contractedAt||0) - (a.rec.contractedAt||0)); });
+    window._siteGroups = groups;
+    if (!_siteSel || !groups.some(function(g){ return g.rec.id === _siteSel; })) _siteSel = groups.length ? groups[0].rec.id : null;
+
+    if (!groups.length) { listEl.innerHTML = '<div style="text-align:center;color:#aaa;padding:20px;font-size:12.5px">계약 완료된 견적이 없습니다.</div>'; document.getElementById('site-detail-body').innerHTML = ''; return; }
+    var th = 'padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap';
+    var h = '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f0f4f8">' +
+        '<th style="' + th + ';text-align:left">현장</th><th style="' + th + '">상태</th><th style="' + th + ';text-align:right">총 계약금액</th>' +
+        '<th style="' + th + ';text-align:right">입금</th><th style="' + th + ';text-align:right">남은 입금</th>' +
+        '<th style="' + th + ';text-align:right">현장지출</th><th style="' + th + ';text-align:right">현재 이익</th><th style="' + th + ';text-align:right">이익률</th></tr></thead><tbody>';
+    groups.forEach(function(g) {
+        var profit = g.work - g.spent, rate = g.work > 0 ? (profit / g.work * 100).toFixed(1) + '%' : '—';
+        var td = 'padding:7px 8px;border-bottom:1px solid #f0f4f8;text-align:right;white-space:nowrap';
+        h += '<tr onclick="siteSelect(\'' + g.rec.id + '\')" style="cursor:pointer;' + (g.rec.id === _siteSel ? 'background:#fffbeb' : '') + '">' +
+            '<td style="padding:7px 8px;border-bottom:1px solid #f0f4f8;font-weight:700">' + escHtml(g.rec.title || g.rec.siteName || '제목없음') + (g.all.length > 1 ? ' <span style="font-size:10.5px;color:#b45309">+추가 ' + (g.all.length-1) + '</span>' : '') + '</td>' +
+            '<td style="padding:7px 8px;border-bottom:1px solid #f0f4f8;text-align:center"><span style="font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:99px;' + (g.done ? 'background:#d1fae5;color:#065f46">준공' : 'background:#fef3c7;color:#b45309">공사중') + '</span></td>' +
+            '<td style="' + td + '">' + _sw(g.fin) + '</td><td style="' + td + '">' + _sw(g.inc) + '</td>' +
+            '<td style="' + td + ';font-weight:700;color:' + (g.fin - g.inc > 0 ? '#b45309' : '#059669') + '">' + _sw(g.fin - g.inc) + '</td>' +
+            '<td style="' + td + '">' + _sw(g.spent) + '</td><td style="' + td + ';font-weight:700">' + _sw(profit) + '</td><td style="' + td + '">' + rate + '</td></tr>';
+    });
+    listEl.innerHTML = h + '</tbody></table>';
+    siteRenderDetail();
+}
+function siteSelect(id) { _siteSel = id; siteRefresh(false); document.getElementById('site-detail-body').scrollIntoView({behavior:'smooth', block:'start'}); }
+
+function siteRenderDetail() {
+    var box = document.getElementById('site-detail-body');
+    var g = (window._siteGroups || []).filter(function(x){ return x.rec.id === _siteSel; })[0];
+    if (!g) { box.innerHTML = ''; return; }
+    var title = g.rec.title || g.rec.siteName || '제목없음';
+    var exps = _siteData.exp.filter(function(x){ return g.ids.indexOf(x.estimate_id) >= 0; });
+    var ins = exps.filter(function(x){ return x.bucket === 'site_in'; });
+    var outs = exps.filter(function(x){ return x.bucket === 'site'; });
+    var remain = g.fin - g.inc, profit = g.work - g.spent;
+    var calcsSum = { estMat:0, estLab:0, exMat:0, exLab:0 };
+    var proc = {}, order = [];
+    g.calcs.forEach(function(c){ c.order.forEach(function(k){ if (!proc[k]) { proc[k] = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0}; order.push(k); }
+        ['estMat','estLab','exMat','exLab'].forEach(function(f){ proc[k][f] += c.by[k][f]; }); }); });
+    outs.forEach(function(x){
+        var k = (x.process || '').trim(); if (!k || !proc[k]) k = '(공정 미지정/견적에 없음)';
+        if (!proc[k]) { proc[k] = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0}; order.push(k); }
+        if (x.cost_type === '노무비') proc[k].aLab += Number(x.amount)||0; else proc[k].aMat += Number(x.amount)||0;
+    });
+    var kpi = function(lb, v, c, sub){ return '<div style="flex:1;min-width:150px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#888">' + lb + '</div><div style="font-size:17px;font-weight:800;color:' + (c||'var(--navy)') + '">₩ ' + v + '</div>' + (sub ? '<div style="font-size:10.5px;color:#999">' + sub + '</div>' : '') + '</div>'; };
+    var h = '<div class="card" style="padding:18px;margin-bottom:14px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
+        '<h3 style="font-size:15px;font-weight:800;color:var(--navy)">' + escHtml(title) + ' <span style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;margin-left:6px;' + (g.done ? 'background:#d1fae5;color:#065f46">준공 ' + escHtml(g.completed||'') : 'background:#fef3c7;color:#b45309">공사중') + '</span></h3>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        (g.done ? '<button class="btn btn-secondary" onclick="siteComplete(false)" style="font-size:11.5px;padding:4px 10px">준공 취소</button>' : '<button class="btn btn-primary" onclick="siteComplete(true)" style="font-size:11.5px;padding:4px 10px">준공 처리</button>') +
+        '<button class="btn btn-secondary" onclick="siteLinkExtra()" style="font-size:11.5px;padding:4px 10px">추가견적 합산 선택</button></div></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">' +
+        kpi('총 계약금액', _sw(g.fin), null, g.calcs[0].vatIncl ? '공사금액 ' + _sw(g.work) + ' + 부가세' : '부가세 제외 견적') +
+        kpi('입금 합계', _sw(g.inc), '#059669') + kpi('남은 입금', _sw(remain), remain > 0 ? '#b45309' : '#059669', remain < 0 ? '초과 입금' : '') +
+        kpi('현장지출 합계', _sw(g.spent), '#b45309') +
+        kpi('현재 이익', _sw(profit), profit >= 0 ? 'var(--navy)' : '#dc2626', '공사금액 − 현장지출 · ' + (g.work > 0 ? (profit/g.work*100).toFixed(1) : '—') + '%') + '</div>';
+
+    /* 계약서 입금 일정 대비 남은 금액 (계약서가 있을 때만) */
+    var ct = _siteData.contracts[g.rec.id];
+    if (ct && ct.contract_data) {
+        var cd = ct.contract_data, num = function(v){ return parseInt(String(v||'').replace(/[^0-9]/g,''),10) || 0; };
+        var base = num(cd['ct-amount']), a1 = num(cd['ct-pay1-amt']), a2 = num(cd['ct-pay2-amt']);
+        if (base > 0) {
+            var k = (Number(ct.total_amount)||base) / base, a3 = base - a1 - a2;
+            var paid = function(t){ return ins.filter(function(x){ return x.cost_type === t; }).reduce(function(s,x){ return s + (Number(x.amount)||0); }, 0); };
+            var row = function(lb, plan){ var rm = Math.round(plan * k) - paid(lb); return '<span style="margin-right:16px"><b>' + lb + '</b> 계약서 ' + _sw(plan*k) + ' · 입금 ' + _sw(paid(lb)) + ' → <b style="color:' + (rm>0?'#b45309':'#059669') + '">남음 ' + _sw(rm) + '</b></span>'; };
+            h += '<div style="font-size:12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:14px">' + row('계약금', a1) + (a2 > 0 ? row('중도금', a2) : '') + row('잔금', a3) +
+                 '<div style="font-size:10.5px;color:#92400e;margin-top:3px">※ 저장된 계약서의 비율 기준 참고용입니다. 견적 변경 후 계약서를 다시 저장하지 않았다면 총 계약금액과 다를 수 있습니다.</div></div>';
+        }
+    }
+
+    /* 공정별 표 */
+    var th = 'padding:6px 7px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;font-size:11.5px';
+    var td = 'padding:6px 7px;border-bottom:1px solid #f0f4f8;text-align:right;white-space:nowrap';
+    h += '<div style="font-size:12.5px;font-weight:800;color:var(--navy);margin:4px 0 6px">공정별 비교 <span style="font-weight:400;color:#888;font-size:11px">고객 견적 / 실행비(견적서 현재 값) / 실제 지출(현장지출 입력)</span></div>' +
+        '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#f0f4f8">' +
+        '<th style="' + th + ';text-align:left" rowspan="2">공정</th><th style="' + th + ';text-align:center" colspan="2">고객 견적</th><th style="' + th + ';text-align:center" colspan="2">실행비</th><th style="' + th + ';text-align:center" colspan="2">실제 지출</th><th style="' + th + '" rowspan="2">차이<br>(지출−실행비)</th><th style="' + th + '" rowspan="2">공정 이익<br>(견적−지출)</th></tr>' +
+        '<tr style="background:#f0f4f8"><th style="' + th + '">자재</th><th style="' + th + '">노무</th><th style="' + th + '">자재</th><th style="' + th + '">노무</th><th style="' + th + '">자재</th><th style="' + th + '">노무</th></tr></thead><tbody>';
+    var T = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0};
+    order.forEach(function(k){
+        var p = proc[k]; Object.keys(T).forEach(function(f){ T[f] += p[f]; });
+        var diff = p.aMat + p.aLab - p.exMat - p.exLab, pr = p.estMat + p.estLab - p.aMat - p.aLab;
+        var hasEx = (p.exMat + p.exLab) > 0, hasAct = (p.aMat + p.aLab) > 0;
+        h += '<tr><td style="' + td + ';text-align:left;font-weight:700">' + escHtml(k) + '</td>' +
+            '<td style="' + td + '">' + _sw(p.estMat) + '</td><td style="' + td + '">' + _sw(p.estLab) + '</td>' +
+            '<td style="' + td + '">' + _sw(p.exMat) + '</td><td style="' + td + '">' + _sw(p.exLab) + '</td>' +
+            '<td style="' + td + '">' + _sw(p.aMat) + '</td><td style="' + td + '">' + _sw(p.aLab) + '</td>' +
+            '<td style="' + td + ';font-weight:700;color:' + (!hasAct ? '#bbb' : diff > 0 ? '#dc2626' : diff < 0 ? '#059669' : '#555') + '">' + (hasAct || hasEx ? (diff > 0 ? '+' : '') + _sw(diff) : '—') + '</td>' +
+            '<td style="' + td + ';font-weight:700;color:' + (!hasAct ? '#bbb' : pr < 0 ? '#dc2626' : '#555') + '">' + (hasAct ? _sw(pr) : '미입력') + '</td></tr>';
+    });
+    var tdt = td + ';font-weight:800;background:#f8fafc';
+    var tdiff = T.aMat + T.aLab - T.exMat - T.exLab;
+    h += '<tr><td style="' + tdt + ';text-align:left">직접공사비 합계</td><td style="' + tdt + '">' + _sw(T.estMat) + '</td><td style="' + tdt + '">' + _sw(T.estLab) + '</td><td style="' + tdt + '">' + _sw(T.exMat) + '</td><td style="' + tdt + '">' + _sw(T.exLab) + '</td><td style="' + tdt + '">' + _sw(T.aMat) + '</td><td style="' + tdt + '">' + _sw(T.aLab) + '</td><td style="' + tdt + '">' + (tdiff > 0 ? '+' : '') + _sw(tdiff) + '</td><td style="' + tdt + '">' + _sw(T.estMat + T.estLab - T.aMat - T.aLab) + '</td></tr>';
+    var etc = g.work - (T.estMat + T.estLab);
+    h += '<tr><td style="' + td + ';text-align:left;color:#666">간접비·기업이윤 등 (공사금액 − 견적 직접비)</td><td style="' + td + ';color:#666" colspan="2">' + _sw(etc) + '</td><td colspan="5" style="' + td + '"></td><td style="' + td + ';color:#666">' + _sw(etc) + '</td></tr>';
+    h += '<tr><td style="' + tdt + ';text-align:left">현재 이익 (공사금액 − 현장지출)</td><td colspan="7" style="' + tdt + '"></td><td style="' + tdt + ';color:' + (profit >= 0 ? 'var(--navy)' : '#dc2626') + '">' + _sw(profit) + '</td></tr>';
+    h += '</tbody></table></div>';
+    var plan = g.work - g.calcs.reduce(function(s,c){ return s + c.execDirect; }, 0);
+    h += '<div style="font-size:11.5px;color:#666;margin-top:6px">계획 이익(공사금액 − 견적서 실행 직접비): <b>' + _sw(plan) + '</b>원' + (g.work > 0 ? ' (' + (plan/g.work*100).toFixed(1) + '%)' : '') + ' · 견적서의 실행단가를 고치면 이 표가 바로 바뀝니다.</div>';
+
+    /* 입금 내역 / 현장지출 */
+    var rowsHtml = function(list, isIn) {
+        if (!list.length) return '<div style="text-align:center;color:#bbb;padding:10px;font-size:12px">내역이 없습니다.</div>';
+        var t = '<table style="width:100%;border-collapse:collapse;font-size:12px">';
+        list.forEach(function(x) {
+            t += '<tr><td style="padding:5px 6px;border-bottom:1px solid #f0f4f8;color:#888;white-space:nowrap">' + (x.expense_date || '—') + '</td>' +
+                '<td style="padding:5px 6px;border-bottom:1px solid #f0f4f8">' + (isIn ? '<b>' + escHtml(x.cost_type || '') + '</b>' : escHtml((x.process||'공정 미지정') + ' · ' + (x.cost_type||'')) + ' · ' + escHtml(x.name||'')) + (x.memo ? '<span style="color:#aaa;margin-left:6px">' + escHtml(x.memo) + '</span>' : '') + '</td>' +
+                '<td style="padding:5px 6px;border-bottom:1px solid #f0f4f8;text-align:right;font-weight:700">' + _sw(x.amount) + '</td>' +
+                '<td style="padding:5px 4px;border-bottom:1px solid #f0f4f8;white-space:nowrap;text-align:right">' + (isIn ? '' : '<button onclick="siteEditOut(\'' + x.id + '\')" style="border:none;background:none;cursor:pointer" title="수정">✏️</button>') + '<button onclick="siteDelExp(\'' + x.id + '\')" style="border:none;background:none;cursor:pointer" title="삭제">🗑️</button></td></tr>';
+        });
+        return t + '</table>';
+    };
+    h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:16px">' +
+        '<div style="border:1px solid var(--border);border-radius:10px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12.5px;color:#059669">입금 내역</b><button class="btn btn-secondary" onclick="siteAddIn()" style="font-size:11px;padding:3px 9px;color:#059669;border-color:#059669">+ 입금 추가</button></div>' + rowsHtml(ins, true) + '</div>' +
+        '<div style="border:1px solid var(--border);border-radius:10px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12.5px;color:#b45309">현장 지출</b><button class="btn btn-secondary" onclick="siteAddOut()" style="font-size:11px;padding:3px 9px;color:#b45309;border-color:#b45309">+ 지출 추가</button></div>' + rowsHtml(outs, false) + '</div></div></div>';
+    box.innerHTML = h;
+}
+
+function siteAddOut() { openExpenseModal('site', _siteSel); }
+function siteEditOut(id) {
+    var item = _siteData.exp.filter(function(x){ return x.id === id; })[0]; if (!item) return;
+    _expenseCache = _expenseCache.filter(function(x){ return x.id !== id; }).concat([item]);
+    editExpenseEntry(id);
+}
+function siteAddIn() {
+    document.getElementById('si-est').value = _siteSel;
+    document.getElementById('si-type').value = '계약금';
+    document.getElementById('si-amount').value = ''; document.getElementById('si-memo').value = '';
+    document.getElementById('si-date').value = new Date().toISOString().slice(0,10);
+    openModal('site-in-modal');
+}
+async function saveSiteIncome() {
+    var amt = parseInt(document.getElementById('si-amount').value) || 0;
+    var date = document.getElementById('si-date').value, type = document.getElementById('si-type').value;
+    if (!amt || !date) { showToast('⚠️ 입금액과 입금일을 입력해 주세요.'); return; }
+    var row = { id: genProfitId(), year_month: date.slice(0,7), bucket: 'site_in', name: type + ' 입금', amount: amt, category: type, cost_type: type,
+                estimate_id: document.getElementById('si-est').value, memo: (document.getElementById('si-memo').value||'').trim() || null,
+                expense_date: date, created_at: new Date().toISOString() };
+    var r = await fetch(SB_URL + '/rest/v1/monthly_expenses', { method:'POST', headers: Object.assign(sbHeaders(), {'Prefer':'return=minimal'}), body: JSON.stringify(row) });
+    if (!r.ok) { showToast('❌ 저장 실패 (' + r.status + ')'); return; }
+    closeModal('site-in-modal'); showToast('✅ 입금 내역이 저장되었습니다.'); siteRefresh(true);
+}
+async function siteDelExp(id) {
+    if (!confirm('이 내역을 삭제할까요?')) return;
+    await fetch(SB_URL + '/rest/v1/monthly_expenses?id=eq.' + id, { method:'DELETE', headers: sbHeaders() });
+    siteRefresh(true);
+}
+async function _siteLedgerPut(row) {
+    row.updated_at = new Date().toISOString();
+    var r = await fetch(SB_URL + '/rest/v1/site_ledger', { method:'POST', headers: Object.assign(sbHeaders(), {'Prefer':'resolution=merge-duplicates,return=minimal'}), body: JSON.stringify([row]) });
+    if (!r.ok) { showToast('❌ 저장 실패 (' + r.status + ')'); return false; }
+    return true;
+}
+async function siteComplete(on) {
+    var g = window._siteGroups.filter(function(x){ return x.rec.id === _siteSel; })[0]; if (!g) return;
+    var row = { estimate_id: g.rec.id };
+    if (on) {
+        var d = prompt('준공일을 입력하세요 (YYYY-MM-DD)', new Date().toISOString().slice(0,10));
+        if (!d) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { showToast('⚠️ 날짜 형식이 올바르지 않습니다.'); return; }
+        if (g.fin - g.inc > 0 && !confirm('남은 입금(미수금)이 ₩ ' + _sw(g.fin - g.inc) + ' 있습니다.\n그래도 준공 처리할까요?')) return;
+        row.status = '준공'; row.completed_at = d;
+    } else {
+        if (!confirm('준공 처리를 취소할까요?')) return;
+        row.status = '공사중'; row.completed_at = null;
+    }
+    if (await _siteLedgerPut(row)) { showToast('✅ 저장되었습니다.'); siteRefresh(true); }
+}
+function siteLinkExtra() {
+    var g = window._siteGroups.filter(function(x){ return x.rec.id === _siteSel; })[0]; if (!g) return;
+    var cand = _estLocalList().filter(function(r){ return r.contracted && g.ids.indexOf(r.id) < 0 && !(window._siteGroups||[]).some(function(o){ return o.rec.id === r.id && o.all.length > 1; }); });
+    var h = '<div id="site-link-picker" style="position:fixed;inset:0;z-index:9300;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center"><div style="background:#fff;border-radius:12px;width:min(520px,94vw);max-height:80vh;overflow:auto;padding:18px">' +
+        '<div style="display:flex;justify-content:space-between;margin-bottom:10px"><b style="color:var(--navy)">합산할 추가견적 선택 <span style="font-weight:400;font-size:11px;color:#888">(체크한 견적이 이 현장에 합산됩니다)</span></b><button onclick="document.getElementById(\'site-link-picker\').remove()" style="border:none;background:none;font-size:20px;cursor:pointer">×</button></div>';
+    var cur = g.all.slice(1).map(function(x){ return x.id; });
+    var list = g.all.slice(1).concat(cand);
+    if (!list.length) h += '<div style="color:#aaa;padding:16px;text-align:center">추가로 합산할 계약 완료 견적이 없습니다.</div>';
+    list.forEach(function(r){ h += '<label style="display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #f0f4f8;font-size:13px"><input type="checkbox" value="' + escHtml(r.id) + '"' + (cur.indexOf(r.id) >= 0 ? ' checked' : '') + '> ' + escHtml((r.title||r.siteName||'제목없음') + (r.clientName ? ' · ' + r.clientName : '')) + '</label>'; });
+    h += '<div style="text-align:right;margin-top:12px"><button class="btn btn-primary" onclick="siteSaveExtra()">저장</button></div></div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    window._siteExtraPrev = cur;
+}
+async function siteSaveExtra() {
+    var picker = document.getElementById('site-link-picker');
+    var chosen = [].slice.call(picker.querySelectorAll('input:checked')).map(function(i){ return i.value; });
+    var prev = window._siteExtraPrev || [], ok = true;
+    for (var i = 0; i < chosen.length; i++) if (prev.indexOf(chosen[i]) < 0) ok = (await _siteLedgerPut({ estimate_id: chosen[i], parent_estimate_id: _siteSel })) && ok;
+    for (var j = 0; j < prev.length; j++) if (chosen.indexOf(prev[j]) < 0) ok = (await _siteLedgerPut({ estimate_id: prev[j], parent_estimate_id: null })) && ok;
+    picker.remove();
+    if (ok) { showToast('✅ 저장되었습니다.'); siteRefresh(true); }
+}
 
 /* ── 현장지출: 모달 보조 ── */
 function _eeContractedList() {
@@ -5739,6 +6035,7 @@ async function saveExpenseEntry() {
 
     closeModal('expense-entry-modal');
     loadExpenseTab();
+    if (typeof siteRefresh === 'function' && document.getElementById('profit-site').style.display !== 'none') siteRefresh(true);
 }
 
 async function deleteExpenseEntry(id) {
@@ -6254,148 +6551,10 @@ function autoFillContractFromEst() {
         if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0,10);
         calcPayments();
         renderContractTmpl();
-        ledgerRefresh();
         showToast('✅ 견적서 정보를 채웠습니다. (' + (est.title || fld.siteName || '제목없음') + ')');
     } catch(e) { showToast('오류: ' + e.message); console.error(e); }
 }
 
-
-/* ════════════════════════════════════════════════════════
-   손익관리 — 현장 장부 (site_ledger): 입금 확인 · 준공 처리 · 원계약 연결
-   테이블: site_ledger (sql/profit_stage1.sql)
-════════════════════════════════════════════════════════ */
-var _ledger = null;   /* 현재 선택 견적의 장부 {estimate_id, parent_estimate_id, payments[], status, completed_at} */
-
-function _ldWon(n) { return '₩ ' + (Number(n)||0).toLocaleString(); }
-
-async function ledgerRefresh() {
-    var box = document.getElementById('ct-ledger-body');
-    if (!box) return;
-    var estId = _currentLinkedEstId;
-    if (!estId) { _ledger = null; box.innerHTML = '견적서로 계약서를 채우면(위 "견적서 선택") 이곳에서 입금 확인과 준공 처리를 할 수 있습니다.'; return; }
-    box.innerHTML = '불러오는 중…';
-    try {
-        var res = await fetch(SB_URL + '/rest/v1/site_ledger?estimate_id=eq.' + encodeURIComponent(estId) + '&select=*', { headers: sbHeaders() });
-        if (!res.ok) throw new Error(res.status === 404 ? 'site_ledger 테이블이 없습니다. sql/profit_stage1.sql을 먼저 실행해 주세요.' : ('서버 오류 ' + res.status));
-        var rows = await res.json();
-        _ledger = rows[0] || null;
-    } catch(e) { _ledger = null; box.innerHTML = '<span style="color:#b91c1c">⚠ ' + escHtml(e.message) + '</span>'; return; }
-    if (!_ledger) { _ledger = { estimate_id: estId, parent_estimate_id: null, payments: ledgerSeedPayments(), status: '공사중', completed_at: null, _new: true }; }
-    ledgerRender();
-}
-
-/* 계약서 화면의 금액/날짜로 입금 예정표 초안 만들기 */
-function ledgerSeedPayments() {
-    var amt = function(id){ return _payNum((_payEl(id)||{}).value); };
-    var v = function(id){ return ((document.getElementById(id)||{}).value) || ''; };
-    var total = Number(v('ct-amount')) || 0;
-    var a1 = amt('ct-pay1-amt'), a2 = amt('ct-pay2-amt');
-    var a3 = Math.max(0, total - a1 - a2);
-    return [
-        { label:'계약금', due: v('ct-date'),  amount: a1, paid_date:'', paid_amount: 0 },
-        { label:'중도금', due: v('ct-pay2-date'), amount: a2, paid_date:'', paid_amount: 0 },
-        { label:'잔금',   due: v('ct-end'),   amount: a3, paid_date:'', paid_amount: 0 }
-    ].filter(function(p){ return p.amount > 0 || p.label !== '중도금'; });
-}
-
-function ledgerRender() {
-    var box = document.getElementById('ct-ledger-body');
-    var L = _ledger; if (!box || !L) return;
-    var inp = 'padding:5px 7px;border:1px solid #e5d5a1;border-radius:6px;font-size:12px;background:#fff';
-    var h = '<table style="width:100%;border-collapse:collapse;font-size:12px;color:#333"><thead><tr style="color:#92400e;text-align:left">' +
-        '<th style="padding:4px">구분</th><th style="padding:4px">예정일</th><th style="padding:4px;text-align:right">예정 금액</th><th style="padding:4px">입금일</th><th style="padding:4px;text-align:right">실입금액</th><th style="padding:4px">상태</th></tr></thead><tbody>';
-    var due = 0, paid = 0;
-    L.payments.forEach(function(p, i){
-        var ok = !!p.paid_date;
-        due += Number(p.amount)||0; if (ok) paid += Number(p.paid_amount)||0;
-        h += '<tr style="border-top:1px solid #fde68a">' +
-            '<td style="padding:4px;font-weight:700">' + escHtml(p.label) + '</td>' +
-            '<td style="padding:4px"><input type="date" value="' + escHtml(p.due||'') + '" onchange="ledgerSet(' + i + ',\'due\',this.value)" style="' + inp + '"></td>' +
-            '<td style="padding:4px;text-align:right"><input type="text" inputmode="numeric" value="' + (Number(p.amount)||0).toLocaleString() + '" onchange="ledgerSet(' + i + ',\'amount\',this.value)" style="' + inp + ';width:110px;text-align:right"></td>' +
-            '<td style="padding:4px"><input type="date" value="' + escHtml(p.paid_date||'') + '" onchange="ledgerPaidDate(' + i + ',this.value)" style="' + inp + '"></td>' +
-            '<td style="padding:4px;text-align:right"><input type="text" inputmode="numeric" value="' + (ok ? (Number(p.paid_amount)||0).toLocaleString() : '') + '" ' + (ok ? '' : 'disabled') + ' onchange="ledgerSet(' + i + ',\'paid_amount\',this.value)" style="' + inp + ';width:110px;text-align:right"></td>' +
-            '<td style="padding:4px;white-space:nowrap">' + (ok ? '<span style="color:#047857;font-weight:700">✅ 입금 확인</span>' : '<span style="color:#b45309">예정</span>') +
-            ' <button type="button" onclick="ledgerDelRow(' + i + ')" title="행 삭제" style="border:none;background:none;color:#b91c1c;cursor:pointer">×</button></td></tr>';
-    });
-    h += '</tbody></table>' +
-        '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-        '<button type="button" class="btn btn-secondary" onclick="ledgerAddRow()" style="font-size:11px;padding:3px 9px">+ 입금 행 추가</button>' +
-        '<button type="button" class="btn btn-secondary" onclick="ledgerReseed()" style="font-size:11px;padding:3px 9px" title="입금 확인되지 않은 행을 계약서 금액으로 다시 채웁니다">계약서 금액으로 다시 채우기</button>' +
-        '<span style="font-size:11.5px;color:#92400e">예정 합계 ' + _ldWon(due) + ' · 입금 확인 ' + _ldWon(paid) + ' · <b>미수 ' + _ldWon(Math.max(0, due - paid)) + '</b></span></div>';
-
-    /* 준공 */
-    var done = L.status === '준공';
-    h += '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #fcd34d;display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
-        '<b style="color:#b45309">준공</b> <span style="font-size:11.5px">상태</span> ' +
-        '<span style="padding:2px 10px;border-radius:99px;font-weight:700;font-size:11.5px;background:' + (done ? '#d1fae5;color:#065f46' : '#fef3c7;color:#b45309') + '">' + (done ? '준공 완료' : '공사중') + '</span>' +
-        '<span style="font-size:11.5px">준공일</span><input type="date" id="ld-completed" value="' + escHtml(L.completed_at||'') + '" style="' + inp + '">' +
-        (done ? '<button type="button" class="btn btn-secondary" onclick="ledgerComplete(false)" style="font-size:11px;padding:3px 9px">준공 취소(공사중으로)</button>'
-              : '<button type="button" class="btn btn-primary" onclick="ledgerComplete(true)" style="font-size:11.5px;padding:4px 12px">준공 처리</button>') +
-        '</div>';
-
-    /* 원 계약 연결 (추가견적) */
-    var ests = _estLocalList().filter(function(r){ return r.contracted && r.id !== L.estimate_id; });
-    var opt = '<option value="">없음 (이 견적이 원 계약)</option>';
-    ests.forEach(function(r){ opt += '<option value="' + escHtml(r.id) + '"' + (L.parent_estimate_id === r.id ? ' selected' : '') + '>' + escHtml((r.title||r.siteName||'제목없음') + (r.clientName ? ' · ' + r.clientName : '')) + '</option>'; });
-    h += '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:11.5px"><b style="color:#b45309">추가견적</b>이면 원 계약 연결</span>' +
-        '<select onchange="ledgerSetParent(this.value)" style="' + inp + ';max-width:320px">' + opt + '</select></div>' +
-        '<div style="margin-top:10px"><button type="button" class="btn btn-primary" onclick="ledgerSave()" style="font-size:12px;padding:6px 16px"><i class="fas fa-save"></i> 입금·준공 정보 저장</button>' +
-        ' <span style="font-size:11px;color:#92400e">※ 계약서 "저장"과는 별도로 저장됩니다.</span></div>';
-    box.innerHTML = h;
-}
-
-function ledgerSet(i, key, val) {
-    var p = _ledger.payments[i]; if (!p) return;
-    if (key === 'amount' || key === 'paid_amount') val = _payNum(val);
-    p[key] = val;
-    ledgerRender();
-}
-function ledgerPaidDate(i, val) {
-    var p = _ledger.payments[i]; if (!p) return;
-    p.paid_date = val;
-    if (val && !(Number(p.paid_amount) > 0)) p.paid_amount = Number(p.amount) || 0;  /* 실입금액 기본값 = 예정 금액 */
-    if (!val) p.paid_amount = 0;
-    ledgerRender();
-}
-function ledgerAddRow() { _ledger.payments.push({ label:'추가 입금', due:'', amount:0, paid_date:'', paid_amount:0 }); ledgerRender(); }
-function ledgerDelRow(i) { if (!confirm('이 입금 행을 삭제할까요?')) return; _ledger.payments.splice(i,1); ledgerRender(); }
-function ledgerSetParent(v) { _ledger.parent_estimate_id = v || null; }
-function ledgerReseed() {
-    if (!confirm('입금 확인이 안 된 행을 계약서 화면의 금액·날짜로 다시 채웁니다.\n(입금 확인된 행은 유지)')) return;
-    var kept = _ledger.payments.filter(function(p){ return p.paid_date; });
-    var keptLabels = kept.map(function(p){ return p.label; });
-    var seeded = ledgerSeedPayments().filter(function(p){ return keptLabels.indexOf(p.label) < 0; });
-    _ledger.payments = kept.concat(seeded);
-    ledgerRender();
-}
-function ledgerComplete(on) {
-    if (on) {
-        var d = document.getElementById('ld-completed').value;
-        if (!d) { showToast('⚠️ 준공일을 입력해 주세요.'); return; }
-        var unpaid = _ledger.payments.filter(function(p){ return !p.paid_date; }).reduce(function(s,p){ return s + (Number(p.amount)||0); }, 0);
-        if (unpaid > 0 && !confirm('아직 입금 확인되지 않은 금액이 ' + _ldWon(unpaid) + ' 있습니다 (미수금).\n그래도 준공 처리할까요?')) return;
-        _ledger.status = '준공'; _ledger.completed_at = d;
-    } else {
-        if (!confirm('준공 처리를 취소하고 공사중으로 되돌릴까요?')) return;
-        _ledger.status = '공사중'; _ledger.completed_at = null;
-    }
-    ledgerSave();
-}
-async function ledgerSave() {
-    var L = _ledger; if (!L) return;
-    var cd = document.getElementById('ld-completed');
-    if (L.status === '준공' && cd && cd.value) L.completed_at = cd.value;
-    var row = { estimate_id: L.estimate_id, parent_estimate_id: L.parent_estimate_id || null, payments: L.payments,
-                status: L.status, completed_at: L.completed_at || null, updated_at: new Date().toISOString() };
-    try {
-        var res = await fetch(SB_URL + '/rest/v1/site_ledger', { method:'POST',
-            headers: Object.assign(sbHeaders(), { 'Prefer': 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify([row]) });
-        if (!res.ok) throw new Error('저장 실패 (' + res.status + ') — sql/profit_stage1.sql 실행 여부를 확인해 주세요.');
-        L._new = false;
-        showToast('✅ 입금·준공 정보가 저장되었습니다.');
-        ledgerRender();
-    } catch(e) { showToast('❌ ' + e.message); }
-}
 
 /* 인쇄 */
 function printContractTmpl() {
