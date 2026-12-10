@@ -43,6 +43,7 @@ main{max-width:1200px;margin:0 auto;padding:16px 20px 60px}
 .chip.add{border-style:dashed;color:var(--mute)}
 .chip .ed{font-size:11px;opacity:.8;padding:0 2px}
 .chip img{width:18px;height:18px;object-fit:contain;background:#fff;border-radius:3px}
+.ghd{grid-column:1/-1;font-size:13px;font-weight:800;color:#3a3a3a;letter-spacing:.5px;padding:10px 2px 6px;border-bottom:1.5px solid #d9d4c8;margin-top:8px}.ghd:first-child{margin-top:0}.ghd .n{font-weight:400;color:#999;font-size:11.5px;margin-left:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
 .card:hover{border-color:#bbb}
@@ -657,8 +658,18 @@ function filtered(opts){
     return true;
   });
 }
+/* 대분류(list_group) 순서: 카테고리 정렬 순서에서 처음 나온 순, 비어 있으면 '기타' 맨 뒤 */
+function groupOfCat(c){return (c&&c.list_group&&String(c.list_group).trim())||'기타'}
+function groupOrder(){
+  var o=[]; cats.forEach(function(c){var g=groupOfCat(c); if(g!=='기타'&&o.indexOf(g)<0) o.push(g)}); o.push('기타'); return o;
+}
 function sortMats(a){
+  var go=groupOrder(), ci={}; cats.forEach(function(c,i){ci[c.id]=i});
   return a.slice().sort(function(x,y){
+    var gx=go.indexOf(groupOfCat(catById(x.category_id))), gy=go.indexOf(groupOfCat(catById(y.category_id)));
+    if(gx!==gy) return gx-gy;
+    var cx=ci[x.category_id]==null?9999:ci[x.category_id], cy=ci[y.category_id]==null?9999:ci[y.category_id];
+    if(cx!==cy) return cx-cy;
     if(x.favorite!==y.favorite) return x.favorite?-1:1;
     if(x.use_count!==y.use_count) return y.use_count-x.use_count;
     var bx=(brandById(x.brand_id)||{}).name||'', by=(brandById(y.brand_id)||{}).name||'';
@@ -694,9 +705,11 @@ function render(){
   // 카드
   var list=sortMats(filtered());
   $('count').textContent=list.length+'건';
-  var g='';
+  var g='', lastG=null, gcount={};
+  if(!sel.cat) list.forEach(function(m){var k=groupOfCat(catById(m.category_id)); gcount[k]=(gcount[k]||0)+1});
   list.forEach(function(m){
     var b=brandById(m.brand_id)||{name:'?'};
+    if(!sel.cat){var gk=groupOfCat(catById(m.category_id)); if(gk!==lastG){lastG=gk; g+='<div class="ghd">'+esc(gk)+' <span class="n">'+gcount[gk]+'</span></div>'}}
     g+='<div class="card" data-id="'+m.id+'"><div class="ph">'+(m.photo_path?'<img loading="lazy" data-path="'+esc(m.photo_path)+'" alt="">':'사진 없음')+'</div>'
       +(m.photo_path?'':'<span class="nophoto">사진 없음</span>')
       +'<button class="star'+(m.favorite?' on':'')+'" data-fav="'+m.id+'" title="즐겨찾기">'+(m.favorite?'★':'☆')+'</button>'
