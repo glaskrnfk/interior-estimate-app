@@ -1204,6 +1204,7 @@ input[type=number] { user-select:none; }
           </div>
         </div>
         <div id="expense-chart-body"></div>
+        <div id="expense-summary-strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)"></div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
@@ -5456,6 +5457,22 @@ function renderExpenseChart() {
         return x.bucket !== 'income' && x.bucket !== 'site_in';
     });
     body.innerHTML = _buildDonutHtml(_expCatTotals(rows), '이달 지출 내역이 없습니다.', '이달');
+    /* 월 지출 요약: 사업(고정+변동) · 개인(고정+변동) · 합계 — 현장 지출은 '현장 손익'에서 별도 */
+    var strip = document.getElementById('expense-summary-strip');
+    if (strip) {
+        var sm = function(k){ return (_expenseCache || []).filter(function(x){ return x.bucket === k; }).reduce(function(t,x){ return t + (Number(x.amount)||0); }, 0); };
+        var bf = sm('biz_fixed'), bv = sm('biz_var'), pf = sm('personal_fixed'), pv = sm('personal');
+        var box = function(title, color, total, l1, v1, l2, v2) {
+            return '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;border-top:3px solid ' + color + '">' +
+                '<div style="font-size:11.5px;color:#888;margin-bottom:2px">' + title + '</div>' +
+                '<div style="font-size:18px;font-weight:800;color:' + color + '">&#8361; ' + total.toLocaleString() + '</div>' +
+                (l1 ? '<div style="font-size:11px;color:#777;margin-top:3px">' + l1 + ' ' + v1.toLocaleString() + ' · ' + l2 + ' ' + v2.toLocaleString() + '</div>' : '<div style="font-size:11px;color:#777;margin-top:3px">사업 + 개인</div>') + '</div>';
+        };
+        strip.innerHTML =
+            box('사업 지출 (고정비 포함)', '#1d4ed8', bf + bv, '고정', bf, '변동', bv) +
+            box('개인 지출 (고정비 포함)', '#7c3aed', pf + pv, '고정', pf, '변동', pv) +
+            box('이달 합계 지출', 'var(--navy)', bf + bv + pf + pv);
+    }
     document.querySelectorAll('#exp-scope-btns .exp-scope-btn').forEach(function(b) {
         var on = b.getAttribute('data-scope') === _expChartScope;
         b.style.cssText = 'border:1.5px solid ' + (on ? 'var(--navy)' : 'var(--border)') + ';border-radius:99px;padding:3px 13px;font-size:12px;font-weight:700;cursor:pointer;' +
