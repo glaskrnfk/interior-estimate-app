@@ -153,6 +153,18 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .ltbl .bl{display:block;margin:0 auto 3px;max-height:22px;max-width:90px;object-fit:contain}
 .l-note{left:40px;top:722px;width:900px;font-size:9px;color:#555;white-space:pre-line}
 #printRoot{display:none}
+/* PDF 미리보기 */
+.pvov{position:fixed;inset:0;z-index:40;background:#4b4f56;display:flex;flex-direction:column}
+.pvov[hidden]{display:none}
+.pvbar{display:flex;align-items:center;gap:8px;padding:10px 16px;background:#1f2328;color:#fff;flex-wrap:wrap}
+.pvbar b{font-size:14px}.pvbar .sp{flex:1}.pvbar .btn{padding:6px 12px}
+.pvbody{flex:1;overflow:auto;padding:20px 0 40px}
+.pvpg{margin:0 auto 22px;position:relative}
+.pvpg .pvno{position:absolute;left:0;top:-17px;font-size:11.5px;color:#d0d3d8}
+.pvpg .pvsheet{position:relative;overflow:hidden;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.45)}
+.pvpg .stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.pvpg .addslot,.pvpg .imgph,.pvpg .cap span.none,.pvpg .imgbox:empty,.pvpg .rz,.pvpg .wk-empty,.pvpg .wk-desc.empty{display:none!important}
+.pvpg .imgcell.sel{outline:none!important}
 @media print{
   @page{size:A4 landscape;margin:0}
   html,body{margin:0!important;padding:0!important;background:#fff!important}
@@ -485,12 +497,19 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
     <div id="prList"></div>
     <div class="acts" style="margin-top:10px">
       <button class="btn pri" id="prGo">인쇄 시작</button>
+      <button class="btn" id="prPv">미리보기</button>
       <button class="btn" id="prAll">전체 선택</button>
       <button class="btn" id="prNone">전체 해제</button>
       <span class="sp"></span>
       <button class="btn" id="prClose">닫기</button>
     </div>
   </div>
+</div>
+<div class="pvov" id="pvOv" hidden>
+  <div class="pvbar"><b>PDF 미리보기</b><span id="pvInfo" style="font-size:12px;color:#c9ccd1"></span><span class="sp"></span>
+    <button class="btn" id="pvFit">너비 맞춤</button><button class="btn" id="pvFull">100%</button>
+    <button class="btn pri" id="pvGo">이대로 인쇄 시작</button><button class="btn" id="pvClose">닫기</button></div>
+  <div class="pvbody" id="pvBody"></div>
 </div>
 <div id="printRoot"></div>
 
@@ -2024,6 +2043,38 @@ $('prGo').onclick=function(){
   if(!ids.length){toast('출력할 페이지를 선택해 주세요');return}
   $('prOv').hidden=true; doPrint(ids);
 };
+
+/* ---- PDF 미리보기 (인쇄 결과와 동일한 stage를 축소 표시) ---- */
+var pvMode='fit', pvIds=[];
+function selectedPrintIds(){return [].filter.call(document.querySelectorAll('.prck'),function(c){return c.checked}).map(function(c){return c.value})}
+async function openPreview(){
+  var ids=selectedPrintIds();
+  if(!ids.length){toast('미리 볼 페이지를 선택해 주세요');return}
+  pvIds=ids; $('pvOv').hidden=false;
+  var sel=allPrintable().filter(function(pg){return ids.indexOf(pg.id)>=0});
+  $('pvInfo').textContent=sel.length+'페이지 · A4 가로';
+  $('pvBody').innerHTML=sel.map(function(pg,i){
+    return '<div class="pvpg"><div class="pvno">'+(i+1)+' / '+sel.length+' · '+esc(pg.title||'')+'</div><div class="pvsheet"><div class="stage">'+stageHTMLFor(pg)+'</div></div></div>';
+  }).join('');
+  layoutPreview();
+  try{await hydrateImages($('pvBody'))}catch(e){}
+}
+function layoutPreview(){
+  var body=$('pvBody'); if(!body) return;
+  var w=pvMode==='full'?STAGE_W:Math.max(300,Math.min(STAGE_W,body.clientWidth-40)), s=w/STAGE_W;
+  [].forEach.call(body.querySelectorAll('.pvpg'),function(pg){
+    pg.style.width=w+'px';
+    var sh=pg.querySelector('.pvsheet'); sh.style.width=w+'px'; sh.style.height=Math.round(STAGE_H*s)+'px';
+    pg.querySelector('.stage').style.transform='scale('+s+')';
+  });
+}
+$('prPv').onclick=openPreview;
+$('pvFit').onclick=function(){pvMode='fit';layoutPreview()};
+$('pvFull').onclick=function(){pvMode='full';layoutPreview()};
+$('pvClose').onclick=function(){$('pvOv').hidden=true;$('pvBody').innerHTML=''};
+$('pvGo').onclick=function(){var ids=pvIds.slice();$('pvOv').hidden=true;$('pvBody').innerHTML='';$('prOv').hidden=true;doPrint(ids)};
+window.addEventListener('resize',function(){if(!$('pvOv').hidden) layoutPreview()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('pvOv').hidden){$('pvOv').hidden=true;$('pvBody').innerHTML=''}});
 function cleanPrint(){$('printRoot').innerHTML='';document.body.classList.remove('printing')}
 window.addEventListener('afterprint',cleanPrint);
 async function doPrint(ids){
