@@ -2350,6 +2350,24 @@ function nextCoPos(pg){
   }
   return best||{x:708,y:WK.py};
 }
+/* 영역(li)을 기존 설명 박스(targetId)에 합친다. 영역 전용 글은 대상 박스 뒤에 이어붙이고, 이 박스를 같이 쓰던 영역도 함께 옮긴다 */
+function wkLinkTo(pg,li,targetId){
+  var tg=wkItems(pg).filter(function(x){return x.id===targetId})[0];
+  if(!tg||!li||!li.rect) return false;
+  tg=ownerOf(pg,tg); if(!tg||tg.id===li.id) return false;
+  var txt=(li.text||'').trim(), hasImg=!!li.img;
+  if(txt||hasImg){
+    if(!confirm('이 영역의 설명박스를 기존 박스에 합칩니다.'+(txt?'\n· 글은 대상 박스 아래에 이어 붙입니다.':'')+(hasImg?'\n· 이 박스의 이미지는 삭제됩니다.':'')+'\n계속할까요?')) return false;
+    if(txt) tg.text=((tg.text||'').trim()?tg.text.replace(/\s+$/,'')+'\n':'')+txt;
+  }
+  wkItems(pg).forEach(function(x){ if(x.link===li.id) x.link=tg.id; });
+  li.link=tg.id; li.text=''; li.img=null; if(tg.rect) li.ci=tg.ci;
+  return true;
+}
+function wkMerge(pg,li,targetId){
+  if(!wkLinkTo(pg,li,targetId)) return false;
+  P.wsel=li.id; queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); toast('같은 설명 박스로 합쳤습니다'); return true;
+}
 function txItem(pg){var x=selItem(pg);return x?ownerOf(pg,x):null}
 function selItem(pg){return pg&&pg.kind==='work'?wkItems(pg).filter(function(x){return x.id===P.wsel})[0]||null:null}
 function workTool(pg){
@@ -2380,11 +2398,11 @@ function workTool(pg){
     var ow=ownerOf(pg,it), nums=wkNums(pg), deps=wkItems(pg).filter(function(x){return x.link===it.id}).length;
     var lk='<label>설명 박스 연결</label><select id="wkLink" disabled><option>영역을 선택하면 연결할 수 있어요</option></select>';
     if(it.rect){
-      lk='<label>설명 박스 연결</label><select id="wkLink"'+(deps?' disabled':'')+'><option value="">이 영역 전용 박스</option>'
+      lk='<label>같은 공정이면 기존 박스에 합치기</label><select id="wkLink"><option value="">이 영역 전용 박스</option>'
         +wkItems(pg).filter(function(x){return ownerOf(pg,x)===x&&x!==it}).map(function(x){var t=(x.text||'').replace(/\s+/g,' ');return '<option value="'+x.id+'"'+(it.link===x.id?' selected':'')+'>'+(nums[x.id]?nums[x.id]+'번 박스':'박스')+' — '+esc(t.slice(0,18)||'(내용 없음)')+'</option>'}).join('')+'</select>'
         ;
     }
-    lk+='<div class="hint lkhint">'+(it.rect&&deps?'다른 영역이 같이 쓰는 박스라 연결을 바꿀 수 없어요':'')+'</div>';
+    lk+='<div class="hint lkhint">'+(it.rect?(deps?'이 박스를 합치면 이 박스를 같이 쓰던 영역 '+deps+'개도 함께 옮겨집니다. ':'')+'영역을 선택한 채 <b>Shift+설명 박스 클릭</b>으로도 합칠 수 있어요.':'')+'</div>';
     h+='<div class="wkedit">'+lk+'<label style="margin-top:6px">'+(ow!==it?'연결된 설명 박스('+(nums[ow.id]||'')+'번) 내용':'선택한 '+(it.rect?'영역':'박스')+' 설명')+'</label><textarea id="wkText" rows="3"'+(has?'':' disabled')+' placeholder="'+(has?'예: 확장형 발코니 창 철거, 위치 표시':'도면의 영역이나 설명 박스를 클릭하면 여기에 내용을 입력할 수 있어요')+'">'+esc(ow.text||'')+'</textarea>'
      +'<div class="bt" style="margin-top:6px"><button class="btn sm" id="wkImgPick"'+(has?'':' disabled')+'>'+(ow.img?'이미지 교체':'＋ 시방 이미지')+'</button>'+(ow.img?'<button class="btn sm" id="wkImgDel">이미지 삭제</button>':'')
      +'<button class="btn sm danger" id="wkItemDel"'+(has?'':' disabled')+'>'+(it.rect?'영역·박스 삭제':'박스 삭제')+'</button></div></div>';
@@ -2489,6 +2507,7 @@ document.addEventListener('pointerdown',function(e){
   if((el=t.closest('[data-it]'))){
     var it2=wkItems(pg).filter(function(x){return x.id===el.getAttribute('data-it')})[0]; if(!it2) return;
     var isMk=!!t.closest('.mk');
+    if(e.shiftKey&&!isMk){ var sI=selItem(pg); if(sI&&sI.rect&&sI.id!==it2.id&&wkMerge(pg,sI,it2.id)){e.preventDefault();return} }
     wdrag={t:isMk?'mk':'co',it:it2,pg:pg,ox:p.x,oy:p.y,sx:isMk?it2.rect.x:it2.cx,sy:isMk?it2.rect.y:it2.cy,moved:false};
     if(P.wsel!==it2.id){P.wsel=it2.id;renderTool();renderStage();wdrag.rerendered=true}
     e.preventDefault(); return;
@@ -2583,8 +2602,7 @@ document.addEventListener('change',function(e){
   if(id==='wkLink'&&pg.kind==='work'){
     var li=selItem(pg); if(!li||!li.rect) return; var v=e.target.value;
     if(v){
-      if((li.text||li.img)&&!confirm('이 영역 전용 박스의 내용(글·이미지)이 삭제됩니다. 계속할까요?')){renderTool();return}
-      li.link=v; li.text=''; li.img=null; var tg=wkItems(pg).filter(function(x){return x.id===v})[0]; if(tg) li.ci=tg.rect?tg.ci:li.ci;
+      if(!wkLinkTo(pg,li,v)){renderTool();return}
     } else { var ps=nextCoPos(pg); li.link=null; li.cx=ps.x; li.cy=ps.y; li.text=''; li.img=null }
     queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); return;
   }
