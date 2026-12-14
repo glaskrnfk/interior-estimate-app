@@ -1167,6 +1167,9 @@ input[type=number] { user-select:none; }
       <button class="profit-sub-tab active" onclick="switchProfitTab('profit-expense',this)">
         <i class="fas fa-wallet"></i> 지출 관리
       </button>
+      <button class="profit-sub-tab" onclick="switchProfitTab('profit-calendar',this)">
+        <i class="fas fa-calendar-days"></i> 수입·지출 달력
+      </button>
       <button class="profit-sub-tab" onclick="switchProfitTab('profit-site',this)">
         <i class="fas fa-hard-hat"></i> 현장 손익
       </button>
@@ -1251,6 +1254,25 @@ input[type=number] { user-select:none; }
           <span>추가 수입: <span id="income-total" style="color:#059669">₩0</span></span>
         </div>
       </div>
+    </div>
+
+    <!-- ━━━ 수입·지출 달력 ━━━ -->
+    <div id="profit-calendar" class="profit-pane" style="display:none">
+      <div class="card" style="padding:16px;margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn btn-secondary" onclick="calMove(-1)" style="padding:4px 10px">◀</button>
+            <b id="cal-label" style="font-size:16px;color:var(--navy);min-width:110px;text-align:center"></b>
+            <button class="btn btn-secondary" onclick="calMove(1)" style="padding:4px 10px">▶</button>
+            <button class="btn btn-secondary" onclick="calToday()" style="padding:4px 10px;font-size:12px">오늘</button>
+          </div>
+          <label style="font-size:12px;color:#666;cursor:pointer"><input type="checkbox" id="cal-site" onchange="calRefresh()"> 현장 입금·지출도 함께 보기</label>
+        </div>
+        <div id="cal-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px"></div>
+        <div id="cal-grid" style="overflow-x:auto"></div>
+        <div style="font-size:11px;color:#999;margin-top:8px">※ 날짜를 누르면 아래에 그날 내역이 나옵니다. 주간 합계는 일~토 기준이며 해당 월의 날짜만 더합니다. 날짜가 없는 고정비는 달력 칸에는 없고 월 합계에만 포함됩니다.</div>
+      </div>
+      <div id="cal-day-detail"></div>
     </div>
 
     <!-- ━━━ 현장 손익 ━━━ -->
@@ -5359,6 +5381,9 @@ function switchProfitTab(id, btn) {
     if (id === 'profit-expense') {
         initExpenseMonth();
         loadExpenseTab();
+    } else if (id === 'profit-calendar') {
+        if (!_calMonth) _calMonth = new Date().toISOString().slice(0,7);
+        calRefresh();
     } else if (id === 'profit-site') {
         siteRefresh(true);
     } else if (id === 'profit-monthly') {
@@ -6076,14 +6101,120 @@ async function saveExpenseEntry() {
 
     closeModal('expense-entry-modal');
     loadExpenseTab();
+    if (document.getElementById('profit-calendar').style.display !== 'none') calRefresh();
     if (typeof siteRefresh === 'function' && document.getElementById('profit-site').style.display !== 'none') siteRefresh(true);
 }
+
+
+/* ════════════════════════════════════════════════════════
+   수입·지출 달력 (일별 · 주간 · 월간 합산)
+   사업/개인 지출과 추가 수입 기준. '현장 입금·지출 포함' 체크 시 현장 손익 내역도 합산
+════════════════════════════════════════════════════════ */
+var _calMonth = null, _calSel = null, _calRows = [];
+var _CAL_KIND = {
+    biz_fixed:{t:'사업',c:'#1d4ed8',out:true}, biz_var:{t:'사업',c:'#1d4ed8',out:true},
+    personal_fixed:{t:'개인',c:'#7c3aed',out:true}, personal:{t:'개인',c:'#7c3aed',out:true},
+    income:{t:'수입',c:'#059669',out:false},
+    site:{t:'현장지출',c:'#b45309',out:true}, site_in:{t:'현장입금',c:'#0f766e',out:false}
+};
+function _cw(n){ return Math.round(Number(n)||0).toLocaleString(); }
+function calMove(d) { var p=_calMonth.split('-'); var dt=new Date(+p[0],+p[1]-1+d,1); _calMonth=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'); _calSel=null; calRefresh(); }
+function calToday() { _calMonth = new Date().toISOString().slice(0,7); _calSel = new Date().toISOString().slice(0,10); calRefresh(); }
+
+async function calRefresh() {
+    var grid = document.getElementById('cal-grid'); if (!grid) return;
+    var ym = _calMonth, y = +ym.slice(0,4), m = +ym.slice(5,7);
+    document.getElementById('cal-label').textContent = y + '년 ' + m + '월';
+    var withSite = document.getElementById('cal-site').checked;
+    var rows = [];
+    try {
+        var r = await fetch(SB_URL + '/rest/v1/monthly_expenses?year_month=eq.' + ym + '&select=*&order=expense_date.asc', { headers: sbHeaders() });
+        rows = r.ok ? await r.json() : [];
+    } catch(e) { rows = []; }
+    rows = rows.filter(function(x){ return x.bucket !== 'site' && x.bucket !== 'site_in'; });
+    if (withSite) {
+        await siteRefresh(true);
+        rows = rows.concat(_siteData.exp.filter(function(x){ return (x.expense_date || '').slice(0,7) === ym; }));
+    }
+    _calRows = rows;
+    var byDay = {}, undated = { out: 0, inn: 0 }, T = { inn:0, biz:0, per:0, site:0, siteIn:0 };
+    rows.forEach(function(x) {
+        var k = _CAL_KIND[x.bucket]; if (!k) return;
+        var a = Number(x.amount)||0, d = (x.expense_date || '').slice(0,7) === ym ? x.expense_date : null;
+        if (x.bucket === 'income') T.inn += a; else if (x.bucket === 'site_in') T.siteIn += a; else if (x.bucket === 'site') T.site += a;
+        else if (k.t === '사업') T.biz += a; else T.per += a;
+        if (!d) { if (k.out) undated.out += a; else undated.inn += a; return; }
+        (byDay[d] = byDay[d] || []).push(x);
+    });
+    var inTotal = T.inn + T.siteIn, outTotal = T.biz + T.per + T.site;
+    var kp = function(t, v, c, sub){ return '<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 13px"><div style="font-size:11px;color:#888">' + t + '</div><div style="font-size:17px;font-weight:800;color:' + c + '">&#8361; ' + _cw(v) + '</div>' + (sub ? '<div style="font-size:10.5px;color:#999">' + sub + '</div>' : '') + '</div>'; };
+    document.getElementById('cal-summary').innerHTML =
+        kp('월 수입', inTotal, '#059669', withSite ? '추가수입 ' + _cw(T.inn) + ' · 현장입금 ' + _cw(T.siteIn) : '추가 수입') +
+        kp('사업 지출 (고정 포함)', T.biz, '#1d4ed8') + kp('개인 지출 (고정 포함)', T.per, '#7c3aed') +
+        (withSite ? kp('현장 지출', T.site, '#b45309') : '') +
+        kp('월 합계 지출', outTotal, '#dc2626', '수입 − 지출 = ' + (inTotal - outTotal < 0 ? '-' : '') + _cw(Math.abs(inTotal - outTotal)));
+
+    /* 달력 격자 (일요일 시작) */
+    var first = new Date(y, m-1, 1), days = new Date(y, m, 0).getDate(), lead = first.getDay();
+    var todayS = new Date().toISOString().slice(0,10);
+    var th = 'padding:6px;font-size:12px;font-weight:700;background:#f0f4f8;border:1px solid var(--border);';
+    var h = '<table style="width:100%;min-width:860px;border-collapse:collapse;table-layout:fixed"><thead><tr>';
+    ['일','월','화','수','목','금','토'].forEach(function(n,i){ h += '<th style="' + th + 'color:' + (i===0?'#dc2626':i===6?'#2563eb':'#333') + '">' + n + '</th>'; });
+    h += '<th style="' + th + 'width:130px;background:#fffbeb;color:#92400e">주간 합계</th></tr></thead><tbody>';
+    var d = 1 - lead;
+    while (d <= days) {
+        h += '<tr>'; var wIn = 0, wOut = 0;
+        for (var c = 0; c < 7; c++, d++) {
+            if (d < 1 || d > days) { h += '<td style="border:1px solid var(--border);background:#fafbfc;height:92px"></td>'; continue; }
+            var ds = ym + '-' + String(d).padStart(2,'0'), list = byDay[ds] || [];
+            var bz=0, pe=0, si=0, sinn=0, inc=0;
+            list.forEach(function(x){ var a=Number(x.amount)||0, k=_CAL_KIND[x.bucket];
+                if (x.bucket==='income') inc+=a; else if (x.bucket==='site_in') sinn+=a; else if (x.bucket==='site') si+=a; else if (k.t==='사업') bz+=a; else pe+=a; });
+            var dIn = inc + sinn, dOut = bz + pe + si; wIn += dIn; wOut += dOut;
+            var line = function(lb, v, col){ return v ? '<div style="display:flex;justify-content:space-between;font-size:10.5px;color:' + col + '"><span>' + lb + '</span><b>' + _cw(v) + '</b></div>' : ''; };
+            h += '<td onclick="calPick(\'' + ds + '\')" style="border:1px solid var(--border);height:92px;vertical-align:top;padding:4px 6px;cursor:pointer;' + (ds === _calSel ? 'background:#eff6ff;outline:2px solid #2563eb;outline-offset:-2px;' : ds === todayS ? 'background:#fffbeb;' : '') + '">' +
+                '<div style="font-size:12px;font-weight:700;color:' + (c===0?'#dc2626':c===6?'#2563eb':'#555') + '">' + d + (ds === todayS ? ' <span style="font-size:9.5px;color:#b45309">오늘</span>' : '') + '</div>' +
+                line('수입', inc, '#059669') + line('현장입금', sinn, '#0f766e') + line('사업', bz, '#1d4ed8') + line('개인', pe, '#7c3aed') + line('현장', si, '#b45309') +
+                (dOut ? '<div style="margin-top:1px;border-top:1px dotted #ddd;font-size:10.5px;text-align:right;color:#dc2626;font-weight:700">지출 ' + _cw(dOut) + '</div>' : '') + '</td>';
+        }
+        h += '<td style="border:1px solid var(--border);background:#fffbeb;vertical-align:middle;padding:6px;font-size:11.5px;text-align:right">' +
+             (wIn ? '<div style="color:#059669">수입 <b>' + _cw(wIn) + '</b></div>' : '') +
+             (wOut ? '<div style="color:#dc2626">지출 <b>' + _cw(wOut) + '</b></div>' : '') +
+             ((wIn || wOut) ? '<div style="border-top:1px solid #fde68a;margin-top:2px;padding-top:2px;color:#555">차액 <b>' + (wIn - wOut < 0 ? '-' : '') + _cw(Math.abs(wIn - wOut)) + '</b></div>' : '<span style="color:#ccc">—</span>') + '</td></tr>';
+    }
+    h += '</tbody></table>';
+    if (undated.out || undated.inn) h += '<div style="margin-top:8px;font-size:12px;color:#666">📌 날짜가 없는 항목(주로 고정비): 지출 <b>' + _cw(undated.out) + '</b>' + (undated.inn ? ' · 수입 <b>' + _cw(undated.inn) + '</b>' : '') + ' — 월 합계에는 포함되어 있습니다.</div>';
+    grid.innerHTML = h;
+    calRenderDay();
+}
+function calPick(ds) { _calSel = ds; calRefresh(); document.getElementById('cal-day-detail').scrollIntoView({behavior:'smooth', block:'nearest'}); }
+function calRenderDay() {
+    var box = document.getElementById('cal-day-detail');
+    if (!_calSel || _calSel.slice(0,7) !== _calMonth) { box.innerHTML = ''; return; }
+    var list = _calRows.filter(function(x){ return x.expense_date === _calSel; });
+    var dow = ['일','월','화','수','목','금','토'][new Date(_calSel + 'T00:00:00').getDay()];
+    var inn = 0, out = 0;
+    var rows = list.map(function(x){
+        var k = _CAL_KIND[x.bucket] || {t:'',c:'#666',out:true}, a = Number(x.amount)||0; if (k.out) out += a; else inn += a;
+        var isSite = x.bucket === 'site' || x.bucket === 'site_in';
+        return '<tr><td style="padding:6px 8px;border-bottom:1px solid #f0f4f8"><span style="font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:' + k.c + '1a;color:' + k.c + '">' + k.t + '</span></td>' +
+            '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8;color:#888">' + escHtml(isSite ? (x.process || x.cost_type || '') : (x.category || '')) + '</td>' +
+            '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8">' + escHtml(x.name || '') + (x.memo ? ' <span style="color:#aaa;font-size:11px">' + escHtml(x.memo) + '</span>' : '') + '</td>' +
+            '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8;text-align:right;font-weight:700;color:' + (k.out ? '#333' : '#059669') + '">' + (k.out ? '' : '+') + _cw(a) + '</td>' +
+            '<td style="padding:6px 4px;border-bottom:1px solid #f0f4f8;white-space:nowrap;text-align:right">' + (isSite ? '<span style="font-size:10.5px;color:#aaa">현장 손익에서</span>' : '<button onclick="calEdit(\'' + x.id + '\')" style="border:none;background:none;cursor:pointer" title="수정">✏️</button><button onclick="calDel(\'' + x.id + '\')" style="border:none;background:none;cursor:pointer" title="삭제">🗑️</button>') + '</td></tr>';
+    }).join('');
+    box.innerHTML = '<div class="card" style="padding:16px"><div style="font-weight:800;color:var(--navy);margin-bottom:8px">' + _calSel + ' (' + dow + ') <span style="font-weight:400;font-size:12px;color:#666">수입 ' + _cw(inn) + ' · 지출 ' + _cw(out) + '</span></div>' +
+        (list.length ? '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' + rows + '</table>' : '<div style="color:#bbb;text-align:center;padding:12px;font-size:12.5px">이 날짜의 내역이 없습니다.</div>') + '</div>';
+}
+function calEdit(id) { _expenseCache = _calRows.filter(function(x){ return x.bucket !== 'site' && x.bucket !== 'site_in'; }); editExpenseEntry(id); }
+function calDel(id) { deleteExpenseEntry(id); }
 
 async function deleteExpenseEntry(id) {
     if (!confirm('이 항목을 삭제하시겠습니까?')) return;
     await fetch(SB_URL + '/rest/v1/monthly_expenses?id=eq.' + id, { method: 'DELETE', headers: sbHeaders() });
     showToast('삭제되었습니다.');
     loadExpenseTab();
+    if (document.getElementById('profit-calendar').style.display !== 'none') calRefresh();
 }
 
 /* ══════════════════════════════════════════
