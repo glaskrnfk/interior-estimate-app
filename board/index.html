@@ -2471,7 +2471,7 @@ var PROCS=[
   {k:'elec',n:'전기',en:'ELECTRICAL',c:'#e0a21b'},{k:'wood',n:'목공',en:'CARPENTRY',c:'#a9744f'},
   {k:'tile',n:'타일',en:'TILE',c:'#6b8fa8'},{k:'paint',n:'페인트',en:'PAINT',c:'#5fa464'},
   {k:'film',n:'필름',en:'FILM',c:'#d77fa1'},{k:'wall',n:'도배',en:'WALLPAPER',c:'#9aa04a'},
-  {k:'furn',n:'가구',en:'FURNITURE',c:'#3d4f7a'}
+  {k:'floor',n:'바닥재',en:'FLOORING',c:'#b5895a'},{k:'furn',n:'가구',en:'FURNITURE',c:'#3d4f7a'}
 ];
 var ST_LBL={in:'● 포함',out:'제외',part:'◐ 일부','':'—'};
 function procOf(k){return PROCS.filter(function(p){return p.k===k})[0]||PROCS[0]}
@@ -2555,7 +2555,7 @@ function scopeHTML(pg,idx,total){
    +'<table class="ltbl a" style="left:40px;top:128px;width:1043px"><colgroup><col style="width:190px"><col style="width:120px"><col style="width:733px"></colgroup><tr><th>공정</th><th>범위</th><th>내용</th></tr>';
   PROCS.forEach(function(p){
     var v=sc[p.k]||{st:'',note:''};
-    h+='<tr style="height:46px"><td style="text-align:left;padding-left:18px"><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:'+p.c+';margin-right:9px;vertical-align:-1px"></span><b>'+p.n+'</b></td>'
+    h+='<tr style="height:'+(PROCS.length>11?42:46)+'px"><td style="text-align:left;padding-left:18px"><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:'+p.c+';margin-right:9px;vertical-align:-1px"></span><b>'+p.n+'</b></td>'
      +'<td style="font-weight:'+(v.st==='in'?700:400)+';color:'+(v.st==='out'||!v.st?'#999':'#222')+'">'+ST_LBL[v.st||'']+'</td><td style="text-align:left;padding-left:14px">'+esc(v.note||'')+'</td></tr>';
   });
   h+='</table><div class="a s-foot">| SCOPE OF WORK</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
@@ -2976,7 +2976,7 @@ document.addEventListener('click',function(e){
 /* ---- 공사 범위 페이지 추가 ---- */
 function openWkModal(){
   var hasScope=P.pages.some(function(x){return x.kind==='scope'});
-  var o=(hasScope?'':'<option value="scope">공사 범위 요약표 (공정 11개 체크표)</option>')+PROCS.map(function(p){return '<option value="'+p.k+'">'+p.n+' — 도면 마킹 + 시방</option>'}).join('');
+  var o=(hasScope?'':'<option value="scope">공사 범위 요약표 (공정 체크표)</option>')+PROCS.map(function(p){return '<option value="'+p.k+'">'+p.n+' — 도면 마킹 + 시방</option>'}).join('');
   $('wkType').innerHTML=o; $('wkErr').textContent=''; $('wkOv').hidden=false;
 }
 $('wkClose').onclick=function(){$('wkOv').hidden=true};
