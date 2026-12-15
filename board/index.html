@@ -1396,12 +1396,11 @@ function slotHTML(s){
   var l1=sn?esc([sn.brand,sn.product_name].filter(Boolean).join(' ')):'', l2=sn?esc([sn.code,sn.color_name].filter(Boolean).join(' · ')):'';
   return '<div class="slot" draggable="true" data-slot="'+s.id+'"><div class="tile">'+tile+'</div><div class="cap"><b>'+esc(s.label)+'</b>'+(sn?'<span>'+l1+'</span>'+(l2?'<span>'+l2+'</span>':''):'<span class="none">미선택</span>')+'</div></div>';
 }
-/* 한 줄 최대 5칸 고정: 4칸 이하면 4열(큰 이미지), 5칸 이상이면 5열. 줄 수가 많아 넘치면 타일만 줄이고 칸 수는 유지 */
-var LAYOUTS=[{cols:4,tile:150,gap:30,cap:60},{cols:5,tile:120,gap:22,cap:60},{cols:5,tile:106,gap:40,cap:62},{cols:5,tile:94,gap:55,cap:64}];
+var LAYOUTS=[{cols:4,tile:150,gap:30,cap:60},{cols:5,tile:120,gap:22,cap:60},{cols:6,tile:100,gap:16,cap:62},{cols:7,tile:84,gap:14,cap:64},{cols:8,tile:72,gap:12,cap:66}];
 function needH(L,nm,np){return 16+14+Math.ceil(nm/L.cols)*(L.tile+L.cap)+30+16+14+Math.ceil(np/L.cols)*(L.tile+L.cap)}
 function layoutFor(nm,np){
-  var big=Math.max(nm,np)>4;
-  for(var i=big?1:0;i<LAYOUTS.length;i++){var L=LAYOUTS[i]; if(needH(L,nm,np)<=566) return L}
+  for(var i=0;i<LAYOUTS.length;i++){var L=LAYOUTS[i]; if(Math.max(nm,np)<=L.cols*(i<2?1:2)&&needH(L,nm,np)<=566) return L}
+  for(var j=0;j<LAYOUTS.length;j++){if(needH(LAYOUTS[j],nm,np)<=566) return LAYOUTS[j]}
   return LAYOUTS[LAYOUTS.length-1];
 }
 function spaceHTML(pg,idx,total){
@@ -1417,7 +1416,7 @@ function spaceHTML(pg,idx,total){
    +'<div class="slotgrid" style="'+gs+'">'+mats.map(slotHTML).join('')+'</div>'
    +'<div class="s-sec key">KEY PRODUCTS<span class="ln"></span><button class="addslot" data-addslot="product">＋ 칸</button></div>'
    +'<div class="slotgrid" style="'+gs+'">'+prods.map(slotHTML).join('')+'</div>'
-   +(needH(L,mats.length,prods.length)>566?'<div class="addslot s-ovf">⚠ 칸이 많아 페이지를 넘칩니다 (한 줄 최대 5칸 고정). 같은 공간 페이지를 하나 더 만들어 나눠 주세요.</div>':'')+'</div>'
+   +'</div>'
    +'<div class="a s-foot">| '+esc((pg.subtitle||pg.title||'').toUpperCase())+' INTERIOR SPEC SHEET</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
 }
 function overflowWarn(pg){
@@ -1813,8 +1812,15 @@ async function applyMat(m){
   var snap={material_id:m.id,brand:b.name||'',brand_logo:b.logo_path||null,category:c.name||'',list_group:c.list_group||'',list_sub:c.list_sub||'',
     product_name:m.product_name,code:m.code,color_name:m.color_name,spec:m.spec,memo:m.memo,photo_path:m.photo_path||null};
   var patch={material_id:m.id,snapshot:snap,spec:m.spec};
+  var apg=P.pages.filter(function(x){return x.id===slEdit.page_id})[0];
+  if(apg&&apg.kind==='appl'){ /* 가전: 라이브러리 입력값 전체를 바로 채움 (이미 직접 쓴 값은 유지) */
+    if(!slEdit.label||slEdit.label==='새 가전') patch.label=(c.name||m.product_name||'가전');
+    if(!slEdit.place) patch.place=String(apg.title||'').replace(/\s*가전\s*$/,'').trim();
+    if(!slEdit.note&&m.memo) patch.note=m.memo;
+  }
   await rest('PATCH','slots',{query:'id=eq.'+slEdit.id,body:patch});
   Object.assign(slEdit,patch);
+  if(patch.label&&$('slLabel')) $('slLabel').value=patch.label;
   m.use_count=(m.use_count||0)+1; lastPickCat=m.category_id;
   rest('PATCH','materials',{query:'id=eq.'+m.id,body:{use_count:m.use_count}}).catch(function(){});
   slMode='view'; renderSlBody(); renderStage(); touchProject();
@@ -2059,8 +2065,8 @@ function applHTML(pg,idx,total,edit){
       var cs=(n===3&&k===0)?' style="grid-row:1/3"':'';
       return '<div class="apc"'+cs+'><img data-path="'+esc(pth)+'" alt="" draggable="false"></div>'}).join(''):'<div class="apc empty">도면 · 스펙 캡처를 추가하세요</div>';
     return '<div class="ap-it'+(edit&&P.apSel===sl.id?' sel':'')+'" data-apsel="'+sl.id+'" style="left:'+x+'px;top:'+y+'px;width:'+W+'px;height:'+H+'px">'
-      +'<div class="ap-hd"><div class="ap-tile" data-slot="'+sl.id+'">'+tile+'</div><div class="ap-nm"><b><span class="no1">'+(i+1)+'</span>'+esc(sl.label)+'</b>'+(sn?'<span>'+l1+'</span>'+(l2?'<span>'+l2+'</span>':''):'<span class="ap-edit" style="color:#bbb">미선택</span>')+'</div>'
-      +(d.m&&d.m.trim()?'<div class="ap-memo">'+esc(d.m)+'</div>':'')+'</div>'
+      +'<div class="ap-hd"><div class="ap-tile" data-slot="'+sl.id+'">'+tile+'</div><div class="ap-nm"><b><span class="no1">'+(i+1)+'</span>'+esc(sl.label)+'</b>'+(sn?'<span>'+l1+'</span>'+(l2?'<span>'+l2+'</span>':''):'<span class="ap-edit" style="color:#bbb">미선택</span>')+(sl.spec?'<span style="color:#222;font-weight:600">'+esc(sl.spec)+'</span>':'')+'</div>'
+      +(function(){var mm=[sl.note,d.m].filter(function(v){return v&&String(v).trim()}).join('\n');return mm?'<div class="ap-memo">'+esc(mm)+'</div>':''})()+'</div>'
       +'<div class="ap-dw" style="'+apGridStyle(n)+'">'+imgs+'</div></div>';
   }).join('');
   return '<div class="a s-title">'+esc(pg.title)+'</div><div class="a s-sub">'+esc((pg.subtitle||'APPLIANCE SPEC SHEET').toUpperCase())+'</div>'+brandBlock()+'<div class="a s-rule"></div>'
