@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>공정표 관리 | 정결 Design Studio</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%231f2328'/%3E%3Cpolygon%20points='32%2C9%2013%2C40%2051%2C40'%20fill='%23e8b23a'/%3E%3Cg%20stroke='%23e8b23a'%20stroke-width='3.2'%20stroke-linecap='round'%20opacity='.85'%3E%3Cline%20x1='20'%20y1='48'%20x2='17'%20y2='56'/%3E%3Cline%20x1='32'%20y1='48'%20x2='32'%20y2='56'/%3E%3Cline%20x1='44'%20y1='48'%20x2='47'%20y2='56'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="libs/fontawesome.min.css" rel="stylesheet">
@@ -346,7 +347,7 @@ td.ctrl-copy-target{background:rgba(5,150,105,.1)!important;outline:2px dashed #
   <div class="meta-bar">
     <div class="meta-grid">
       <div class="meta-field">
-        <label><i class="fas fa-hard-hat"></i> 현장명 *</label>
+        <label><i class="fas fa-hard-hat"></i> 현장명 * <button type="button" class="est-load-btn" onclick="openEstPicker()" title="견적서(계약 전·후 모두)에서 현장명·고객명을 불러옵니다">📋 견적서에서 불러오기</button></label>
         <input id="f-site" type="text" placeholder="예) 타워팰리스 B동 5405호">
       </div>
       <div class="meta-field">
@@ -378,6 +379,12 @@ td.ctrl-copy-target{background:rgba(5,150,105,.1)!important;outline:2px dashed #
         <input id="f-note" type="text" placeholder="특이사항">
       </div>
     </div>
+
+    <div id="est-ref" style="display:none;margin-top:10px;padding:8px 12px;background:#f0f7ff;border:1px solid #cfe3fa;border-radius:8px;font-size:12px;color:#234"></div>
+    <style>.est-load-btn{margin-left:6px;padding:1px 8px;font-size:11px;font-weight:700;color:#1d4ed8;background:#eef4ff;border:1px solid #bcd0fa;border-radius:10px;cursor:pointer;font-family:inherit}.est-load-btn:hover{background:#dbe8ff}
+.est-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer}.est-row:hover{background:#f4f8ff;border-color:#9db9f0}
+.est-row b{font-size:13px;color:var(--navy)}.est-row small{display:block;font-size:11px;color:#888;margin-top:2px}.est-badge{font-size:10px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap}
+@media print{#est-ref,.est-load-btn{display:none!important}}</style>
 
     <!-- 휴무일 관리 -->
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
@@ -563,6 +570,16 @@ td.ctrl-copy-target{background:rgba(5,150,105,.1)!important;outline:2px dashed #
 </div>
 
 <!-- ══ 휴무일 지정 모달 ══ -->
+<div class="modal-backdrop" id="est-modal">
+  <div class="modal-box" style="width:560px">
+    <h3>📋 견적서에서 불러오기</h3>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:10px">계약 전 견적서도 모두 나옵니다. 선택하면 현장명·고객명이 채워지고, 견적서의 공정 목록이 참고로 표시됩니다.</p>
+    <input id="est-q" type="text" placeholder="현장명·고객명·견적 이름으로 검색" oninput="renderEstList()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;font-family:inherit;font-size:13px">
+    <div id="est-list" style="max-height:52vh;overflow-y:auto"></div>
+    <div style="text-align:right;margin-top:10px"><button type="button" class="btn btn-sm" onclick="closeEstPicker()">닫기</button></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="hol-modal">
   <div class="modal-box" style="width:360px">
     <h3><i class="fas fa-ban" style="color:var(--hol-txt)"></i> 휴무일 지정</h3>
@@ -779,6 +796,7 @@ function renderList(){
    공정표 열기 / 새로 만들기
 ═══════════════════════════════════════════ */
 function openNewSchedule(sourceLabel,clientName,siteName){
+  clearEstRef();
   _currentId=null; _tasks={}; _customHols={}; _noise={};
   _costPanelOpen=false;
   document.getElementById('cost-panel').style.display='none';
@@ -803,6 +821,7 @@ function openNewSchedule(sourceLabel,clientName,siteName){
 async function openSchedule(id){
   var s=_schedules.find(function(x){return x.id===id;});
   if(!s) return;
+  clearEstRef();
   _currentId=id;
   _tasks=s.tasks?JSON.parse(JSON.stringify(s.tasks)):{};
   _customHols=s.custom_hols?JSON.parse(JSON.stringify(s.custom_hols)):{};
@@ -1204,6 +1223,62 @@ function deleteTask(date,id,e){
 /* ═══════════════════════════════════════════
    휴무일 관리
 ═══════════════════════════════════════════ */
+/* ═══════════════════════════════════════════
+   견적서에서 불러오기 (계약 여부와 무관)
+═══════════════════════════════════════════ */
+var _estPick=[];
+function _estHdr(){return {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};}
+async function openEstPicker(){
+  document.getElementById('est-modal').classList.add('open');
+  document.getElementById('est-q').value='';
+  document.getElementById('est-list').innerHTML='<div style="padding:24px;text-align:center;color:#999;font-size:13px">불러오는 중…</div>';
+  try{
+    var r=await fetch(SB_URL+'/rest/v1/estimates?select=id,title,client_name,site_name,saved_at,contracted&order=saved_at.desc&limit=300',{headers:_estHdr()});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    _estPick=await r.json();
+    renderEstList();
+    setTimeout(function(){document.getElementById('est-q').focus();},100);
+  }catch(e){document.getElementById('est-list').innerHTML='<div style="padding:24px;text-align:center;color:#c00;font-size:13px">견적서를 불러오지 못했습니다: '+escHtml(e.message)+'</div>';}
+}
+function closeEstPicker(){document.getElementById('est-modal').classList.remove('open');}
+function renderEstList(){
+  var q=(document.getElementById('est-q').value||'').trim().toLowerCase();
+  var list=_estPick.filter(function(e){return !q||((e.site_name||'')+' '+(e.client_name||'')+' '+(e.title||'')).toLowerCase().indexOf(q)>=0;});
+  document.getElementById('est-list').innerHTML=list.length?list.map(function(e){
+    var d=e.saved_at?new Date(Number(e.saved_at)).toLocaleDateString('ko-KR'):'';
+    return '<div class="est-row" onclick="pickEstimate(\''+escHtml(e.id).replace(/'/g,'')+'\')"><div style="flex:1;min-width:0"><b>'+escHtml(e.site_name||e.title||'(현장명 없음)')+'</b>'
+      +'<small>'+escHtml(e.client_name||'고객명 없음')+(e.title&&e.title!==e.site_name?' · '+escHtml(e.title):'')+(d?' · 저장 '+d:'')+'</small></div>'
+      +'<span class="est-badge" style="'+(e.contracted?'background:#e0f5e6;color:#177a3a':'background:#f1f1f1;color:#777')+'">'+(e.contracted?'계약완료':'견적중')+'</span></div>';
+  }).join(''):'<div style="padding:24px;text-align:center;color:#999;font-size:13px">검색 결과가 없습니다</div>';
+}
+async function pickEstimate(id){
+  try{
+    var r=await fetch(SB_URL+'/rest/v1/estimates?id=eq.'+encodeURIComponent(id)+'&select=id,title,client_name,site_name,contracted,data&limit=1',{headers:_estHdr()});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var row=(await r.json())[0]; if(!row) throw new Error('견적서를 찾지 못했습니다');
+    var data=row.data||{}, fl=data.fields||{}, site=row.site_name||row.title||'', client=row.client_name||'';
+    if(fl.scheduleId&&fl.scheduleId!==_currentId){
+      if(confirm('이 견적서에는 이미 연결된 공정표가 있습니다.\n그 공정표를 열까요? (취소하면 지금 화면에 내용만 불러옵니다)')){
+        closeEstPicker(); await loadSchedules(); var ex=_schedules.find(function(x){return x.id===fl.scheduleId;});
+        if(ex){ _linkedEstId=id; openSchedule(ex.id); return; } showToast('연결된 공정표를 찾지 못해 내용만 불러옵니다');
+      }
+    }
+    var fs=document.getElementById('f-site'), fc=document.getElementById('f-client');
+    if((fs.value.trim()&&fs.value.trim()!==site)||(fc.value.trim()&&fc.value.trim()!==client)){
+      if(!confirm('현재 입력된 현장명/고객명을 견적서 내용으로 바꿀까요?')) return;
+    }
+    fs.value=site; fc.value=client;
+    document.getElementById('f-source').value=row.contracted?'계약관리(견적서)':'견적서(계약 전)';
+    _linkedEstId=id;
+    var cats=[]; (data.detailRows||[]).forEach(function(d){var c=d&&d.category; if(c&&!d.isNonEst&&cats.indexOf(c)<0) cats.push(c);});
+    var ref=document.getElementById('est-ref');
+    ref.innerHTML='<b>📋 견적서 공정</b> ('+escHtml(row.title||site)+'): '+(cats.length?cats.map(function(c){return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;background:#fff;border:1px solid #cfe3fa;border-radius:10px">'+escHtml(c)+'</span>';}).join(''):'공정 정보 없음')
+      +' <span style="color:#889;font-size:11px">— 참고용 (공정표에 저장되지 않습니다)</span>';
+    ref.style.display='block';
+    closeEstPicker(); showToast('견적서 내용을 불러왔습니다');
+  }catch(e){showToast('❌ 불러오기 실패: '+e.message);}
+}
+function clearEstRef(){var r=document.getElementById('est-ref'); if(r){r.style.display='none';r.innerHTML='';}}
 function openHolModal(){
   document.getElementById('hf-date').value='';
   document.getElementById('hf-label').value='';
@@ -1571,6 +1646,7 @@ function checkURLParams(){
 ═══════════════════════════════════════════ */
 document.getElementById('task-modal').addEventListener('click',function(e){if(e.target===this)closeTaskModal();});
 document.getElementById('hol-modal').addEventListener('click',function(e){if(e.target===this)closeHolModal();});
+document.getElementById('est-modal').addEventListener('click',function(e){if(e.target===this)closeEstPicker();});
 document.getElementById('tf-text').addEventListener('keydown',function(e){if(e.key==='Enter')saveTask();});
 document.getElementById('hf-label').addEventListener('keydown',function(e){if(e.key==='Enter')saveHol();});
 
