@@ -132,6 +132,8 @@ body{font-family:'Noto Sans KR',sans-serif;font-size:13px;background:#f5f7fa;col
 .day-header.sun{background:var(--sun-hd);color:var(--hol-red)}
 .day-header.sat{background:var(--sat-hd);color:var(--note-blue)}
 .day-header.custom-hol{background:var(--hol-hd);color:var(--hol-txt)}
+.sched-table td.pub-hol{background:#fff1f0}
+.day-header.pub-hol{background:#ffd9d6;color:var(--hol-red)}
 .day-header .hol-label{display:block;font-size:9px;color:var(--hol-red);font-weight:700}
 .day-header .move-in-label{display:block;font-size:9px;color:#7c3aed;font-weight:800}
 .day-header .custom-hol-label{display:block;font-size:9px;color:var(--hol-txt);font-weight:700}
@@ -719,9 +721,37 @@ var HOLIDAYS={
   '01-01':'신정','03-01':'삼일절','05-05':'어린이날','06-06':'현충일',
   '08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절'
 };
+/* 연도별 공휴일표 (설날·추석·부처님오신날·대체공휴일·노동절·제헌절·선거일 포함)
+   - 2027: 우주항공청 2027년 월력요항(2026-06-29 발표) 기준
+   - 2028~2030: 현행 규정으로 계산한 예상일 (해당 연도 월력요항이 나오면 확인·갱신 필요. 임시공휴일·선거일은 따로 추가될 수 있음)
+   - 표에 없는 연도는 위 고정 공휴일만 적용 → 매년 6월말 월력요항 발표 후 다음 해 표를 추가할 것 */
+var HOLIDAYS_BY_YEAR={
+  2027:{'01-01':'신정','02-06':'설날 연휴','02-07':'설날','02-08':'설날 연휴','02-09':'대체공휴일(설날)','03-01':'삼일절',
+    '05-01':'노동절','05-03':'대체공휴일(노동절)','05-05':'어린이날','05-13':'부처님오신날','06-06':'현충일','07-17':'제헌절','07-19':'대체공휴일(제헌절)',
+    '08-15':'광복절','08-16':'대체공휴일(광복절)','09-14':'추석 연휴','09-15':'추석','09-16':'추석 연휴','10-03':'개천절','10-04':'대체공휴일(개천절)',
+    '10-09':'한글날','10-11':'대체공휴일(한글날)','12-25':'성탄절','12-27':'대체공휴일(성탄절)'},
+  2028:{'01-01':'신정','01-26':'설날 연휴','01-27':'설날','01-28':'설날 연휴','03-01':'삼일절','04-12':'국회의원 선거일','05-01':'노동절','05-02':'부처님오신날',
+    '05-05':'어린이날','06-06':'현충일','07-17':'제헌절','08-15':'광복절','10-02':'추석 연휴','10-03':'추석·개천절','10-04':'추석 연휴','10-05':'대체공휴일(추석·개천절)',
+    '10-09':'한글날','12-25':'성탄절'},
+  2029:{'01-01':'신정','02-12':'설날 연휴','02-13':'설날','02-14':'설날 연휴','03-01':'삼일절','05-01':'노동절','05-05':'어린이날','05-07':'대체공휴일(어린이날)',
+    '05-20':'부처님오신날','05-21':'대체공휴일(부처님오신날)','06-06':'현충일','07-17':'제헌절','08-15':'광복절','09-21':'추석 연휴','09-22':'추석','09-23':'추석 연휴',
+    '09-24':'대체공휴일(추석)','10-03':'개천절','10-09':'한글날','12-25':'성탄절'},
+  2030:{'01-01':'신정','02-02':'설날 연휴','02-03':'설날','02-04':'설날 연휴','02-05':'대체공휴일(설날)','03-01':'삼일절','05-01':'노동절','05-05':'어린이날',
+    '05-06':'대체공휴일(어린이날)','05-09':'부처님오신날','06-06':'현충일','07-17':'제헌절','08-15':'광복절','09-11':'추석 연휴','09-12':'추석','09-13':'추석 연휴',
+    '10-03':'개천절','10-09':'한글날','12-25':'성탄절'}
+};
 function getHoliday(d){
   var key=(d.getMonth()<9?'0':'')+(d.getMonth()+1)+'-'+(d.getDate()<10?'0':'')+d.getDate();
-  return HOLIDAYS[key]||null;
+  var yt=HOLIDAYS_BY_YEAR[d.getFullYear()];
+  return (yt?yt[key]:HOLIDAYS[key])||null;
+}
+var _holWarned=false;
+function warnHolYears(sv,ev){
+  if(_holWarned||!sv||!ev) return;
+  var y1=new Date(sv+'T00:00:00').getFullYear(), y2=new Date(ev+'T00:00:00').getFullYear();
+  for(var y=Math.max(y1,2027);y<=y2;y++){
+    if(!HOLIDAYS_BY_YEAR[y]){_holWarned=true;showToast('⚠️ '+y+'년 공휴일 자료가 아직 없어 설날·추석 등이 자동 표시되지 않습니다. 직접 휴무일로 지정해 주세요.',6000);break;}
+  }
 }
 
 /* ═══════════════════════════════════════════
@@ -910,6 +940,7 @@ function refreshCalendar(){
 }
 
 function buildCalHTML(sv,ev){
+  warnHolYears(sv,ev);
   var start=new Date(sv+'T00:00:00'), end=new Date(ev+'T00:00:00');
   var moveIn=document.getElementById('f-movein').value;
   var deadline=document.getElementById('f-deadline').value||ev;
@@ -938,9 +969,10 @@ function buildCalHTML(sv,ev){
       var isMovein=(moveInKey&&dk===moveInKey);
       var isDeadline=(deadlineKey&&dk===deadlineKey);
       var holName=getHoliday(cur);
+      var isPubHol=!!holName&&cur.getDay()!==0&&cur.getDay()!==6&&!isCustomHol;
 
-      var tdCls=dc+(inRange?'':' empty-day')+(isCustomHol?' custom-hol':'');
-      var hdCls='day-header '+dc+(isCustomHol?' custom-hol':'')+(isDeadline?' deadline-day':'')+(isMovein?' movein-day':'');
+      var tdCls=dc+(inRange?'':' empty-day')+(isCustomHol?' custom-hol':'')+(isPubHol?' pub-hol':'');
+      var hdCls='day-header '+dc+(isCustomHol?' custom-hol':'')+(isPubHol?' pub-hol':'')+(isDeadline?' deadline-day':'')+(isMovein?' movein-day':'');
 
       var dayHtml='<div class="'+hdCls+'">'+fmtDate(cur)+' ('+dayLabel(cur)+')';
       if(holName) dayHtml+='<span class="hol-label">'+holName+'</span>';
