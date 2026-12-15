@@ -1020,6 +1020,9 @@ var DEFAULT_SPACES=[
   {title:'욕실',sub:'BATHROOM',mats:['벽 타일','바닥 타일','천장','문'],prods:['양변기','세면대','수전']},
   {title:'발코니',sub:'BALCONY',mats:['바닥','벽','천장'],prods:['조명']}
 ];
+function docType(){var cv=P.pages.filter(function(x){return x.kind==='cover'})[0];return cv&&cv.extra&&cv.extra.doc_type==='proposal'?'proposal':'spec'}
+function docEn(){return docType()==='proposal'?'INTERIOR PROPOSAL':'INTERIOR DESIGN SPEC SHEET'}
+function docKo(){return docType()==='proposal'?'인테리어 제안서':'인테리어 스펙시트'}
 var COVER_FOOTER='*해당 자료는 현장 상황에 따라 일부 변경될 수 있습니다.';
 var IMG_DISC='본 이미지는 이해를 돕기 위한 예시이며,\n실제 시공 결과는 색상·질감·형태 등에 차이가 있을 수 있습니다.';
 
@@ -1330,7 +1333,8 @@ function _renderTool(){
   var ex=pg.extra||{};
   if(pg.kind==='cover'){
     var pj=P.project;
-    h='<div class="rowf"><div><label>현장명 줄 (표지 하단)</label><input id="cvSite" value="'+esc(ex.site_line!==undefined?ex.site_line:(pj.name?pj.name+' 인테리어 스펙시트':''))+'"></div>'
+    h='<div style="margin-bottom:8px"><label>문서 종류 (표지 제목)</label><div class="bt" style="margin-top:4px"><button class="btn sm'+(docType()==='spec'?' pri':'')+'" data-doctype="spec">인테리어 디자인 스펙시트</button><button class="btn sm'+(docType()==='proposal'?' pri':'')+'" data-doctype="proposal">인테리어 제안서 (1차 미팅)</button></div></div>'
+     +'<div class="rowf"><div><label>현장명 줄 (표지 하단)</label><input id="cvSite" value="'+esc(ex.site_line!==undefined?ex.site_line:(pj.name?pj.name+' '+docKo():''))+'"></div>'
      +'<div><label>날짜 표기</label><input id="cvDate" value="'+esc(ex.date_text!==undefined?ex.date_text:fmtDate(pj.meeting_date))+'"></div>'
      +'<div><label>하단 안내 문구</label><input id="cvFoot" value="'+esc(ex.footer!==undefined?ex.footer:COVER_FOOTER)+'"></div></div>'
      +'<div class="hint">고객명은 프로젝트 정보에서 바꿉니다.</div>';
@@ -1373,14 +1377,14 @@ function coverHTML(pg,pj){
   var ex=pg.extra||{};
   var client=pj.client_name||'고객명';
   var date=ex.date_text!==undefined?ex.date_text:fmtDate(pj.meeting_date);
-  var site=ex.site_line!==undefined?ex.site_line:(pj.name?pj.name+' 인테리어 스펙시트':'');
+  var site=ex.site_line!==undefined?ex.site_line:(pj.name?pj.name+' '+docKo():'');
   var foot=ex.footer!==undefined?ex.footer:COVER_FOOTER;
   var v='',hz='';
   [[104,''],[109,''],[150,'l'],[171,''],[893,''],[915,'l'],[936,'l']].forEach(function(a){v+='<div class="vl '+a[1]+'" style="left:'+a[0]+'px"></div>'});
   [[119,'l'],[166,''],[671,'l'],[712,'l']].forEach(function(a){hz+='<div class="hl '+a[1]+'" style="top:'+a[0]+'px"></div>'});
   return v+hz
    +'<div class="a cv-brand">JUNG KYUL<br>DESIGN</div><div class="a cv-studio">INTERIOR STUDIO</div><div class="a cv-gs"></div>'
-   +'<div class="a cv-title">INTERIOR DESIGN SPEC SHEET</div>'
+   +'<div class="a cv-title">'+docEn()+'</div>'
    +'<div class="a cv-gl"></div>'
    +'<svg class="a" style="left:975px;top:232px" width="44" height="72" viewBox="0 0 44 72"><polygon points="22,0 4,38 40,38" fill="#e8b23a"/><g stroke="#aaa" stroke-width="1"><line x1="8" y1="50" x2="3" y2="64"/><line x1="22" y1="50" x2="22" y2="64"/><line x1="36" y1="50" x2="41" y2="64"/></g></svg>'
    +'<div class="a cv-r" style="top:520px;font-size:11px;letter-spacing:2px;color:#888">CLIENT</div>'
@@ -1417,7 +1421,7 @@ function spaceHTML(pg,idx,total){
    +'<div class="s-sec key">KEY PRODUCTS<span class="ln"></span><button class="addslot" data-addslot="product">＋ 칸</button></div>'
    +'<div class="slotgrid" style="'+gs+'">'+prods.map(slotHTML).join('')+'</div>'
    +'</div>'
-   +'<div class="a s-foot">| '+esc((pg.subtitle||pg.title||'').toUpperCase())+' INTERIOR SPEC SHEET</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
+   +'<div class="a s-foot">| '+esc((pg.subtitle||pg.title||'').toUpperCase())+' '+(docType()==='proposal'?'INTERIOR PROPOSAL':'INTERIOR SPEC SHEET')+'</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
 }
 function overflowWarn(pg){
   var mats=pageSlots(pg,'material').length, prods=pageSlots(pg,'product').length;
@@ -2138,6 +2142,15 @@ document.addEventListener('click',function(e){
   if((el=c('[data-apdel]'))){delApplItem(el.getAttribute('data-apdel'));return}
   if(c('#slOv')) return;
   if((el=c('[data-apsel]'))){var id=el.getAttribute('data-apsel'); if(P.apSel!==id){P.apSel=id;renderTool();renderStage()}}
+});
+document.addEventListener('click',function(e){
+  var el=e.target&&e.target.closest?e.target.closest('[data-doctype]'):null, pg=curPage();
+  if(!el||!pg||pg.kind!=='cover') return;
+  var nw=el.getAttribute('data-doctype'), exc=pg.extra=pg.extra||{};
+  if(nw===docType()) return;
+  var oldDef=P.project.name?P.project.name+' '+docKo():'';
+  if(exc.site_line!==undefined&&exc.site_line===oldDef) delete exc.site_line; /* 직접 고친 문구는 유지 */
+  exc.doc_type=nw; queueSave('pages',pg.id,{extra:exc}); renderTool(); renderStage();
 });
 $('apFile').onchange=function(){var f=[].slice.call(this.files);this.value='';apAddFiles(f,P.apSel)};
 document.addEventListener('input',function(e){
