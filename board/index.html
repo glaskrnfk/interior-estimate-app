@@ -329,6 +329,7 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
   </div>
   <input type="file" id="pageFile" accept="image/*" multiple hidden>
   <input type="file" id="apFile" accept="image/*" multiple hidden>
+  <input type="file" id="cpFile" accept="image/*" hidden>
   <main id="viewLib" hidden>
     <div class="toolbar">
       <input id="q" placeholder="검색 (브랜드·제품명·번호·색상·메모)">
@@ -670,9 +671,18 @@ async function loadAll(){
   var r=await Promise.all([
     fetchAll('categories','select=*&order=sort.asc,name.asc'),
     fetchAll('brands','select=*&order=name.asc'),
-    fetchAll('materials','select=*&order=created_at.asc')
+    fetchAll('materials','select=*&order=created_at.asc'),
+    fetchAll('common_pages','select=*').catch(function(){return []})   /* 05_common_page.sql 전이어도 앱은 동작 */
   ]);
-  cats=r[0];brands=r[1];mats=r[2];
+  cats=r[0];brands=r[1];mats=r[2];cps=r[3]||[];
+}
+var cps=[], CP_KEY='custom_furniture', CP_TITLE='맞춤가구 소개';
+function cpOf(key){return cps.filter(function(x){return x.key===(key||CP_KEY)})[0]}
+function introHTML(pg){
+  var c=cpOf((pg.extra&&pg.extra.cp)||CP_KEY);
+  return '<div class="a" style="left:0;top:0;width:1123px;height:794px;display:flex;align-items:center;justify-content:center;background:#fff">'
+    +(c&&c.image_path?'<img data-path="'+esc(c.image_path)+'" alt="" draggable="false" style="max-width:100%;max-height:100%;object-fit:contain">'
+      :'<div style="color:#aaa;font-size:15px;text-align:center;line-height:1.7">공통 이미지가 아직 없습니다<br>아래 도구에서 한 번만 등록하면 모든 프로젝트에서 쓸 수 있어요</div>')+'</div>';
 }
 function catById(id){return cats.filter(function(c){return c.id===id})[0]}
 function brandById(id){return brands.filter(function(b){return b.id===id})[0]}
@@ -1308,19 +1318,20 @@ function renderSide(){
    +'<div class="pgl">';
   var spShown=false, apShown=false;
   P.pages.forEach(function(pg,i){
-    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl';
+    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro';
     if(isSp&&!spShown){h+='<div class="pgsec">마감재</div>';spShown=true}
     if(isAp&&!apShown){h+='<div class="pgsec">가전 (공간별)</div>';apShown=true}
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
+      +(isIn?'<span class="ops"><span data-pgdel="'+pg.id+'" title="이 프로젝트에서 빼기">✕</span></span>':'')
       +((isSp||isWk||isAp)?'<span class="ops">'+(pg.kind!=='scope'?'<span data-pgdup="'+pg.id+'" title="복제">⧉</span>':'')+'<span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
-    if(pg.kind==='cover') h+='<div class="pgsec">공사 범위</div>';
+    if((pg.kind==='cover'&&!(P.pages[i+1]&&P.pages[i+1].kind==='intro'))||pg.kind==='intro') h+='<div class="pgsec">공사 범위</div>';
   });
   if(!spShown) h+='<div class="pgsec">마감재</div>';
   virtPages().forEach(function(pg,i){
     var on=pg.id===P.pageId;
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(P.pages.length+i+1)+'</span><span class="nm">'+esc(pg.title)+(pg.n>1?' ('+(pg.idx+1)+'/'+pg.n+')':'')+'</span></div>';
   });
-  h+='</div><button class="btn sm" id="sbAddWk" style="margin-top:8px;width:100%">+ 공사 범위 추가</button><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button>'
+  h+='</div><button class="btn sm" id="sbAddWk" style="margin-top:8px;width:100%">+ 공사 범위 추가</button><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button><button class="btn sm" id="sbAddIn" style="margin-top:6px;width:100%">+ 맞춤가구 소개 페이지 (공통)</button>'
    +'<button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
   if(!P.pages.length) h+='<button class="btn sm" id="sbReseed" style="margin-top:8px;width:100%">기본 페이지 만들기</button>';
   $('pside').innerHTML=h; hydrateImages($('pside'));
@@ -1338,6 +1349,10 @@ function _renderTool(){
      +'<div><label>날짜 표기</label><input id="cvDate" value="'+esc(ex.date_text!==undefined?ex.date_text:fmtDate(pj.meeting_date))+'"></div>'
      +'<div><label>하단 안내 문구</label><input id="cvFoot" value="'+esc(ex.footer!==undefined?ex.footer:COVER_FOOTER)+'"></div></div>'
      +'<div class="hint">고객명은 프로젝트 정보에서 바꿉니다.</div>';
+  } else if(pg.kind==='intro'){
+    var cpi=cpOf((ex&&ex.cp)||CP_KEY);
+    h='<div class="hint">모든 프로젝트가 같이 쓰는 <b>공통 페이지</b>입니다. 표지 바로 다음 장에 들어가며, 필요 없는 프로젝트에서는 사이드바 ✕로 빼면 됩니다. 이미지를 교체하면 이 페이지를 쓰는 모든 프로젝트의 다음 출력부터 바뀝니다.</div>'
+     +'<div class="bt" style="margin-top:8px"><button class="btn sm pri" id="cpPick">'+(cpi&&cpi.image_path?'공통 이미지 교체':'공통 이미지 등록')+'</button><span class="hint">권장: 가로형 이미지(가로 2000px 이상)</span></div>';
   } else if(isWorkKind(pg.kind)){
     h=workTool(pg);
   } else if(pg.kind==='list'){
@@ -1644,7 +1659,7 @@ $('pgSave').onclick=async function(){
 };
 async function movePage(id,dir){
   var i=P.pages.map(function(x){return x.id}).indexOf(id), j=dir==='up'?i-1:i+1;
-  var secOf=function(k){return k==='space'?'s':k==='appl'?'a':'w'};
+  var secOf=function(k){return k==='space'?'s':k==='appl'?'a':k==='intro'?'i':'w'};
   if(j<1||j>=P.pages.length||secOf(P.pages[j].kind)!==secOf(P.pages[i].kind)) return;   // 표지(0번)는 고정, 같은 구역 안에서만 이동
   var a=P.pages[i], b=P.pages[j], t=a.sort; a.sort=b.sort; b.sort=t;
   P.pages.sort(function(x,y){return x.sort-y.sort}); renderProject();
@@ -1674,7 +1689,7 @@ async function duplicatePage(id){
 }
 async function deletePage(id){
   var pg=P.pages.filter(function(x){return x.id===id})[0]; if(!pg||pg.kind==='cover') return;
-  if(!confirm('"'+pg.title+'" 페이지를 삭제할까요?\n이 페이지의 칸 정보도 함께 삭제됩니다. (사진 파일은 보존)')) return;
+  if(!confirm(pg.kind==='intro'?'"'+pg.title+'" 페이지를 이 프로젝트에서 뺄까요?\n(공통 이미지는 보존되어 언제든 다시 추가할 수 있습니다)':'"'+pg.title+'" 페이지를 삭제할까요?\n이 페이지의 칸 정보도 함께 삭제됩니다. (사진 파일은 보존)')) return;
   try{
     await rest('DELETE','pages',{query:'id=eq.'+id});
     var i=P.pages.indexOf(pg); P.pages.splice(i,1); P.slots=P.slots.filter(function(s){return s.page_id!==id});
@@ -2152,6 +2167,34 @@ document.addEventListener('click',function(e){
   if(exc.site_line!==undefined&&exc.site_line===oldDef) delete exc.site_line; /* 직접 고친 문구는 유지 */
   exc.doc_type=nw; queueSave('pages',pg.id,{extra:exc}); renderTool(); renderStage();
 });
+async function addIntroPage(){
+  if(P.pages.some(function(x){return x.kind==='intro'})){toast('이미 들어 있습니다');return}
+  var cv=P.pages.filter(function(x){return x.kind==='cover'})[0]; if(!cv){toast('표지가 없습니다');return}
+  try{
+    var r=await rest('POST','pages',{body:{project_id:P.project.id,kind:'intro',title:CP_TITLE,subtitle:'',sort:cv.sort+1,extra:{cp:CP_KEY}},prefer:'return=representation'});
+    var pg=r&&r[0]; if(!pg) throw new Error('생성 실패');
+    P.pages.push(pg); P.pages.sort(function(a,b){return a.sort-b.sort});
+    var ch=[]; P.pages.forEach(function(x,i){var ns=(i+1)*10; if(x.sort!==ns){x.sort=ns;ch.push(x)}});
+    await Promise.all(ch.map(function(x){return rest('PATCH','pages',{query:'id=eq.'+x.id,body:{sort:x.sort}})}));
+    P.pageId=pg.id; touchProject(); renderProject();
+    if(!cpOf(CP_KEY)||!cpOf(CP_KEY).image_path) toast('공통 이미지를 한 번 등록해 주세요');
+  }catch(e){toast('추가 실패: '+e.message+' (board/sql/05_common_page.sql 을 먼저 실행했는지 확인)')}
+}
+async function cpUpload(file){
+  try{
+    var r=await prepImage(file,2400,'image/jpeg',0.92), path=await uploadBlob(r.blob,'common');
+    var cur=cpOf(CP_KEY), meta={w:r.w,h:r.h};
+    if(cur){await rest('PATCH','common_pages',{query:'id=eq.'+cur.id,body:{image_path:path,image_meta:meta,updated_at:new Date().toISOString()}});cur.image_path=path;cur.image_meta=meta}
+    else{var x=await rest('POST','common_pages',{body:{key:CP_KEY,title:CP_TITLE,image_path:path,image_meta:meta},prefer:'return=representation'});cps.push(x[0])}
+    renderTool(); renderStage(); touchProject(); toast('공통 이미지를 저장했습니다');
+  }catch(e){toast('공통 이미지 저장 실패: '+e.message+' (05_common_page.sql 실행 여부 확인)')}
+}
+document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target:null; if(!t) return;
+  if(t.closest('#sbAddIn')){addIntroPage();return}
+  if(t.closest('#cpPick')){$('cpFile').click();return}
+});
+$('cpFile').onchange=function(){var f=this.files[0];this.value='';if(f)cpUpload(f)};
 $('apFile').onchange=function(){var f=[].slice.call(this.files);this.value='';apAddFiles(f,P.apSel)};
 document.addEventListener('input',function(e){
   var el=e.target, pg=curPage(); if(!pg||pg.kind!=='appl'||$('viewProject').hidden) return;
@@ -2177,6 +2220,7 @@ function stageHTMLFor(pg,edit){
   if(pg.kind==='scope') return scopeHTML(pg,P.pages.indexOf(pg),total);
   if(pg.kind==='work') return workHTML(pg,P.pages.indexOf(pg),total,!!edit);
   if(pg.kind==='appl') return applHTML(pg,P.pages.indexOf(pg),total,!!edit);
+  if(pg.kind==='intro') return introHTML(pg);
   return '';
 }
 
