@@ -144,6 +144,19 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .ap-tile{width:84px;height:84px;flex:none;background:#f3f1ec;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
 .ap-tile img{width:100%;height:100%;object-fit:cover;display:block}
 .ap-tile .lbl{font-size:11px;color:#999;text-align:center;line-height:1.35;padding:4px}
+.mb-bg{left:0;top:0;width:1123px;height:794px;background:#efece6}
+.mbsw{position:absolute;overflow:hidden;background:#d8d3c6;box-shadow:0 6px 16px rgba(60,50,30,.22),0 1px 3px rgba(60,50,30,.25)}
+.mbsw img{width:100%;height:100%;object-fit:cover;display:block}.mbsw .ph{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:#8a867c;text-align:center;padding:4px}
+.mbno{position:absolute;width:20px;height:20px;border-radius:50%;background:#e8b23a;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;box-shadow:0 1px 3px #0004}
+.mbl{position:absolute;font-size:9px;letter-spacing:1px;color:#555;line-height:1.5}.mbl b{display:block;font-weight:500;color:#333;letter-spacing:1.6px}
+.mbln{position:absolute;background:#9a958a}
+.mb-ttl{left:50px;top:662px;font-family:'Noto Serif',serif;font-size:34px;letter-spacing:9px;color:#3a3a36}
+.mb-sub{left:52px;top:714px;font-size:10px;letter-spacing:3px;color:#8a867c}
+.mbp{position:absolute;left:748px;top:80px;width:335px;border-left:1px solid #cfcabd;padding-left:22px;box-sizing:border-box}
+.mbp h4{margin:0 0 10px;font-size:10px;letter-spacing:3px;font-weight:500;color:#777}
+.mbp .it{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #ddd8cc}
+.mbp .it .n{flex:0 0 20px;height:20px;border-radius:50%;background:#e8b23a;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;margin-top:2px}
+.mbp .g{font-size:9px;letter-spacing:1.5px;color:#a08a4a;font-weight:500}.mbp .p{font-size:12.5px;font-weight:700;color:#222;margin:1px 0}.mbp .c{font-size:10.5px;color:#555;line-height:1.5}
 .ap-nm{flex:1;min-width:0}.ap-nm b{display:block;font-size:13px;line-height:1.25}.ap-nm span{display:block;font-size:10px;color:#666;line-height:1.4}
 .ap-nm .no1{display:inline-block;background:#e8b23a;color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px;font-size:11px;font-weight:700;margin-right:5px}
 .ap-memo{width:190px;border-left:1px dotted #ccc;padding-left:10px;font-size:10px;line-height:1.45;color:#444;white-space:pre-wrap;align-self:stretch;display:flex;align-items:center}
@@ -1318,20 +1331,21 @@ function renderSide(){
    +'<div class="pgl">';
   var spShown=false, apShown=false;
   P.pages.forEach(function(pg,i){
-    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro';
-    if(isSp&&!spShown){h+='<div class="pgsec">마감재</div>';spShown=true}
+    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro', isMb=pg.kind==='mboard';
+    if((isSp||isMb)&&!spShown){h+='<button class="btn sm" id="sbAddWk" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 공사 범위 추가</button><div class="pgsec">마감재</div>'+(P.pages.some(function(x){return x.kind==="mboard"})?'':'<button class="btn sm" id="sbAddMb" style="width:100%;margin:0 0 8px;border-style:dashed;color:#666">+ 매트리얼 보드 (마감재 요약)</button>')+'';spShown=true}
     if(isAp&&!apShown){h+='<div class="pgsec">가전 (공간별)</div>';apShown=true}
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
-      +(isIn?'<span class="ops"><span data-pgdel="'+pg.id+'" title="이 프로젝트에서 빼기">✕</span></span>':'')
+      +((isIn||isMb)?'<span class="ops"><span data-pgdel="'+pg.id+'" title="이 프로젝트에서 빼기">✕</span></span>':'')
       +((isSp||isWk||isAp)?'<span class="ops">'+(pg.kind!=='scope'?'<span data-pgdup="'+pg.id+'" title="복제">⧉</span>':'')+'<span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
+    if(pg.kind==='cover'&&!P.pages.some(function(x){return x.kind==='intro'})) h+='<button class="btn sm" id="sbAddIn" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 맞춤가구 소개 페이지 (공통)</button>';
     if((pg.kind==='cover'&&!(P.pages[i+1]&&P.pages[i+1].kind==='intro'))||pg.kind==='intro') h+='<div class="pgsec">공사 범위</div>';
   });
-  if(!spShown) h+='<div class="pgsec">마감재</div>';
+  if(!spShown) h+='<button class="btn sm" id="sbAddWk" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 공사 범위 추가</button><div class="pgsec">마감재</div>'+(P.pages.some(function(x){return x.kind==="mboard"})?'':'<button class="btn sm" id="sbAddMb" style="width:100%;margin:0 0 8px;border-style:dashed;color:#666">+ 매트리얼 보드 (마감재 요약)</button>')+'';
   virtPages().forEach(function(pg,i){
     var on=pg.id===P.pageId;
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(P.pages.length+i+1)+'</span><span class="nm">'+esc(pg.title)+(pg.n>1?' ('+(pg.idx+1)+'/'+pg.n+')':'')+'</span></div>';
   });
-  h+='</div><button class="btn sm" id="sbAddWk" style="margin-top:8px;width:100%">+ 공사 범위 추가</button><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button><button class="btn sm" id="sbAddIn" style="margin-top:6px;width:100%">+ 맞춤가구 소개 페이지 (공통)</button>'
+  h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button>'
    +'<button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
   if(!P.pages.length) h+='<button class="btn sm" id="sbReseed" style="margin-top:8px;width:100%">기본 페이지 만들기</button>';
   $('pside').innerHTML=h; hydrateImages($('pside'));
@@ -1349,6 +1363,8 @@ function _renderTool(){
      +'<div><label>날짜 표기</label><input id="cvDate" value="'+esc(ex.date_text!==undefined?ex.date_text:fmtDate(pj.meeting_date))+'"></div>'
      +'<div><label>하단 안내 문구</label><input id="cvFoot" value="'+esc(ex.footer!==undefined?ex.footer:COVER_FOOTER)+'"></div></div>'
      +'<div class="hint">고객명은 프로젝트 정보에서 바꿉니다.</div>';
+  } else if(pg.kind==='mboard'){
+    h=mboardTool(pg);
   } else if(pg.kind==='intro'){
     var cpi=cpOf((ex&&ex.cp)||CP_KEY);
     h='<div class="hint">모든 프로젝트가 같이 쓰는 <b>공통 페이지</b>입니다. 표지 바로 다음 장에 들어가며, 필요 없는 프로젝트에서는 사이드바 ✕로 빼면 됩니다. 이미지를 교체하면 이 페이지를 쓰는 모든 프로젝트의 다음 출력부터 바뀝니다.</div>'
@@ -1659,7 +1675,7 @@ $('pgSave').onclick=async function(){
 };
 async function movePage(id,dir){
   var i=P.pages.map(function(x){return x.id}).indexOf(id), j=dir==='up'?i-1:i+1;
-  var secOf=function(k){return k==='space'?'s':k==='appl'?'a':k==='intro'?'i':'w'};
+  var secOf=function(k){return k==='space'?'s':k==='appl'?'a':k==='intro'?'i':k==='mboard'?'m':'w'};
   if(j<1||j>=P.pages.length||secOf(P.pages[j].kind)!==secOf(P.pages[i].kind)) return;   // 표지(0번)는 고정, 같은 구역 안에서만 이동
   var a=P.pages[i], b=P.pages[j], t=a.sort; a.sort=b.sort; b.sort=t;
   P.pages.sort(function(x,y){return x.sort-y.sort}); renderProject();
@@ -1689,7 +1705,7 @@ async function duplicatePage(id){
 }
 async function deletePage(id){
   var pg=P.pages.filter(function(x){return x.id===id})[0]; if(!pg||pg.kind==='cover') return;
-  if(!confirm(pg.kind==='intro'?'"'+pg.title+'" 페이지를 이 프로젝트에서 뺄까요?\n(공통 이미지는 보존되어 언제든 다시 추가할 수 있습니다)':'"'+pg.title+'" 페이지를 삭제할까요?\n이 페이지의 칸 정보도 함께 삭제됩니다. (사진 파일은 보존)')) return;
+  if(!confirm((pg.kind==='intro'||pg.kind==='mboard')?'"'+pg.title+'" 페이지를 이 프로젝트에서 뺄까요?\n'+(pg.kind==='intro'?'(공통 이미지는 보존되어 언제든 다시 추가할 수 있습니다)':'(자재 선택 내용은 사라지며, 다시 만들 수 있습니다)')+'':'"'+pg.title+'" 페이지를 삭제할까요?\n이 페이지의 칸 정보도 함께 삭제됩니다. (사진 파일은 보존)')) return;
   try{
     await rest('DELETE','pages',{query:'id=eq.'+id});
     var i=P.pages.indexOf(pg); P.pages.splice(i,1); P.slots=P.slots.filter(function(s){return s.page_id!==id});
@@ -2167,6 +2183,106 @@ document.addEventListener('click',function(e){
   if(exc.site_line!==undefined&&exc.site_line===oldDef) delete exc.site_line; /* 직접 고친 문구는 유지 */
   exc.doc_type=nw; queueSave('pages',pg.id,{extra:exc}); renderTool(); renderStage();
 });
+/* ════════ 매트리얼 보드 (마감재 요약 · 자동 배치) ════════ */
+var MB_MAX=7;
+var MB_SLOTS=[{x:70,y:80,w:190,h:170,r:-.5,s:'L'},{x:510,y:100,w:170,h:150,r:.5,s:'R'},{x:110,y:300,w:150,h:120,r:.4,s:'L'},{x:530,y:300,w:150,h:110,r:-.5,s:'R'},{x:90,y:470,w:100,h:100,r:-.4,s:'L'},{x:500,y:470,w:110,h:100,r:.4,s:'R'}];
+function mbKey(sn){return sn.material_id||JSON.stringify([sn.brand,sn.product_name,sn.code,sn.color_name])}
+function mbCands(){
+  var seen={},out=[];
+  P.pages.forEach(function(pg){ if(pg.kind!=='space') return;
+    P.slots.filter(function(s){return s.page_id===pg.id&&s.snapshot}).sort(function(a,b){return (a.kind===b.kind?0:a.kind==='material'?-1:1)||a.sort-b.sort}).forEach(function(s){
+      var k=mbKey(s.snapshot); if(seen[k]) return; seen[k]=1; out.push({key:k,sn:s.snapshot,kind:s.kind,space:pg.title});
+    });
+  });
+  return out;
+}
+function mbItems(pg){
+  var mb=(pg.extra&&pg.extra.mb)||{keys:[]}, cands=mbCands(), by={};
+  cands.forEach(function(c){by[c.key]=c});
+  var list=(mb.keys||[]).map(function(k){return by[k]}).filter(Boolean).slice(0,MB_MAX);
+  var hi=-1;
+  if(mb.hero) hi=list.map(function(x){return x.key}).indexOf(mb.hero);
+  if(hi<0) list.forEach(function(x,i){if(hi<0&&/바닥|마루/.test((x.sn.list_group||'')+(x.sn.category||'')))hi=i});
+  if(hi<0) hi=0;
+  if(list.length&&hi>0){var h=list.splice(hi,1)[0]; list.unshift(h)}
+  var hero=list.shift();   // 큰 샘플
+  list.sort(function(a,b){return (a.kind==='product'?1:0)-(b.kind==='product'?1:0)});   // 제품류는 작은 칸으로
+  return hero?[hero].concat(list):[];
+}
+function mbSw(it,r,extra){
+  var sn=it.sn, im=sn.photo_path?'<img data-path="'+esc(sn.photo_path)+'" alt="" draggable="false">':'<div class="ph">'+esc(sn.product_name||sn.code||'')+'</div>';
+  return '<div class="a mbsw" style="left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px'+(r.r?';transform:rotate('+r.r+'deg)':'')+'">'+im+'</div>';
+}
+function mbCat(sn){return sn.category||sn.list_group||''}
+function mbName(sn){return [sn.brand,sn.product_name||sn.code].filter(Boolean).join(' ')}
+function mboardHTML(pg){
+  var its=mbItems(pg), h='<div class="a mb-bg"></div>'+brandBlock();
+  if(!its.length){
+    return h+'<div class="a" style="left:0;top:0;width:1123px;height:794px;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:15px;text-align:center;line-height:1.7">매트리얼 보드에 넣을 자재를 아래 도구에서 체크해 주세요</div>';
+  }
+  var hero={x:250,y:74,w:270,h:520,r:0};
+  h+=mbSw(its[0],hero)+'<div class="mbno" style="left:510px;top:64px">1</div>'
+    +'<div class="a mbln" style="left:385px;top:44px;width:1px;height:30px"></div><div class="a mbl" style="left:315px;top:14px;width:140px;text-align:center"><b>'+esc(mbCat(its[0].sn).toUpperCase())+'</b>'+esc(mbName(its[0].sn))+'</div>';
+  its.slice(1).forEach(function(it,i){
+    var S=MB_SLOTS[i]; if(!S) return;
+    var lx=S.s==='L'?S.x:S.x+22, lw=S.s==='L'?Math.max(84,Math.min(S.w+30,244-S.x)):Math.min(S.w+30,200);
+    h+=mbSw(it,S)+'<div class="mbno" style="left:'+(S.s==='L'?S.x-10:S.x+S.w-10)+'px;top:'+(S.y-10)+'px">'+(i+2)+'</div>'
+      +'<div class="a mbl" style="left:'+lx+'px;top:'+(S.y+S.h+7)+'px;width:'+lw+'px"><b>'+esc(mbCat(it.sn).toUpperCase())+'</b>'+esc(mbName(it.sn))+'</div>';
+  });
+  h+='<div class="a mb-ttl">MATERIALS</div><div class="a mb-sub">'+esc((pg.subtitle||'MATERIAL BOARD').toUpperCase())+' · 마감재 요약</div>'
+    +'<div class="a mbp"><h4>MATERIAL SPEC</h4>'+its.map(function(it,i){var sn=it.sn;
+      return '<div class="it"'+(i===its.length-1?' style="border:0"':'')+'><div class="n">'+(i+1)+'</div><div><div class="g">'+esc(mbCat(sn))+'</div><div class="p">'+esc(sn.product_name||sn.code||'')+'</div><div class="c">'+esc([sn.brand,sn.color_name].filter(Boolean).join(' · '))+'</div></div></div>'}).join('')+'</div>';
+  return h;
+}
+function mboardTool(pg){
+  var mb=(pg.extra&&pg.extra.mb)||{keys:[]}, keys=mb.keys||[], cands=mbCands(), groups={}, order=[];
+  cands.forEach(function(c){var g=c.sn.list_group||c.sn.category||'기타'; if(!groups[g]){groups[g]=[];order.push(g)} groups[g].push(c)});
+  var shown=mbItems(pg), hero=shown[0]&&shown[0].key;
+  var h='<div class="hint"><b>이 프로젝트 공간 페이지에 담긴 자재</b> 중 보드에 넣을 것을 체크하세요 (최대 '+MB_MAX+'개). 크기·위치는 자동 배치되고, ★로 큰 샘플을 바꿀 수 있어요. (선택 '+shown.length+'/'+MB_MAX+')</div>';
+  if(!cands.length) return h+'<div class="hint" style="margin-top:8px;color:#b98a1d">아직 공간 페이지에 고른 자재가 없습니다.</div>';
+  order.forEach(function(g){
+    h+='<div style="margin-top:8px;font-size:11px;font-weight:700;color:#a08a4a">'+esc(g)+'</div>';
+    groups[g].forEach(function(c){
+      var on=keys.indexOf(c.key)>=0;
+      h+='<label class="mbrow" style="display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px"><input type="checkbox" data-mbck="'+esc(c.key)+'"'+(on?' checked':'')+'>'
+       +'<span style="width:30px;height:30px;border:1px solid #ddd;border-radius:3px;overflow:hidden;flex:0 0 30px;background:#f3f1ea">'+(c.sn.photo_path?'<img data-path="'+esc(c.sn.photo_path)+'" alt="" style="width:100%;height:100%;object-fit:cover">':'')+'</span>'
+       +'<span style="flex:1;min-width:0">'+esc(mbName(c.sn))+'<span class="hint" style="display:block">'+esc([mbCat(c.sn),c.sn.color_name,c.space].filter(Boolean).join(' · '))+'</span></span>'
+       +(on?'<button type="button" class="btn sm" data-mbhero="'+esc(c.key)+'" title="큰 샘플로 지정"'+(c.key===hero?' style="background:#e8b23a;color:#fff"':'')+'>★</button>':'')+'</label>';
+    });
+  });
+  return h+'<div class="bt" style="margin-top:8px"><button class="btn sm" id="mbClear">전체 해제</button></div>';
+}
+function mbSave(pg,mb){pg.extra=pg.extra||{};pg.extra.mb=mb;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();touchProject()}
+async function addMBoardPage(){
+  if(P.pages.some(function(x){return x.kind==='mboard'})){toast('이미 들어 있습니다');return}
+  var fs=P.pages.filter(function(x){return x.kind==='space'})[0], idx=fs?P.pages.indexOf(fs):P.pages.length;
+  var before=P.pages[idx-1], sort=before?before.sort+1:5;
+  try{
+    var r=await rest('POST','pages',{body:{project_id:P.project.id,kind:'mboard',title:'매트리얼 보드',subtitle:'MATERIAL BOARD',sort:sort,extra:{mb:{keys:[],hero:null}}},prefer:'return=representation'});
+    var pg=r&&r[0]; if(!pg) throw new Error('생성 실패');
+    P.pages.push(pg); P.pages.sort(function(a,b){return a.sort-b.sort});
+    var ch=[]; P.pages.forEach(function(x,i){var ns=(i+1)*10; if(x.sort!==ns){x.sort=ns;ch.push(x)}});
+    await Promise.all(ch.map(function(x){return rest('PATCH','pages',{query:'id=eq.'+x.id,body:{sort:x.sort}})}));
+    P.pageId=pg.id; touchProject(); renderProject();
+  }catch(e){toast('추가 실패: '+e.message+' (board/sql/06_material_board.sql 을 먼저 실행했는지 확인)')}
+}
+document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target:null, pg=curPage(); if(!t) return;
+  if(t.closest('#sbAddMb')){addMBoardPage();return}
+  if(!pg||pg.kind!=='mboard') return;
+  var el;
+  if((el=t.closest('[data-mbhero]'))){var mb=JSON.parse(JSON.stringify((pg.extra&&pg.extra.mb)||{keys:[]}));mb.hero=el.getAttribute('data-mbhero');mbSave(pg,mb);return}
+  if(t.closest('#mbClear')){mbSave(pg,{keys:[],hero:null});return}
+});
+document.addEventListener('change',function(e){
+  var el=e.target, pg=curPage(); if(!el||!el.getAttribute||!pg||pg.kind!=='mboard') return;
+  var k=el.getAttribute('data-mbck'); if(k===null) return;
+  var mb=JSON.parse(JSON.stringify((pg.extra&&pg.extra.mb)||{keys:[]})); mb.keys=mb.keys||[];
+  var i=mb.keys.indexOf(k);
+  if(el.checked&&i<0){ if(mbItems(pg).length>=MB_MAX){el.checked=false;toast('최대 '+MB_MAX+'개까지 넣을 수 있어요');return} mb.keys.push(k) }
+  if(!el.checked&&i>=0){ mb.keys.splice(i,1); if(mb.hero===k) mb.hero=null }
+  mbSave(pg,mb);
+});
 async function addIntroPage(){
   if(P.pages.some(function(x){return x.kind==='intro'})){toast('이미 들어 있습니다');return}
   var cv=P.pages.filter(function(x){return x.kind==='cover'})[0]; if(!cv){toast('표지가 없습니다');return}
@@ -2221,6 +2337,7 @@ function stageHTMLFor(pg,edit){
   if(pg.kind==='work') return workHTML(pg,P.pages.indexOf(pg),total,!!edit);
   if(pg.kind==='appl') return applHTML(pg,P.pages.indexOf(pg),total,!!edit);
   if(pg.kind==='intro') return introHTML(pg);
+  if(pg.kind==='mboard') return mboardHTML(pg);
   return '';
 }
 
