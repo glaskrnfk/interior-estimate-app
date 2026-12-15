@@ -145,24 +145,25 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .ap-tile img{width:100%;height:100%;object-fit:cover;display:block}
 .ap-tile .lbl{font-size:11px;color:#999;text-align:center;line-height:1.35;padding:4px}
 .mb-bg{left:0;top:0;width:1123px;height:794px;background:#efece6}
-.mbsw{position:absolute;overflow:hidden;background:#d8d3c6;box-shadow:0 6px 16px rgba(60,50,30,.22),0 1px 3px rgba(60,50,30,.25)}
+.mbsw{position:absolute;overflow:hidden;background:#d8d3c6;box-shadow:1px 1px 0 rgba(0,0,0,.12),2px 2px 0 rgba(0,0,0,.14),3px 3px 0 rgba(0,0,0,.17),4px 6px 10px rgba(40,30,15,.30),12px 20px 30px rgba(40,30,15,.20)}
+.mbsw::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;box-shadow:inset 1px 1px 0 rgba(255,255,255,.5),inset -1px -1px 0 rgba(0,0,0,.18);background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.10) 100%)}
 .mbsw img{width:100%;height:100%;object-fit:cover;display:block}.mbsw .ph{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:#8a867c;text-align:center;padding:4px}
-.mbno{position:absolute;width:20px;height:20px;border-radius:50%;background:#e8b23a;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;box-shadow:0 1px 3px #0004}
+.mbno{position:absolute;width:22px;height:22px;border-radius:50%;background:#efece6;color:#111;font-size:11px;font-weight:500;text-align:center;line-height:22px}
 .mbl{position:absolute;font-size:9px;letter-spacing:1px;color:#555;line-height:1.5}.mbl b{display:block;font-weight:500;color:#333;letter-spacing:1.6px}
 .mbln{position:absolute;background:#9a958a}
-.mb-ttl{left:50px;top:662px;font-family:'Noto Serif',serif;font-size:34px;letter-spacing:9px;color:#3a3a36}
+.mb-ttl{left:50px;top:662px;font-family:'Noto Sans KR',sans-serif;font-weight:200;font-size:34px;letter-spacing:10px;color:#222}
 .mb-sub{left:52px;top:714px;font-size:10px;letter-spacing:3px;color:#8a867c}
 .mbp{position:absolute;left:748px;top:80px;width:335px;border-left:1px solid #cfcabd;padding-left:22px;box-sizing:border-box}
 .mbp h4{margin:0 0 10px;font-size:10px;letter-spacing:3px;font-weight:500;color:#777}
 .mbp .it{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #ddd8cc}
-.mbp .it .n{flex:0 0 20px;height:20px;border-radius:50%;background:#e8b23a;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;margin-top:2px}
+.mbp .it .n{flex:0 0 22px;height:22px;border-radius:50%;background:#efece6;color:#111;font-size:12px;font-weight:500;text-align:center;line-height:22px;margin-top:1px}
 .ptool .mbrow{display:flex;align-items:center;gap:8px;margin:0;padding:4px 0;font-size:12px;color:#333;cursor:pointer;border-bottom:1px solid #eee}
 .ptool .mbrow input[type=checkbox]{width:16px;height:16px;padding:0;flex:0 0 16px;margin:0}
 .ptool .mbrow .mbth{width:34px;height:34px;flex:0 0 34px;border:1px solid #ddd;border-radius:3px;overflow:hidden;background:#f3f1ea}
 .ptool .mbrow .mbth img{width:100%;height:100%;object-fit:cover;display:block}
 .ptool .mbrow .mbtx{flex:1;min-width:0;line-height:1.35}.ptool .mbrow .mbtx .hint{display:block;margin:0}
 .ptool .mbrow .btn{flex:0 0 auto;width:auto;padding:2px 8px}
-.mbp .g{font-size:9px;letter-spacing:1.5px;color:#a08a4a;font-weight:500}.mbp .p{font-size:12.5px;font-weight:700;color:#222;margin:1px 0}.mbp .c{font-size:10.5px;color:#555;line-height:1.5}
+.mbp .g{font-size:9px;letter-spacing:1.5px;color:#777;font-weight:400}.mbp .p{font-size:12.5px;font-weight:700;color:#222;margin:1px 0}.mbp .c{font-size:10.5px;color:#555;line-height:1.5}
 .ap-nm{flex:1;min-width:0}.ap-nm b{display:block;font-size:13px;line-height:1.25}.ap-nm span{display:block;font-size:10px;color:#666;line-height:1.4}
 .ap-nm .no1{display:inline-block;background:#e8b23a;color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px;font-size:11px;font-weight:700;margin-right:5px}
 .ap-memo{width:190px;border-left:1px dotted #ccc;padding-left:10px;font-size:10px;line-height:1.45;color:#444;white-space:pre-wrap;align-self:stretch;display:flex;align-items:center}
@@ -349,6 +350,7 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
   <input type="file" id="pageFile" accept="image/*" multiple hidden>
   <input type="file" id="apFile" accept="image/*" multiple hidden>
   <input type="file" id="cpFile" accept="image/*" hidden>
+  <input type="file" id="mbFile" accept="image/*" hidden>
   <main id="viewLib" hidden>
     <div class="toolbar">
       <input id="q" placeholder="검색 (브랜드·제품명·번호·색상·메모)">
@@ -2191,7 +2193,7 @@ document.addEventListener('click',function(e){
 });
 /* ════════ 매트리얼 보드 (마감재 요약 · 자동 배치) ════════ */
 var MB_MAX=7;
-var MB_SLOTS=[{x:70,y:80,w:190,h:170,r:-.5,s:'L'},{x:510,y:100,w:170,h:150,r:.5,s:'R'},{x:110,y:300,w:150,h:120,r:.4,s:'L'},{x:530,y:300,w:150,h:110,r:-.5,s:'R'},{x:90,y:470,w:100,h:100,r:-.4,s:'L'},{x:500,y:470,w:110,h:100,r:.4,s:'R'}];
+var MB_SLOTS=[{x:80,y:80,w:200,h:170,r:-.8,s:'L'},{x:488,y:100,w:190,h:150,r:.8,s:'R'},{x:122,y:300,w:160,h:120,r:.6,s:'L'},{x:506,y:300,w:170,h:110,r:-.7,s:'R'},{x:110,y:470,w:110,h:100,r:-.5,s:'L'},{x:476,y:470,w:120,h:100,r:.6,s:'R'}];
 function mbKey(sn){return sn.material_id||JSON.stringify([sn.brand,sn.product_name,sn.code,sn.color_name])}
 function mbCands(){
   var seen={},out=[];
@@ -2211,12 +2213,13 @@ function mbItems(pg){
   if(hi<0) list.forEach(function(x,i){if(hi<0&&/바닥|마루/.test((x.sn.list_group||'')+(x.sn.category||'')))hi=i});
   if(hi<0) hi=0;
   if(list.length&&hi>0){var h=list.splice(hi,1)[0]; list.unshift(h)}
+  var imgs=mb.img||{}; list.forEach(function(x){x.photo=imgs[x.key]||null});
   var hero=list.shift();   // 큰 샘플
   list.sort(function(a,b){return (a.kind==='product'?1:0)-(b.kind==='product'?1:0)});   // 제품류는 작은 칸으로
   return hero?[hero].concat(list):[];
 }
 function mbSw(it,r,extra){
-  var sn=it.sn, im=sn.photo_path?'<img data-path="'+esc(sn.photo_path)+'" alt="" draggable="false">':'<div class="ph">'+esc(sn.product_name||sn.code||'')+'</div>';
+  var sn=it.sn, ph=it.photo||sn.photo_path, im=ph?'<img data-path="'+esc(ph)+'" alt="" draggable="false">':'<div class="ph">'+esc(sn.product_name||sn.code||'')+'</div>';
   return '<div class="a mbsw" style="left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px'+(r.r?';transform:rotate('+r.r+'deg)':'')+'">'+im+'</div>';
 }
 function mbCat(sn){return sn.category||sn.list_group||''}
@@ -2231,7 +2234,7 @@ function mboardHTML(pg){
     +'<div class="a mbln" style="left:385px;top:44px;width:1px;height:30px"></div><div class="a mbl" style="left:315px;top:14px;width:140px;text-align:center"><b>'+esc(mbCat(its[0].sn).toUpperCase())+'</b>'+esc(mbName(its[0].sn))+'</div>';
   its.slice(1).forEach(function(it,i){
     var S=MB_SLOTS[i]; if(!S) return;
-    var lx=S.s==='L'?S.x:S.x+22, lw=S.s==='L'?Math.max(84,Math.min(S.w+30,244-S.x)):Math.min(S.w+30,200);
+    var lx=S.s==='L'?S.x:Math.max(S.x+22,534), lw=S.s==='L'?Math.max(84,Math.min(S.w+30,244-S.x)):Math.min(S.w+30,200);
     h+=mbSw(it,S)+'<div class="mbno" style="left:'+(S.s==='L'?S.x-10:S.x+S.w-10)+'px;top:'+(S.y-10)+'px">'+(i+2)+'</div>'
       +'<div class="a mbl" style="left:'+lx+'px;top:'+(S.y+S.h+7)+'px;width:'+lw+'px"><b>'+esc(mbCat(it.sn).toUpperCase())+'</b>'+esc(mbName(it.sn))+'</div>';
   });
@@ -2253,12 +2256,21 @@ function mboardTool(pg){
       h+='<label class="mbrow"><input type="checkbox" data-mbck="'+esc(c.key)+'"'+(on?' checked':'')+'>'
        +'<span class="mbth">'+(c.sn.photo_path?'<img data-path="'+esc(c.sn.photo_path)+'" alt="">':'')+'</span>'
        +'<span class="mbtx">'+esc(mbName(c.sn))+'<span class="hint">'+esc([mbCat(c.sn),c.sn.color_name,c.space].filter(Boolean).join(' · '))+'</span></span>'
-       +(on?'<button type="button" class="btn sm" data-mbhero="'+esc(c.key)+'" title="큰 샘플로 지정"'+(c.key===hero?' style="background:#e8b23a;color:#fff"':'')+'>★</button>':'')+'</label>';
+       +(on?'<button type="button" class="btn sm" data-mbimg="'+esc(c.key)+'" title="이 보드에서만 쓸 사진으로 교체">'+((mb.img&&mb.img[c.key])?'사진 교체됨':'사진 교체')+'</button>'+((mb.img&&mb.img[c.key])?'<button type="button" class="btn sm" data-mbimgx="'+esc(c.key)+'" title="라이브러리 사진으로 되돌리기">↺</button>':'')+'<button type="button" class="btn sm" data-mbhero="'+esc(c.key)+'" title="큰 샘플로 지정"'+(c.key===hero?' style="background:#e8b23a;color:#fff"':'')+'>★</button>':'')+'</label>';
     });
   });
   return h+'<div class="bt" style="margin-top:8px"><button class="btn sm" id="mbClear">전체 해제</button></div>';
 }
 function mbSave(pg,mb){pg.extra=pg.extra||{};pg.extra.mb=mb;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();touchProject()}
+async function mbUpload(file){
+  var pg=curPage(), key=P.mbImgKey; if(!pg||pg.kind!=='mboard'||!key||!file) return;
+  try{
+    var r=await prepImage(file,2000,'image/jpeg',0.9), path=await uploadBlob(r.blob,'mboard');
+    var mb=JSON.parse(JSON.stringify((pg.extra&&pg.extra.mb)||{keys:[]})); mb.img=mb.img||{}; mb.img[key]=path;
+    mbSave(pg,mb); toast('이 보드용 사진으로 교체했습니다');
+  }catch(e){toast('사진 교체 실패: '+e.message)}
+}
+$('mbFile').onchange=function(){var f=this.files[0];this.value='';if(f)mbUpload(f)};
 async function addMBoardPage(){
   if(P.pages.some(function(x){return x.kind==='mboard'})){toast('이미 들어 있습니다');return}
   var fs=P.pages.filter(function(x){return x.kind==='space'})[0], idx=fs?P.pages.indexOf(fs):P.pages.length;
@@ -2279,6 +2291,8 @@ document.addEventListener('click',function(e){
   var el;
   if((el=t.closest('[data-mbhero]'))){var mb=JSON.parse(JSON.stringify((pg.extra&&pg.extra.mb)||{keys:[]}));mb.hero=el.getAttribute('data-mbhero');mbSave(pg,mb);return}
   if(t.closest('#mbClear')){mbSave(pg,{keys:[],hero:null});return}
+  if((el=t.closest('[data-mbimg]'))){P.mbImgKey=el.getAttribute('data-mbimg');e.preventDefault();$('mbFile').click();return}
+  if((el=t.closest('[data-mbimgx]'))){var mb2=JSON.parse(JSON.stringify((pg.extra&&pg.extra.mb)||{keys:[]}));if(mb2.img)delete mb2.img[el.getAttribute('data-mbimgx')];mbSave(pg,mb2);return}
 });
 document.addEventListener('change',function(e){
   var el=e.target, pg=curPage(); if(!el||!el.getAttribute||!pg||pg.kind!=='mboard') return;
