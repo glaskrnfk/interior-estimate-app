@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>관리자 – 자재 & 노무비 관리</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%231f2328'/%3E%3Cpolygon%20points='32%2C9%2013%2C40%2051%2C40'%20fill='%23e8b23a'/%3E%3Cg%20stroke='%23e8b23a'%20stroke-width='3.2'%20stroke-linecap='round'%20opacity='.85'%3E%3Cline%20x1='20'%20y1='48'%20x2='17'%20y2='56'/%3E%3Cline%20x1='32'%20y1='48'%20x2='32'%20y2='56'/%3E%3Cline%20x1='44'%20y1='48'%20x2='47'%20y2='56'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%232b2f36'/%3E%3Cpolygon%20points='21%2C8%206%2C35%2036%2C35'%20fill='%23e8b23a'/%3E%3Crect%20x='33'%20y='42'%20width='7'%20height='15'%20rx='1.5'%20fill='%23f4efe4'/%3E%3Crect%20x='43'%20y='32'%20width='7'%20height='25'%20rx='1.5'%20fill='%23f4efe4'/%3E%3Crect%20x='53'%20y='22'%20width='7'%20height='35'%20rx='1.5'%20fill='%23e8b23a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5584,6 +5584,13 @@ function renderFixedSection(bucket, listId, totId) {
     totEl.innerHTML = '&#8361; ' + total.toLocaleString();
 }
 
+var _varFilter = { kind: 'all', cat: '' }, _varCatList = [];
+function setVarKind(k) { _varFilter = { kind: k, cat: '' }; renderVarSection(); }
+function setVarCatIdx(i) {
+    var c = _varCatList[i]; if (c === undefined) return;
+    _varFilter.cat = (_varFilter.cat === c) ? '' : c;      /* 같은 걸 다시 누르면 해제 */
+    renderVarSection();
+}
 function renderVarSection() {
     var items = _expenseCache.filter(function(x){
         return x.bucket === 'biz_var' || x.bucket === 'personal' || x.bucket === 'income';
@@ -5599,6 +5606,43 @@ function renderVarSection() {
 
     var bizTotal = 0, persTotal = 0, incTotal = 0;
     var html = '';
+
+    /* ── 보기 필터: 구분(전체/사업/개인/수입) + 카테고리별 합계 ── */
+    var f = _varFilter, KIND = { biz: 'biz_var', personal: 'personal', income: 'income' };
+    var catMap = {}, catList = [];
+    items.forEach(function(x) {
+        if (f.kind !== 'all' && KIND[f.kind] !== x.bucket) return;
+        if (f.kind !== 'income' && x.bucket === 'income') return;      /* 수입은 '수입' 보기에서만 카테고리 집계 */
+        var c = (x.category || '').trim() || '(미분류)';
+        if (!catMap[c]) { catMap[c] = { sum: 0, n: 0 }; catList.push(c); }
+        catMap[c].sum += Number(x.amount) || 0; catMap[c].n++;
+    });
+    catList.sort(function(a, b) { return catMap[b].sum - catMap[a].sum; });
+    _varCatList = catList;
+    if (f.cat && !catMap[f.cat]) f.cat = '';
+    var pass = function(it) {
+        if (f.kind !== 'all' && KIND[f.kind] !== it.bucket) return false;
+        if (f.cat && ((it.category || '').trim() || '(미분류)') !== f.cat) return false;
+        return true;
+    };
+    var shownSum = 0, shownCnt = 0, shownRows = 0;
+    var kindBtn = function(k, label, col) {
+        var on = f.kind === k;
+        return '<button onclick="setVarKind(\'' + k + '\')" style="border:1px solid ' + col + ';background:' + (on ? col : '#fff') + ';color:' + (on ? '#fff' : col) + ';border-radius:99px;padding:3px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">' + label + '</button>';
+    };
+    var chipHtml = catList.map(function(c, i) {
+        var on = f.cat === c;
+        return '<button onclick="setVarCatIdx(' + i + ')" title="이 카테고리만 보기" style="border:1px solid ' + (on ? '#0f766e' : '#d6dde6') + ';background:' + (on ? '#0f766e' : '#f8fafc') + ';color:' + (on ? '#fff' : '#334155') + ';border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit">' +
+            escHtml(c) + ' <b style="font-weight:800">&#8361;' + catMap[c].sum.toLocaleString() + '</b> <span style="opacity:.65">' + catMap[c].n + '건</span></button>';
+    }).join('');
+    var filterBar = '';
+    if (items.length) {
+        filterBar = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+            '<span style="font-size:11.5px;color:#64748b;font-weight:700;margin-right:2px">보기</span>' +
+            kindBtn('all', '전체', '#475569') + kindBtn('biz', '사업', '#1d4ed8') + kindBtn('personal', '개인', '#7c3aed') + kindBtn('income', '수입', '#059669') + '</div>' +
+            (chipHtml ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + chipHtml + '</div>' : '') +
+            '<div id="var-filter-sum" style="font-size:12px;color:#0f766e;font-weight:700;margin-bottom:8px"></div>';
+    }
 
     if (!items.length) {
         html = '<div style="text-align:center;color:#bbb;padding:16px;font-size:12px">이달 내역이 없습니다.</div>';
@@ -5632,6 +5676,9 @@ function renderVarSection() {
                 badgeText  = '개인';
                 persTotal += amt;
             }
+            if (!pass(item)) return;                           /* 필터에 안 맞으면 목록에서만 제외 (월 합계는 위에서 이미 계산) */
+            if (item.bucket === 'income') { if (f.kind === 'income') { shownSum += amt; shownCnt++; } } else { shownSum += amt; shownCnt++; }
+            shownRows++;
             var badge = '<span style="' + badgeStyle + ';padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700">' + badgeText + '</span>';
             var amtColor = item.bucket === 'income' ? '#059669' : 'inherit';
             var amtPrefix = item.bucket === 'income' ? '+&#8361; ' : '&#8361; ';
@@ -5639,7 +5686,7 @@ function renderVarSection() {
                 '<tr>' +
                 '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8;color:#888;white-space:nowrap">' + (item.expense_date||'—') + '</td>' +
                 '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8">' + badge + '</td>' +
-                '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8;color:#888">' + (item.bucket === 'site' ? escHtml(_estTitle(item.estimate_id)) + '<div style="font-size:10.5px;color:#b45309">' + escHtml((item.process||'공정 미지정') + ' · ' + (item.cost_type||'')) + '</div>' : escHtml(item.category||'')) + '</td>' +
+                '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8;color:#888">' + (item.bucket === 'site' ? escHtml(_estTitle(item.estimate_id)) + '<div style="font-size:10.5px;color:#b45309">' + escHtml((item.process||'공정 미지정') + ' · ' + (item.cost_type||'')) + '</div>' : (function(){ var cc=(item.category||'').trim()||'(미분류)', ci=_varCatList.indexOf(cc); return '<span onclick="setVarCatIdx('+ci+')" title="이 카테고리만 보기" style="cursor:pointer;border-bottom:1px dotted #94a3b8">'+escHtml(item.category||'')+'</span>'; })()) + '</td>' +
                 '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8">' + escHtml(item.name) + (item.memo ? '<span style="color:#aaa;font-size:11px;margin-left:6px">' + escHtml(item.memo) + '</span>' : '') + '</td>' +
                 '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8;text-align:right;font-weight:700;color:' + amtColor + '">' + amtPrefix + amt.toLocaleString() + '</td>' +
                 '<td style="padding:6px 8px;border-bottom:1px solid #f0f4f8;text-align:center;white-space:nowrap">' +
@@ -5650,7 +5697,16 @@ function renderVarSection() {
         html += '</tbody></table>';
     }
 
-    el.innerHTML = html;
+    el.innerHTML = filterBar + html;
+    if (items.length) {
+        if (!shownRows) el.insertAdjacentHTML('beforeend', '<div style="text-align:center;color:#bbb;padding:14px;font-size:12px">조건에 맞는 내역이 없습니다.</div>');
+        var fs = document.getElementById('var-filter-sum');
+        if (fs) {
+            var kl = { all: '전체', biz: '사업', personal: '개인', income: '수입' }[f.kind];
+            fs.innerHTML = '&#128269; ' + kl + (f.cat ? ' &rsaquo; ' + escHtml(f.cat) : '') + ' ' + shownCnt + '건 &middot; ' + (f.kind === 'income' ? '수입' : '지출') + ' 합계 &#8361; ' + shownSum.toLocaleString() +
+                (f.kind !== 'all' || f.cat ? ' <a href="#" onclick="setVarKind(\'all\');return false" style="margin-left:8px;color:#64748b;font-weight:600;font-size:11.5px">필터 해제</a>' : '');
+        }
+    }
     if (siteT) siteT.innerHTML = '&#8361; ' + siteTotal.toLocaleString();
     if (bizT) bizT.innerHTML = '&#8361; ' + bizTotal.toLocaleString();
     if (perT) perT.innerHTML = '&#8361; ' + persTotal.toLocaleString();
