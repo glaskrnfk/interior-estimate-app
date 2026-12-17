@@ -1359,11 +1359,11 @@ function renderSide(){
    +'<div class="pgl">';
   var spShown=false, prevK='';
   P.pages.forEach(function(pg,i){
-    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro', isMb=pg.kind==='mboard', isSt=pg.kind==='site';
+    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro', isMb=pg.kind==='mboard', isDt=isDetailPg(pg), isSt=pg.kind==='site'||isDt;
     if((isSp||isMb)&&!spShown){h+='<button class="btn sm" id="sbAddWk" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 공사 범위 추가</button><div class="pgsec">마감재</div>'+(P.pages.some(function(x){return x.kind==="mboard"})?'':'<button class="btn sm" id="sbAddMb" style="width:100%;margin:0 0 8px;border-style:dashed;color:#666">+ 매트리얼 보드 (마감재 요약)</button>')+'';spShown=true}
     if(isAp&&prevK!=='appl'){h+='<div class="pgsec">가전 (공간별)</div>'}
     if(isSt&&prevK!=='site'){h+='<div class="pgsec">현장 도면 (스케치업)</div>'}
-    prevK=pg.kind;
+    prevK=isSt?'site':pg.kind;
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
       +((isIn||isMb)?'<span class="ops"><span data-pgdel="'+pg.id+'" title="이 프로젝트에서 빼기">✕</span></span>':'')
       +((isSp||isWk||isAp||isSt)?'<span class="ops">'+(pg.kind!=='scope'?'<span data-pgdup="'+pg.id+'" title="복제">⧉</span>':'')+'<span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
@@ -1375,7 +1375,7 @@ function renderSide(){
     var on=pg.id===P.pageId;
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(P.pages.length+i+1)+'</span><span class="nm">'+esc(pg.title)+(pg.n>1?' ('+(pg.idx+1)+'/'+pg.n+')':'')+'</span></div>';
   });
-  h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button><button class="btn sm" id="sbAddSt" style="margin-top:6px;width:100%">+ 현장 도면 페이지 추가</button>'
+  h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button><button class="btn sm" id="sbAddSt" style="margin-top:6px;width:100%">+ 현장 도면 페이지 추가</button><button class="btn sm" id="sbAddDt" style="margin-top:6px;width:100%">+ 상세도 추가 (시공 포인트)</button>'
    +'<button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
   if(!P.pages.length) h+='<button class="btn sm" id="sbReseed" style="margin-top:8px;width:100%">기본 페이지 만들기</button>';
   $('pside').innerHTML=h; hydrateImages($('pside'));
@@ -1709,8 +1709,8 @@ $('pgSave').onclick=async function(){
 };
 async function movePage(id,dir){
   var i=P.pages.map(function(x){return x.id}).indexOf(id), j=dir==='up'?i-1:i+1;
-  var secOf=function(k){return k==='space'?'s':k==='appl'?'a':k==='intro'?'i':k==='mboard'?'m':k==='site'?'t':'w'};
-  if(j<1||j>=P.pages.length||secOf(P.pages[j].kind)!==secOf(P.pages[i].kind)) return;   // 표지(0번)는 고정, 같은 구역 안에서만 이동
+  var secOf=function(x){var k=x.kind;return k==='space'?'s':k==='appl'?'a':k==='intro'?'i':k==='mboard'?'m':(k==='site'||isDetailPg(x))?'t':'w'};
+  if(j<1||j>=P.pages.length||secOf(P.pages[j])!==secOf(P.pages[i])) return;   // 표지(0번)는 고정, 같은 구역 안에서만 이동
   var a=P.pages[i], b=P.pages[j], t=a.sort; a.sort=b.sort; b.sort=t;
   P.pages.sort(function(x,y){return x.sort-y.sort}); renderProject();
   try{await rest('PATCH','pages',{query:'id=eq.'+a.id,body:{sort:a.sort}});await rest('PATCH','pages',{query:'id=eq.'+b.id,body:{sort:b.sort}});touchProject()}
@@ -2390,7 +2390,7 @@ function siteTool(pg){
     h+='<div class="bt"><button class="btn sm" id="stAddCell"'+(ks.length>=3?' disabled':'')+'>＋ 이미지 칸 추가 ('+ks.length+'/3)</button><button class="btn sm" id="stDelCell"'+(ks.length<=1?' disabled':'')+'>− 마지막 칸 빼기</button></div>'
      +'<label style="margin-top:8px">시공 포인트 (한 줄에 하나씩 · 번호 자동)</label><textarea id="stPts" rows="5" placeholder="예: 유리블록 하부 레벨 확인 후 시공">'+esc(s.pts||'')+'</textarea>';
   }
-  h+='<div class="bt" style="margin-top:8px"><button class="btn sm pri" id="stAddDet">＋ 같은 공간에 상세 페이지 추가</button>'+(det?'':'<span class="hint">디테일·시공 포인트 도면용 다음 장이 만들어집니다</span>')+'</div>';
+  if(!det) h+='<div class="hint" style="margin-top:8px">디테일·시공 포인트 도면은 사이드바의 <b>+ 상세도 추가</b>로 따로 만드세요.</div>';
   return h;
 }
 async function stAddFile(file){
@@ -2436,6 +2436,18 @@ function stDimFix(pg){
     if(im.complete&&im.naturalWidth) done(); else{im.addEventListener('load',done);im.addEventListener('error',done)}
   });
 }
+async function addDetailPage(){
+  var sp=P.pages.filter(function(x){return x.kind==='space'})[0];
+  var nm=prompt('상세도를 만들 공간 이름 (예: 주방, 거실, 안방)',sp?sp.title:'주방'); if(!nm) return; nm=norm(nm); if(!nm) return;
+  var idx=P.pages.length; P.pages.forEach(function(x,i){if(x.kind==='site'||isDetailPg(x)) idx=i+1});
+  var t=new Date(), ds=t.getFullYear()+'.'+pad2(t.getMonth()+1)+'.'+pad2(t.getDate());
+  try{
+    var np=await createPageAt({kind:'work',title:nm+' 상세도',subtitle:'DETAIL DRAWING',extra:{proc:'detail',rdate:ds,items:[],desc:''}},idx);
+    P.pageId=np.id; P.wsel=null; P.wdraw=false; touchProject(); renderProject();
+    toast('상세 이미지를 넣은 뒤 영역을 그려 시공 포인트를 적어 주세요');
+  }catch(e){toast('상세도 추가 실패: '+e.message)}
+}
+document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#sbAddDt')) addDetailPage()});
 async function addSitePage(detailOf){
   var title,sub,ref;
   if(detailOf){title=detailOf.title;sub=detailOf.subtitle||'';var g=stGrp(detailOf);ref=g[g.length-1]||detailOf}
@@ -2661,7 +2673,9 @@ var PROCS=[
   {k:'floor',n:'바닥재',en:'FLOORING',c:'#b5895a'},{k:'furn',n:'가구',en:'FURNITURE',c:'#3d4f7a'}
 ];
 var ST_LBL={in:'● 포함',out:'제외',part:'◐ 일부','':'—'};
-function procOf(k){return PROCS.filter(function(p){return p.k===k})[0]||PROCS[0]}
+var DETAIL_PROC={k:'detail',n:'상세도',en:'DETAIL DRAWING',c:'#d9534f'};
+function procOf(k){return k==='detail'?DETAIL_PROC:(PROCS.filter(function(p){return p.k===k})[0]||PROCS[0])}
+function isDetailPg(pg){return !!pg&&pg.kind==='work'&&!!pg.extra&&pg.extra.proc==='detail'}
 function isWorkKind(k){return k==='scope'||k==='work'}
 var WK={px:40,py:128,pw:644,ph:496,CW:180};
 var PAL=['#d9534f','#3fa34d','#e8a21b','#3b82c4','#8e6bbf','#777777'];
@@ -2765,12 +2779,12 @@ function itemDomHTML(pg,it,n,edit,pr){
   return h;
 }
 function workHTML(pg,idx,total,edit){
-  var ex=pg.extra||{}, pr=procOf(ex.proc), its=wkItems(pg), plan=ex.plan||P.project.plan_path;
+  var ex=pg.extra||{}, pr=procOf(ex.proc), its=wkItems(pg), plan=ex.plan||(ex.proc==='detail'?null:P.project.plan_path), isDt=ex.proc==='detail';
   var rev=[ex.rev?'Rev.'+ex.rev:'',ex.rdate].filter(Boolean).join(' · ');
   var h='<div class="a s-title">'+esc(pg.title)+'</div><div class="a s-sub">'+esc((pg.subtitle||'').toUpperCase())+'</div>'+brandBlock()+'<div class="a s-rule"></div>'
    +(rev?'<div class="a wk-rev">'+esc(rev)+'</div>':'')
    +'<div class="a wk-plan'+(edit&&P.wdraw?' drawing':'')+'" id="wkPlan" style="left:'+WK.px+'px;top:'+WK.py+'px;width:'+planBox(pg).w+'px;height:'+planBox(pg).h+'px">'
-   +(plan?'<img data-path="'+esc(plan)+'" alt="" draggable="false">':'<div class="wk-empty">전체 도면이 없습니다<br>프로젝트 정보에서 등록하거나 "도면 바꾸기"를 눌러 주세요</div>')+'</div>';
+   +(plan?'<img data-path="'+esc(plan)+'" alt="" draggable="false">':(isDt?'<div class="wk-empty">상세도 이미지가 없습니다<br>아래 도구의 "상세 이미지 넣기"로 스케치업 이미지를 추가하세요</div>':'<div class="wk-empty">전체 도면이 없습니다<br>프로젝트 정보에서 등록하거나 "도면 바꾸기"를 눌러 주세요</div>'))+'</div>';
   var lines='', body='', nums=wkNums(pg);
   its.forEach(function(it){
     var own=ownerOf(pg,it);
@@ -2782,8 +2796,8 @@ function workHTML(pg,idx,total,edit){
   var lgh=lg.map(function(l,i){return used[i]&&l.n?'<span class="lgi"><i style="background:'+l.c+'"></i>'+esc(l.n)+'</span>':''}).join('');
   if(lgh) h+='<div class="a wk-lg">'+lgh+'</div>';
   var dHtml=ex.descHtml?cleanDesc(ex.descHtml):esc(ex.desc||'');
-  if(ex.desc||ex.descHtml||edit) h+='<div class="a wk-desc'+((ex.desc||ex.descHtml)?'':' empty')+'" style="'+descStyle(ex)+'">'+((ex.desc||ex.descHtml)?dHtml:'여기를 클릭해 이 공정의 전체 설명을 입력하세요')+'</div>';
-  h+='<div class="a s-foot">| '+esc((pr.en||'').toUpperCase())+' · SCOPE &amp; SPECIFICATION</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
+  if(ex.desc||ex.descHtml||edit) h+='<div class="a wk-desc'+((ex.desc||ex.descHtml)?'':' empty')+'" style="'+descStyle(ex)+'">'+((ex.desc||ex.descHtml)?dHtml:(isDt?'여기를 클릭해 이 공간의 시공 포인트 요약을 입력하세요':'여기를 클릭해 이 공정의 전체 설명을 입력하세요'))+'</div>';
+  h+='<div class="a s-foot">| '+esc((pr.en||'').toUpperCase())+(isDt?' · 시공 포인트':' · SCOPE &amp; SPECIFICATION')+'</div><div class="a s-pno">'+pad2(idx+1)+' / '+pad2(total)+'</div>';
   return h;
 }
 var DFONT={sans:"'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif",serif:"'Noto Serif KR','Batang','Nanum Myeongjo',serif"};
@@ -2909,10 +2923,10 @@ function workTool(pg){
     return h+'</div>';
   }
   var it=selItem(pg), pr=procOf(ex.proc);
-  h='<div class="rowf"><div><label>공정</label><select id="wkProc">'+PROCS.map(function(p){return '<option value="'+p.k+'"'+(p.k===ex.proc?' selected':'')+'>'+p.n+'</option>'}).join('')+'</select></div>'
+  h='<div class="rowf"><div><label>공정</label><select id="wkProc">'+(ex.proc==='detail'?PROCS.concat([DETAIL_PROC]):PROCS).map(function(p){return '<option value="'+p.k+'"'+(p.k===ex.proc?' selected':'')+'>'+p.n+'</option>'}).join('')+'</select></div>'
    +'<div><label>제목</label><input id="tbTitle" value="'+esc(pg.title)+'"></div><div><label>Rev.</label><input id="wkRev" value="'+esc(ex.rev||'')+'" placeholder="A"></div><div><label>날짜</label><input id="wkDate" value="'+esc(ex.rdate||'')+'" placeholder="2026.12.06"></div></div>'
    +'<div class="bt" style="margin-top:8px"><button class="btn sm'+(P.wdraw?' pri':'')+'" id="wkDraw">'+(P.wdraw?'도면에서 끌어서 영역 그리는 중… (R/Esc 취소)':'＋ 범위 영역 그리기 (R)')+'</button>'
-   +'<button class="btn sm" id="wkAddBox">＋ 시방 설명 박스</button><button class="btn sm" id="wkPlanPick">도면 바꾸기</button>'+(ex.plan?'<button class="btn sm" id="wkPlanReset">프로젝트 도면으로</button>':'')+'</div>'
+   +'<button class="btn sm" id="wkAddBox">＋ '+(ex.proc==='detail'?'시공 포인트 박스':'시방 설명 박스')+'</button><button class="btn sm" id="wkPlanPick">'+(ex.proc==='detail'?(ex.plan?'상세 이미지 교체':'상세 이미지 넣기'):'도면 바꾸기')+'</button>'+(ex.plan&&ex.proc!=='detail'?'<button class="btn sm" id="wkPlanReset">프로젝트 도면으로</button>':'')+'</div>'
    +'<div class="rowf" style="margin-top:6px"><div><label>도면 크기</label><select id="wkPs">'+[1,0.9,0.85,0.8,0.7].map(function(v){return '<option value="'+v+'"'+(planScale(pg)===v?' selected':'')+'>'+Math.round(v*100)+'%'+(v===1?' (기본)':'')+'</option>'}).join('')+'</select></div>'
    +'<div><label>연결선 모양</label><select id="wkLs"><option value="elbow"'+(ex.ls!=='straight'?' selected':'')+'>꺾은선 (점선)</option><option value="straight"'+(ex.ls==='straight'?' selected':'')+'>직선 (점선)</option></select></div></div>'
    +'<div class="hint" style="margin-top:4px">범위 영역은 선으로 설명 박스에 연결됩니다. 영역·박스는 끌어서 이동, 영역 모서리로 크기 조절. 설명 박스를 클릭하면 그 자리에서 바로 입력(Esc로 종료). R = 영역 그리기, Delete = 선택 삭제. <b>Shift+끌기 = 선택한 영역의 설명 박스를 같이 쓰는 새 영역</b> (여러 영역에 박스 1개).</div>';
