@@ -150,9 +150,12 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .st-info{right:40px;top:74px;font-size:9.5px;line-height:1.5;color:#555;text-align:right;letter-spacing:.5px}
 .st-cell{border:1px solid #b9b6ab;background:#fafafa;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .st-cell.sel{outline:2px solid #e8b23a;outline-offset:-2px}
-.st-cell img{max-width:calc(100% - 16px);max-height:calc(100% - 44px);object-fit:contain;display:block;margin-top:18px}
+.st-cell img{display:block;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none}
+.st-cell img.fit{max-width:calc(100% - 16px);max-height:calc(100% - 44px);object-fit:contain;margin-top:18px}
+.st-cell.pan{cursor:grab;touch-action:none}
+.st-cell.pan:active{cursor:grabbing}
 .st-tag{position:absolute;left:0;top:0;background:#222;color:#fff;font-size:11px;font-weight:700;padding:4px 12px;letter-spacing:1px;z-index:2}
-.st-cap{position:absolute;right:10px;bottom:6px;left:10px;text-align:right;font-size:10px;color:#666}
+.st-cap{position:absolute;right:0;bottom:0;background:rgba(255,255,255,.85);padding:2px 10px;font-size:10px;color:#444}
 .st-empty{color:#bbb;font-size:13px;border:2px dashed #ddd;border-radius:6px;padding:20px 40px;text-align:center}
 .st-pts{border:1px solid #b9b6ab;background:#fff;padding:44px 18px 14px;box-sizing:border-box;overflow:hidden}
 .st-pts ol{list-style:none;margin:0;padding:0}
@@ -1506,7 +1509,8 @@ function _renderStage(){
   var html=stageHTMLFor(pg,true);
   var warn=pg.kind==='space'?overflowWarn(pg):'';
   host.innerHTML='<div class="stage-outer" id="stageOuter"><div class="stage" id="stage">'+html+'</div></div>'+(warn?'<div class="warnbox">⚠ '+esc(warn)+'</div>':'');
-  fitStage(); hydrateImages($('stage'));
+  fitStage(); var _hp=hydrateImages($('stage'));
+  if(pg.kind==='site'&&_hp&&_hp.then) _hp.then(function(){stDimFix(pg)});
   if(pg.kind==='work') updDescWarn();
 }
 function fitStage(){
@@ -2329,14 +2333,25 @@ document.addEventListener('change',function(e){
 var ST_DEF=['3D 투시도','평면도','입면도','측면도'], ST_MAINK=['a','b','c','d'], ST_DETK=['e0','e1','e2'], ST_NOTE='※ 도면은 현장 상황에 따라 변경될 수 있음';
 function stToday(){var d=new Date();return d.getFullYear()+'.'+pad2(d.getMonth()+1)+'.'+pad2(d.getDate())}
 function stGet(pg){var s=(pg.extra&&pg.extra.st)||{};return s.mode?s:Object.assign({mode:'main'},s)}
-function stSet(pg){var e=pg.extra=pg.extra||{};var s=e.st=e.st||{mode:'main'};s.img=s.img||{};s.cap=s.cap||{};s.lbl=s.lbl||{};return s}
+function stSet(pg){var e=pg.extra=pg.extra||{};var s=e.st=e.st||{mode:'main'};s.img=s.img||{};s.cap=s.cap||{};s.lbl=s.lbl||{};s.dim=s.dim||{};s.view=s.view||{};s.fit=s.fit||{};return s}
 function stGrp(pg){return P.pages.filter(function(x){return x.kind==='site'&&x.title===pg.title})}
 function stKeys(pg){var s=stGet(pg);return s.mode==='detail'?ST_DETK.slice(0,Math.max(1,Math.min(3,s.dn||1))):ST_MAINK}
 function stLbl(pg,k){var s=stGet(pg);if(s.lbl&&s.lbl[k]!==undefined)return s.lbl[k];var i=ST_MAINK.indexOf(k);return i>=0?ST_DEF[i]:(k==='e0'?'DETAIL':k==='e1'?'DETAIL 2':'DETAIL 3')}
+function stImg(pg,k,w,h){
+  var s=stGet(pg), path=s.img&&s.img[k], d=s.dim&&s.dim[k], v=(s.view&&s.view[k])||{};
+  if(s.fit&&s.fit[k]==='contain') return '<img class="fit" data-path="'+esc(path)+'" alt="" draggable="false">';
+  var base='data-path="'+esc(path)+'" data-stk="'+k+'" alt="" draggable="false"';
+  if(!d||!d.w||!d.h) return '<img '+base+' style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover">';
+  var cw=w-2, ch=h-2, z=Math.max(1,Math.min(4,v.z||1)), cx=v.x!==undefined?v.x:.5, cy=v.y!==undefined?v.y:.5;
+  var b=Math.max(cw/d.w,ch/d.h)*z, rw=d.w*b, rh=d.h*b;
+  var L=Math.min(0,Math.max(cw-rw,cw/2-cx*rw)), T=Math.min(0,Math.max(ch-rh,ch/2-cy*rh));
+  return '<img '+base+' style="position:absolute;left:'+L.toFixed(2)+'px;top:'+T.toFixed(2)+'px;width:'+rw.toFixed(2)+'px;height:'+rh.toFixed(2)+'px">';
+}
 function stCell(pg,k,x,y,w,h,edit){
-  var s=stGet(pg), path=s.img&&s.img[k], cap=s.cap&&s.cap[k];
-  return '<div class="a st-cell'+(edit&&P.stSel===k?' sel':'')+'" data-stsel="'+k+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px"><span class="st-tag">'+esc(stLbl(pg,k))+'</span>'
-    +(path?'<img data-path="'+esc(path)+'" alt="" draggable="false">':'<div class="st-empty">이미지를 추가하세요</div>')
+  var s=stGet(pg), path=s.img&&s.img[k], cap=s.cap&&s.cap[k], pan=path&&!(s.fit&&s.fit[k]==='contain');
+  return '<div class="a st-cell'+(edit&&P.stSel===k?' sel':'')+(edit&&pan?' pan':'')+'" data-stsel="'+k+'" data-w="'+w+'" data-h="'+h+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px">'
+    +(path?stImg(pg,k,w,h):'<div class="st-empty">이미지를 추가하세요</div>')
+    +'<span class="st-tag">'+esc(stLbl(pg,k))+'</span>'
     +(cap?'<span class="st-cap">'+esc(cap)+'</span>':'')+'</div>';
 }
 function siteHTML(pg,edit){
@@ -2368,7 +2383,8 @@ function siteTool(pg){
     var on=P.stSel===k, path=s.img&&s.img[k];
     h+='<div class="wkedit" data-stsel="'+k+'" style="margin-top:8px;'+(on?'border-color:#e8b23a;background:#fffaf0':'')+'">'
      +'<div class="rowf"><div><label>칸 이름</label><input data-stl="'+k+'" value="'+esc(stLbl(pg,k))+'"></div><div><label>한 줄 설명 (선택)</label><input data-stc="'+k+'" value="'+esc((s.cap&&s.cap[k])||'')+'" placeholder="예: A방향 입면"></div></div>'
-     +'<div class="bt" style="margin-top:6px"><button class="btn sm" data-stimg="'+k+'">'+(path?'이미지 교체':'＋ 이미지 추가')+'</button>'+(path?'<button class="btn sm danger" data-stclr="'+k+'">이미지 비우기</button><span style="width:54px;height:40px;border:1px solid #ddd;border-radius:4px;overflow:hidden;background:#fff;display:inline-block"><img data-path="'+esc(path)+'" alt="" style="width:100%;height:100%;object-fit:contain"></span>':'')+'</div></div>';
+     +'<div class="bt" style="margin-top:6px"><button class="btn sm" data-stimg="'+k+'">'+(path?'이미지 교체':'＋ 이미지 추가')+'</button>'+(path?'<button class="btn sm" data-stfit="'+k+'" title="칸에 꽉 채우기 / 여백 두고 전체 보이게">'+((s.fit&&s.fit[k]==='contain')?'꽉 채우기로':'전체 보이게(여백)')+'</button>':'')+(path?'<button class="btn sm danger" data-stclr="'+k+'">이미지 비우기</button><span style="width:54px;height:40px;border:1px solid #ddd;border-radius:4px;overflow:hidden;background:#fff;display:inline-block"><img data-path="'+esc(path)+'" alt="" style="width:100%;height:100%;object-fit:contain"></span>':'')+'</div>'
+     +(path&&!(s.fit&&s.fit[k]==='contain')?'<div class="bt" style="margin-top:6px"><label style="margin:0;white-space:nowrap">확대</label><input type="range" data-stz="'+k+'" min="100" max="400" step="5" value="'+Math.round(((s.view&&s.view[k]&&s.view[k].z)||1)*100)+'" style="padding:0;border:0;flex:1;min-width:120px"><button class="btn sm" data-stview="'+k+'">위치·확대 초기화</button></div><div class="hint" style="margin-top:2px">화면의 이미지를 <b>끌어서</b> 보이는 위치를 옮길 수 있어요</div>':'')+'</div>';
   });
   if(det){
     h+='<div class="bt"><button class="btn sm" id="stAddCell"'+(ks.length>=3?' disabled':'')+'>＋ 이미지 칸 추가 ('+ks.length+'/3)</button><button class="btn sm" id="stDelCell"'+(ks.length<=1?' disabled':'')+'>− 마지막 칸 빼기</button></div>'
@@ -2383,10 +2399,43 @@ async function stAddFile(file){
   if(!/^image\//.test(file.type||'image/jpeg')){toast('이미지 파일만 가능합니다');return}
   try{
     var r=await prepImage(file,2400,'image/jpeg',0.92), path=await uploadBlob(r.blob,'site');
-    stSet(pg).img[k]=path; queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); touchProject(); toast('이미지를 넣었습니다');
+    var sw=stSet(pg); sw.img[k]=path; sw.dim[k]={w:r.w,h:r.h}; delete sw.view[k]; queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); touchProject(); toast('이미지를 넣었습니다');
   }catch(e){toast('이미지 실패: '+e.message)}
 }
 $('stFile').onchange=function(){var f=this.files[0];this.value='';if(f)stAddFile(f)};
+var _stDrag=null;
+document.addEventListener('pointerdown',function(e){
+  var pg=curPage(); if(!pg||pg.kind!=='site'||e.button>0||$('viewProject').hidden) return;
+  var cell=e.target.closest&&e.target.closest('#stage .st-cell'); if(!cell) return;
+  var im=cell.querySelector('img[data-stk]'); if(!im||!/px$/.test(im.style.width||'')) return;
+  _stDrag={k:cell.getAttribute('data-stsel'),im:im,x0:e.clientX,y0:e.clientY,L0:parseFloat(im.style.left),T0:parseFloat(im.style.top),
+    cw:(+cell.getAttribute('data-w'))-2,ch:(+cell.getAttribute('data-h'))-2,rw:parseFloat(im.style.width),rh:parseFloat(im.style.height),L:0,T:0,moved:false};
+  _stDrag.L=_stDrag.L0;_stDrag.T=_stDrag.T0; e.preventDefault();
+});
+document.addEventListener('pointermove',function(e){
+  var g=_stDrag; if(!g) return; var sc=P.scale||1;
+  var dx=(e.clientX-g.x0)/sc, dy=(e.clientY-g.y0)/sc; if(Math.abs(dx)+Math.abs(dy)>2) g.moved=true;
+  g.L=Math.min(0,Math.max(g.cw-g.rw,g.L0+dx)); g.T=Math.min(0,Math.max(g.ch-g.rh,g.T0+dy));
+  g.im.style.left=g.L+'px'; g.im.style.top=g.T+'px';
+});
+function stDragEnd(){
+  var g=_stDrag; _stDrag=null; if(!g||!g.moved) return;
+  var pg=curPage(); if(!pg||pg.kind!=='site') return;
+  var v=stSet(pg).view[g.k]=stSet(pg).view[g.k]||{};
+  v.x=+((g.cw/2-g.L)/g.rw).toFixed(4); v.y=+((g.ch/2-g.T)/g.rh).toFixed(4);
+  queueSave('pages',pg.id,{extra:pg.extra}); touchProject();
+}
+document.addEventListener('pointerup',stDragEnd); document.addEventListener('pointercancel',stDragEnd);
+function stDimFix(pg){
+  var s=stGet(pg), miss=[].filter.call(document.querySelectorAll('#stage img[data-stk]'),function(im){var d=s.dim&&s.dim[im.getAttribute('data-stk')];return !(d&&d.w)});
+  if(!miss.length) return;
+  var pending=miss.length, got=false;
+  miss.forEach(function(im){
+    var done=function(){ if(im.naturalWidth){stSet(pg).dim[im.getAttribute('data-stk')]={w:im.naturalWidth,h:im.naturalHeight};got=true}
+      if(--pending===0&&got&&curPage()===pg){queueSave('pages',pg.id,{extra:pg.extra});renderStage()} };
+    if(im.complete&&im.naturalWidth) done(); else{im.addEventListener('load',done);im.addEventListener('error',done)}
+  });
+}
 async function addSitePage(detailOf){
   var title,sub,ref;
   if(detailOf){title=detailOf.title;sub=detailOf.subtitle||'';var g=stGrp(detailOf);ref=g[g.length-1]||detailOf}
@@ -2415,6 +2464,8 @@ document.addEventListener('click',function(e){
   if(t.closest('#stAddCell')){var s=stSet(pg);if((s.dn||1)<3){s.dn=(s.dn||1)+1;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage()}return}
   if(t.closest('#stDelCell')){var s2=stSet(pg);if((s2.dn||1)>1){delete s2.img[ST_DETK[s2.dn-1]];delete s2.cap[ST_DETK[s2.dn-1]];delete s2.lbl[ST_DETK[s2.dn-1]];s2.dn--;if(P.stSel&&ST_DETK.indexOf(P.stSel)>=s2.dn)P.stSel=null;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage()}return}
   if((el=t.closest('[data-stimg]'))){P.stSel=el.getAttribute('data-stimg');e.preventDefault();$('stFile').click();return}
+  if((el=t.closest('[data-stfit]'))){var kf=el.getAttribute('data-stfit'),sf=stSet(pg);sf.fit[kf]=sf.fit[kf]==='contain'?'cover':'contain';queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();return}
+  if((el=t.closest('[data-stview]'))){var kv=el.getAttribute('data-stview');delete stSet(pg).view[kv];queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();return}
   if((el=t.closest('[data-stclr]'))){var k=el.getAttribute('data-stclr');delete stSet(pg).img[k];queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();return}
   if((el=t.closest('[data-stsel]'))){var id=el.getAttribute('data-stsel'); if(P.stSel!==id){P.stSel=id;renderTool();renderStage()}}
 });
@@ -2423,6 +2474,7 @@ document.addEventListener('input',function(e){
   var s=stSet(pg), a;
   if((a=el.getAttribute('data-stl'))!==null){s.lbl[a]=el.value}
   else if((a=el.getAttribute('data-stc'))!==null){s.cap[a]=el.value}
+  else if((a=el.getAttribute('data-stz'))!==null){var vv=s.view[a]=s.view[a]||{};vv.z=(+el.value||100)/100}
   else if(el.id==='stDate'){s.date=el.value}
   else if(el.id==='stNote'){s.note=el.value}
   else if(el.id==='stPts'){s.pts=el.value}
