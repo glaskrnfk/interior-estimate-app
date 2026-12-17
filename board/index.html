@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>마감재 보드</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%231f2328'/%3E%3Cpolygon%20points='32%2C9%2013%2C40%2051%2C40'%20fill='%23e8b23a'/%3E%3Cg%20stroke='%23e8b23a'%20stroke-width='3.2'%20stroke-linecap='round'%20opacity='.85'%3E%3Cline%20x1='20'%20y1='48'%20x2='17'%20y2='56'/%3E%3Cline%20x1='32'%20y1='48'%20x2='32'%20y2='56'/%3E%3Cline%20x1='44'%20y1='48'%20x2='47'%20y2='56'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='13'%20fill='%236b5844'/%3E%3Cpolygon%20points='21%2C8%206%2C35%2036%2C35'%20fill='%23e8b23a'/%3E%3Crect%20x='33'%20y='27'%20width='13'%20height='13'%20rx='2'%20fill='%23f1ebdd'/%3E%3Crect%20x='48'%20y='27'%20width='13'%20height='13'%20rx='2'%20fill='%23a9b79a'/%3E%3Crect%20x='33'%20y='43'%20width='13'%20height='13'%20rx='2'%20fill='%23c47a55'/%3E%3Crect%20x='48'%20y='43'%20width='13'%20height='13'%20rx='2'%20fill='%238a5a33'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@200;300;400;500;700&family=Noto+Serif:ital@1&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,19 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .ap-tile{width:84px;height:84px;flex:none;background:#f3f1ec;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
 .ap-tile img{width:100%;height:100%;object-fit:cover;display:block}
 .ap-tile .lbl{font-size:11px;color:#999;text-align:center;line-height:1.35;padding:4px}
+
+/* 현장 도면 (스케치업 이미지 · 현장 부착용) */
+.st-info{right:40px;top:74px;font-size:9.5px;line-height:1.5;color:#555;text-align:right;letter-spacing:.5px}
+.st-cell{border:1px solid #b9b6ab;background:#fafafa;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.st-cell.sel{outline:2px solid #e8b23a;outline-offset:-2px}
+.st-cell img{max-width:calc(100% - 16px);max-height:calc(100% - 44px);object-fit:contain;display:block;margin-top:18px}
+.st-tag{position:absolute;left:0;top:0;background:#222;color:#fff;font-size:11px;font-weight:700;padding:4px 12px;letter-spacing:1px;z-index:2}
+.st-cap{position:absolute;right:10px;bottom:6px;left:10px;text-align:right;font-size:10px;color:#666}
+.st-empty{color:#bbb;font-size:13px;border:2px dashed #ddd;border-radius:6px;padding:20px 40px;text-align:center}
+.st-pts{border:1px solid #b9b6ab;background:#fff;padding:44px 18px 14px;box-sizing:border-box;overflow:hidden}
+.st-pts ol{list-style:none;margin:0;padding:0}
+.st-pts li{display:flex;gap:9px;line-height:1.55;margin-bottom:9px;color:#222;word-break:keep-all}
+.st-no{flex:none;width:20px;height:20px;border-radius:50%;background:#d0021b;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;margin-top:1px}
 .mb-bg{left:0;top:0;width:1123px;height:794px;background:#efece6}
 .mbsw{position:absolute;overflow:hidden;background:#d8d3c6;box-shadow:1px 1px 0 rgba(0,0,0,.12),2px 2px 0 rgba(0,0,0,.14),3px 3px 0 rgba(0,0,0,.17),4px 6px 10px rgba(40,30,15,.30),12px 20px 30px rgba(40,30,15,.20)}
 .mbsw::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;box-shadow:inset 1px 1px 0 rgba(255,255,255,.5),inset -1px -1px 0 rgba(0,0,0,.18);background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.10) 100%)}
@@ -208,6 +221,8 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
   .print-page{width:1123px;height:793px;overflow:hidden;position:relative;page-break-after:always;break-after:page}
   .print-page:last-child{page-break-after:auto;break-after:auto}
   .print-page .stage{position:relative;transform:none!important;box-shadow:none}
+.print-page .st-empty,.print-page .st-cell.sel{outline:none!important}
+.print-page .st-empty{display:none!important}
 .print-page .apc.empty,.print-page .ap-edit,  .print-page .addslot,.print-page .imgph,.print-page .cap span.none,.print-page .imgbox:empty{display:none!important}
   .print-page .imgcell.sel{outline:none!important}
   .print-page .rz,.print-page .wk-empty,.print-page .wk-desc.empty{display:none!important}
@@ -352,6 +367,7 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
   <input type="file" id="apFile" accept="image/*" multiple hidden>
   <input type="file" id="cpFile" accept="image/*" hidden>
   <input type="file" id="mbFile" accept="image/*" hidden>
+  <input type="file" id="stFile" accept="image/*" hidden>
   <main id="viewLib" hidden>
     <div class="toolbar">
       <input id="q" placeholder="검색 (브랜드·제품명·번호·색상·메모)">
@@ -1338,14 +1354,16 @@ function renderSide(){
    +'<div class="sb-meta">'+esc(periodText(p))+'<span class="st '+st.c+'">'+st.t+'</span></div>'
    +'<div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" id="sbEdit">정보 수정</button><button class="btn sm" id="sbHome">프로젝트 목록</button></div>'
    +'<div class="pgl">';
-  var spShown=false, apShown=false;
+  var spShown=false, prevK='';
   P.pages.forEach(function(pg,i){
-    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro', isMb=pg.kind==='mboard';
+    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro', isMb=pg.kind==='mboard', isSt=pg.kind==='site';
     if((isSp||isMb)&&!spShown){h+='<button class="btn sm" id="sbAddWk" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 공사 범위 추가</button><div class="pgsec">마감재</div>'+(P.pages.some(function(x){return x.kind==="mboard"})?'':'<button class="btn sm" id="sbAddMb" style="width:100%;margin:0 0 8px;border-style:dashed;color:#666">+ 매트리얼 보드 (마감재 요약)</button>')+'';spShown=true}
-    if(isAp&&!apShown){h+='<div class="pgsec">가전 (공간별)</div>';apShown=true}
+    if(isAp&&prevK!=='appl'){h+='<div class="pgsec">가전 (공간별)</div>'}
+    if(isSt&&prevK!=='site'){h+='<div class="pgsec">현장 도면 (스케치업)</div>'}
+    prevK=pg.kind;
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
       +((isIn||isMb)?'<span class="ops"><span data-pgdel="'+pg.id+'" title="이 프로젝트에서 빼기">✕</span></span>':'')
-      +((isSp||isWk||isAp)?'<span class="ops">'+(pg.kind!=='scope'?'<span data-pgdup="'+pg.id+'" title="복제">⧉</span>':'')+'<span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
+      +((isSp||isWk||isAp||isSt)?'<span class="ops">'+(pg.kind!=='scope'?'<span data-pgdup="'+pg.id+'" title="복제">⧉</span>':'')+'<span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
     if(pg.kind==='cover'&&!P.pages.some(function(x){return x.kind==='intro'})) h+='<button class="btn sm" id="sbAddIn" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 맞춤가구 소개 페이지 (공통)</button>';
     if((pg.kind==='cover'&&!(P.pages[i+1]&&P.pages[i+1].kind==='intro'))||pg.kind==='intro') h+='<div class="pgsec">공사 범위</div>';
   });
@@ -1354,7 +1372,7 @@ function renderSide(){
     var on=pg.id===P.pageId;
     h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(P.pages.length+i+1)+'</span><span class="nm">'+esc(pg.title)+(pg.n>1?' ('+(pg.idx+1)+'/'+pg.n+')':'')+'</span></div>';
   });
-  h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button>'
+  h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button><button class="btn sm" id="sbAddSt" style="margin-top:6px;width:100%">+ 현장 도면 페이지 추가</button>'
    +'<button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
   if(!P.pages.length) h+='<button class="btn sm" id="sbReseed" style="margin-top:8px;width:100%">기본 페이지 만들기</button>';
   $('pside').innerHTML=h; hydrateImages($('pside'));
@@ -1406,9 +1424,12 @@ function _renderTool(){
   else if(pg.kind==='appl'){
     h=applTool(pg);
   }
+  else if(pg.kind==='site'){
+    h=siteTool(pg);
+  }
   h+='<div class="bt" style="margin-top:6px"><span class="sv" id="svStat"></span></div>';
   $('ptool').innerHTML=h;
-  if(pg.kind==='appl'||pg.kind==='mboard') hydrateImages($('ptool'));
+  if(pg.kind==='appl'||pg.kind==='mboard'||pg.kind==='site') hydrateImages($('ptool'));
 }
 
 /* ---- 스테이지(페이지 미리보기) ---- */
@@ -1684,7 +1705,7 @@ $('pgSave').onclick=async function(){
 };
 async function movePage(id,dir){
   var i=P.pages.map(function(x){return x.id}).indexOf(id), j=dir==='up'?i-1:i+1;
-  var secOf=function(k){return k==='space'?'s':k==='appl'?'a':k==='intro'?'i':k==='mboard'?'m':'w'};
+  var secOf=function(k){return k==='space'?'s':k==='appl'?'a':k==='intro'?'i':k==='mboard'?'m':k==='site'?'t':'w'};
   if(j<1||j>=P.pages.length||secOf(P.pages[j].kind)!==secOf(P.pages[i].kind)) return;   // 표지(0번)는 고정, 같은 구역 안에서만 이동
   var a=P.pages[i], b=P.pages[j], t=a.sort; a.sort=b.sort; b.sort=t;
   P.pages.sort(function(x,y){return x.sort-y.sort}); renderProject();
@@ -1692,7 +1713,7 @@ async function movePage(id,dir){
   catch(e){toast('순서 저장 실패: '+e.message)}
 }
 async function duplicatePage(id){
-  var pg=P.pages.filter(function(x){return x.id===id})[0]; if(!pg||(pg.kind!=='space'&&pg.kind!=='work'&&pg.kind!=='appl')) return;
+  var pg=P.pages.filter(function(x){return x.id===id})[0]; if(!pg||(pg.kind!=='space'&&pg.kind!=='work'&&pg.kind!=='appl'&&pg.kind!=='site')) return;
   flushSaves();
   try{
     var body={project_id:P.project.id,kind:pg.kind,title:(pg.title||'')+' (복사)',subtitle:pg.subtitle||'',sort:pg.sort+1,
@@ -2304,6 +2325,118 @@ document.addEventListener('change',function(e){
   if(!el.checked&&i>=0){ mb.keys.splice(i,1); if(mb.hero===k) mb.hero=null }
   mbSave(pg,mb);
 });
+/* ════════ 현장 도면 (스케치업 이미지 · 1페이지 4장 + 상세/시공 포인트 · 현장 부착용) ════════ */
+var ST_DEF=['3D 투시도','평면도','입면도','측면도'], ST_MAINK=['a','b','c','d'], ST_DETK=['e0','e1','e2'], ST_NOTE='※ 도면은 현장 상황에 따라 변경될 수 있음';
+function stToday(){var d=new Date();return d.getFullYear()+'.'+pad2(d.getMonth()+1)+'.'+pad2(d.getDate())}
+function stGet(pg){var s=(pg.extra&&pg.extra.st)||{};return s.mode?s:Object.assign({mode:'main'},s)}
+function stSet(pg){var e=pg.extra=pg.extra||{};var s=e.st=e.st||{mode:'main'};s.img=s.img||{};s.cap=s.cap||{};s.lbl=s.lbl||{};return s}
+function stGrp(pg){return P.pages.filter(function(x){return x.kind==='site'&&x.title===pg.title})}
+function stKeys(pg){var s=stGet(pg);return s.mode==='detail'?ST_DETK.slice(0,Math.max(1,Math.min(3,s.dn||1))):ST_MAINK}
+function stLbl(pg,k){var s=stGet(pg);if(s.lbl&&s.lbl[k]!==undefined)return s.lbl[k];var i=ST_MAINK.indexOf(k);return i>=0?ST_DEF[i]:(k==='e0'?'DETAIL':k==='e1'?'DETAIL 2':'DETAIL 3')}
+function stCell(pg,k,x,y,w,h,edit){
+  var s=stGet(pg), path=s.img&&s.img[k], cap=s.cap&&s.cap[k];
+  return '<div class="a st-cell'+(edit&&P.stSel===k?' sel':'')+'" data-stsel="'+k+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px"><span class="st-tag">'+esc(stLbl(pg,k))+'</span>'
+    +(path?'<img data-path="'+esc(path)+'" alt="" draggable="false">':'<div class="st-empty">이미지를 추가하세요</div>')
+    +(cap?'<span class="st-cap">'+esc(cap)+'</span>':'')+'</div>';
+}
+function siteHTML(pg,edit){
+  var s=stGet(pg), grp=stGrp(pg), gi=Math.max(0,grp.indexOf(pg)), top=124, H=620, body='';
+  if(s.mode==='detail'){
+    var ks=stKeys(pg), n=ks.length, W=690, G=12;
+    if(n===1) body+=stCell(pg,ks[0],40,top,W,H,edit);
+    else if(n===2){var h2=(H-G)/2;body+=stCell(pg,ks[0],40,top,W,h2,edit)+stCell(pg,ks[1],40,top+h2+G,W,h2,edit)}
+    else{var h1=Math.round((H-G)*0.54), h3=H-G-h1, w2=(W-G)/2;body+=stCell(pg,ks[0],40,top,W,h1,edit)+stCell(pg,ks[1],40,top+h1+G,w2,h3,edit)+stCell(pg,ks[2],40+w2+G,top+h1+G,w2,h3,edit)}
+    var lines=String(s.pts||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);
+    body+='<div class="a st-pts" style="left:742px;top:'+top+'px;width:341px;height:'+H+'px"><span class="st-tag">시공 포인트</span>'
+      +(lines.length?'<ol style="font-size:'+(lines.length>9?13:15)+'px">'+lines.map(function(t,i){return '<li><span class="st-no">'+(i+1)+'</span><span>'+esc(t)+'</span></li>'}).join('')+'</ol>':'<div class="st-empty" style="margin-top:20px">시공 포인트를 입력하세요</div>')+'</div>';
+  }else{
+    var W2=(1043-12)/2, H2=(H-12)/2;
+    ST_MAINK.forEach(function(k,i){body+=stCell(pg,k,40+(i%2)*(W2+12),top+Math.floor(i/2)*(H2+12),W2,H2,edit)});
+  }
+  return '<div class="a s-title">'+esc(pg.title)+'</div><div class="a s-sub">'+esc((pg.subtitle||'SITE DRAWING').toUpperCase())+' · 현장 도면 '+(gi+1)+'/'+grp.length+(s.mode==='detail'?' · 상세 / 시공 포인트':'')+'</div>'+brandBlock()
+    +'<div class="a st-info">'+esc(P.project.name||'')+'<br>'+esc(s.date!==undefined?s.date:'')+'</div><div class="a s-rule"></div>'
+    +body+'<div class="a s-foot">'+esc(s.note!==undefined?s.note:ST_NOTE)+'</div><div class="a s-pno">'+esc((pg.subtitle||'SITE').toUpperCase()+'-'+pad2(gi+1))+'</div>';
+}
+function siteTool(pg){
+  var s=stGet(pg), ks=stKeys(pg), det=s.mode==='detail';
+  var h='<div class="rowf"><div><label>공간 이름 (같은 이름끼리 1/2, 2/2로 묶임)</label><input id="tbTitle" value="'+esc(pg.title)+'"></div>'
+   +'<div><label>영문 부제 (도면 번호에도 사용)</label><input id="tbSub" value="'+esc(pg.subtitle||'')+'" placeholder="KITCHEN"></div>'
+   +'<div><label>날짜</label><input id="stDate" value="'+esc(s.date!==undefined?s.date:'')+'"></div>'
+   +'<div><label>하단 문구</label><input id="stNote" value="'+esc(s.note!==undefined?s.note:ST_NOTE)+'"></div></div>'
+   +'<div class="hint" style="margin-top:6px">'+(det?'상세 페이지: 큰 이미지 1장이 기본이고 최대 3장까지 늘릴 수 있어요.':'1페이지 4장: 3D · 평면 · 입면 · 측면. 스케치업에서 <b>이미지로 내보내기(PNG/JPG, 가로 2000px 이상)</b> 후 추가하세요.')+' 칸을 클릭해 선택하고 <b>Ctrl+V</b>로 붙여넣을 수도 있어요.</div>';
+  ks.forEach(function(k){
+    var on=P.stSel===k, path=s.img&&s.img[k];
+    h+='<div class="wkedit" data-stsel="'+k+'" style="margin-top:8px;'+(on?'border-color:#e8b23a;background:#fffaf0':'')+'">'
+     +'<div class="rowf"><div><label>칸 이름</label><input data-stl="'+k+'" value="'+esc(stLbl(pg,k))+'"></div><div><label>한 줄 설명 (선택)</label><input data-stc="'+k+'" value="'+esc((s.cap&&s.cap[k])||'')+'" placeholder="예: A방향 입면"></div></div>'
+     +'<div class="bt" style="margin-top:6px"><button class="btn sm" data-stimg="'+k+'">'+(path?'이미지 교체':'＋ 이미지 추가')+'</button>'+(path?'<button class="btn sm danger" data-stclr="'+k+'">이미지 비우기</button><span style="width:54px;height:40px;border:1px solid #ddd;border-radius:4px;overflow:hidden;background:#fff;display:inline-block"><img data-path="'+esc(path)+'" alt="" style="width:100%;height:100%;object-fit:contain"></span>':'')+'</div></div>';
+  });
+  if(det){
+    h+='<div class="bt"><button class="btn sm" id="stAddCell"'+(ks.length>=3?' disabled':'')+'>＋ 이미지 칸 추가 ('+ks.length+'/3)</button><button class="btn sm" id="stDelCell"'+(ks.length<=1?' disabled':'')+'>− 마지막 칸 빼기</button></div>'
+     +'<label style="margin-top:8px">시공 포인트 (한 줄에 하나씩 · 번호 자동)</label><textarea id="stPts" rows="5" placeholder="예: 유리블록 하부 레벨 확인 후 시공">'+esc(s.pts||'')+'</textarea>';
+  }
+  h+='<div class="bt" style="margin-top:8px"><button class="btn sm pri" id="stAddDet">＋ 같은 공간에 상세 페이지 추가</button>'+(det?'':'<span class="hint">디테일·시공 포인트 도면용 다음 장이 만들어집니다</span>')+'</div>';
+  return h;
+}
+async function stAddFile(file){
+  var pg=curPage(), k=P.stSel; if(!pg||pg.kind!=='site'||!file) return;
+  if(!k){toast('먼저 이미지를 넣을 칸을 선택하세요');return}
+  if(!/^image\//.test(file.type||'image/jpeg')){toast('이미지 파일만 가능합니다');return}
+  try{
+    var r=await prepImage(file,2400,'image/jpeg',0.92), path=await uploadBlob(r.blob,'site');
+    stSet(pg).img[k]=path; queueSave('pages',pg.id,{extra:pg.extra}); renderTool(); renderStage(); touchProject(); toast('이미지를 넣었습니다');
+  }catch(e){toast('이미지 실패: '+e.message)}
+}
+$('stFile').onchange=function(){var f=this.files[0];this.value='';if(f)stAddFile(f)};
+async function addSitePage(detailOf){
+  var title,sub,ref;
+  if(detailOf){title=detailOf.title;sub=detailOf.subtitle||'';var g=stGrp(detailOf);ref=g[g.length-1]||detailOf}
+  else{
+    var sp=P.pages.filter(function(x){return x.kind==='space'})[0];
+    var nm=prompt('현장 도면을 만들 공간 이름 (예: 주방, 거실, 안방)',sp?sp.title:'주방'); if(!nm) return; title=norm(nm); if(!title) return;
+    var m=P.pages.filter(function(x){return x.kind==='space'&&x.title===title})[0]; sub=m?(m.subtitle||''):'';
+    var all=P.pages.filter(function(x){return x.kind==='site'}); ref=all[all.length-1]||P.pages[P.pages.length-1];
+  }
+  var st=detailOf?{mode:'detail',dn:1,date:stToday(),img:{},cap:{},lbl:{},pts:''}:{mode:'main',date:stToday(),img:{},cap:{},lbl:{}};
+  try{
+    var r=await rest('POST','pages',{body:{project_id:P.project.id,kind:'site',title:title,subtitle:sub,sort:(ref?ref.sort:0)+1,extra:{st:st}},prefer:'return=representation'});
+    var pg=r&&r[0]; if(!pg) throw new Error('생성 실패');
+    P.pages.push(pg); P.pages.sort(function(a,b){return a.sort-b.sort});
+    var ch=[]; P.pages.forEach(function(x,i){var ns=(i+1)*10; if(x.sort!==ns){x.sort=ns;ch.push(x)}});
+    await Promise.all(ch.map(function(x){return rest('PATCH','pages',{query:'id=eq.'+x.id,body:{sort:x.sort}})}));
+    P.pageId=pg.id; P.stSel=null; touchProject(); renderProject();
+  }catch(e){toast('현장 도면 추가 실패: '+e.message+' (board/sql/07_site_drawing.sql 을 먼저 실행했는지 확인)')}
+}
+document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target:null, pg=curPage(); if(!t) return;
+  if(t.closest('#sbAddSt')){addSitePage(null);return}
+  if(!pg||pg.kind!=='site'||$('viewProject').hidden) return;
+  var el;
+  if(t.closest('#stAddDet')){flushSaves();addSitePage(pg);return}
+  if(t.closest('#stAddCell')){var s=stSet(pg);if((s.dn||1)<3){s.dn=(s.dn||1)+1;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage()}return}
+  if(t.closest('#stDelCell')){var s2=stSet(pg);if((s2.dn||1)>1){delete s2.img[ST_DETK[s2.dn-1]];delete s2.cap[ST_DETK[s2.dn-1]];delete s2.lbl[ST_DETK[s2.dn-1]];s2.dn--;if(P.stSel&&ST_DETK.indexOf(P.stSel)>=s2.dn)P.stSel=null;queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage()}return}
+  if((el=t.closest('[data-stimg]'))){P.stSel=el.getAttribute('data-stimg');e.preventDefault();$('stFile').click();return}
+  if((el=t.closest('[data-stclr]'))){var k=el.getAttribute('data-stclr');delete stSet(pg).img[k];queueSave('pages',pg.id,{extra:pg.extra});renderTool();renderStage();return}
+  if((el=t.closest('[data-stsel]'))){var id=el.getAttribute('data-stsel'); if(P.stSel!==id){P.stSel=id;renderTool();renderStage()}}
+});
+document.addEventListener('input',function(e){
+  var el=e.target, pg=curPage(); if(!el||!el.getAttribute||!pg||pg.kind!=='site'||$('viewProject').hidden) return;
+  var s=stSet(pg), a;
+  if((a=el.getAttribute('data-stl'))!==null){s.lbl[a]=el.value}
+  else if((a=el.getAttribute('data-stc'))!==null){s.cap[a]=el.value}
+  else if(el.id==='stDate'){s.date=el.value}
+  else if(el.id==='stNote'){s.note=el.value}
+  else if(el.id==='stPts'){s.pts=el.value}
+  else return;
+  queueSave('pages',pg.id,{extra:pg.extra}); renderStage();
+});
+document.addEventListener('paste',function(e){
+  var pg=curPage(); if(!pg||pg.kind!=='site'||$('viewProject').hidden||!e.clipboardData) return;
+  if([].some.call(document.querySelectorAll('.ov'),function(o){return !o.hidden})) return;
+  var tg=e.target; if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA')) return;
+  var its=e.clipboardData.items||[], f=null;
+  for(var k=0;k<its.length;k++){if(its[k].type.indexOf('image/')===0){f=its[k].getAsFile();if(f)break}}
+  if(!f) return; e.preventDefault(); stAddFile(f);
+});
 async function addIntroPage(){
   if(P.pages.some(function(x){return x.kind==='intro'})){toast('이미 들어 있습니다');return}
   var cv=P.pages.filter(function(x){return x.kind==='cover'})[0]; if(!cv){toast('표지가 없습니다');return}
@@ -2359,6 +2492,7 @@ function stageHTMLFor(pg,edit){
   if(pg.kind==='appl') return applHTML(pg,P.pages.indexOf(pg),total,!!edit);
   if(pg.kind==='intro') return introHTML(pg);
   if(pg.kind==='mboard') return mboardHTML(pg);
+  if(pg.kind==='site') return siteHTML(pg,!!edit);
   return '';
 }
 
