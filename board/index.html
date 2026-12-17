@@ -242,6 +242,8 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .wk-rev{right:40px;top:84px;font-size:10px;letter-spacing:1px;color:#777;text-align:right}
 .wk-plan{border:1px solid #cfcbbf;background:#fff;overflow:hidden}
 .wk-plan.drawing{cursor:crosshair;outline:2px solid var(--gold)}
+.wk-plan.psel{outline:2px solid var(--gold);outline-offset:-2px}
+.print-page .wk-plan.psel{outline:none!important}
 .wk-plan img{width:100%;height:100%;object-fit:contain;display:block}
 .wk-empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:#aaa;font-size:12px;line-height:1.7}
 .wk-lg{left:40px;top:630px;display:flex;gap:16px;font-size:11px;color:#333;line-height:16px}
@@ -2436,6 +2438,24 @@ function stDimFix(pg){
     if(im.complete&&im.naturalWidth) done(); else{im.addEventListener('load',done);im.addEventListener('error',done)}
   });
 }
+document.addEventListener('click',function(e){
+  var pg=curPage(); if(!isDetailPg(pg)||$('viewProject').hidden||P.wdraw) return;
+  var pl=e.target&&e.target.closest?e.target.closest('#wkPlan'):null; if(!pl||e.target.closest('.mk,.co')) return;
+  P.wplanSel=pg.id; pl.classList.add('psel');
+  toast((pg.extra&&pg.extra.plan)?'이 상태에서 Ctrl+V 하면 상세 이미지가 교체됩니다':'Ctrl+V 로 캡처 이미지를 붙여넣으세요');
+});
+document.addEventListener('paste',function(e){
+  var pg=curPage(); if(!isDetailPg(pg)||$('viewProject').hidden||!e.clipboardData) return;
+  if([].some.call(document.querySelectorAll('.ov'),function(o){return !o.hidden})) return;
+  var tg=e.target; if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||(tg.closest&&tg.closest('[contenteditable="true"]')))) return;
+  var its=e.clipboardData.items||[], f=null;
+  for(var k=0;k<its.length;k++){if(its[k].type.indexOf('image/')===0){f=its[k].getAsFile();if(f)break}}
+  if(!f) return; e.preventDefault();
+  var ex=pg.extra=pg.extra||{};
+  if(ex.plan&&P.wplanSel!==pg.id){toast('이미지를 바꾸려면 먼저 도면 영역을 클릭한 뒤 붙여넣으세요');return}
+  wkUpload(f,'plan').then(function(path){ex.plan=path;queueSave('pages',pg.id,{extra:ex});renderTool();renderStage();touchProject();toast('상세 이미지를 붙여넣었습니다')})
+    .catch(function(er){toast('이미지 실패: '+er.message)});
+});
 async function addDetailPage(){
   var sp=P.pages.filter(function(x){return x.kind==='space'})[0];
   var nm=prompt('상세도를 만들 공간 이름 (예: 주방, 거실, 안방)',sp?sp.title:'주방'); if(!nm) return; nm=norm(nm); if(!nm) return;
@@ -2783,8 +2803,8 @@ function workHTML(pg,idx,total,edit){
   var rev=[ex.rev?'Rev.'+ex.rev:'',ex.rdate].filter(Boolean).join(' · ');
   var h='<div class="a s-title">'+esc(pg.title)+'</div><div class="a s-sub">'+esc((pg.subtitle||'').toUpperCase())+'</div>'+brandBlock()+'<div class="a s-rule"></div>'
    +(rev?'<div class="a wk-rev">'+esc(rev)+'</div>':'')
-   +'<div class="a wk-plan'+(edit&&P.wdraw?' drawing':'')+'" id="wkPlan" style="left:'+WK.px+'px;top:'+WK.py+'px;width:'+planBox(pg).w+'px;height:'+planBox(pg).h+'px">'
-   +(plan?'<img data-path="'+esc(plan)+'" alt="" draggable="false">':(isDt?'<div class="wk-empty">상세도 이미지가 없습니다<br>아래 도구의 "상세 이미지 넣기"로 스케치업 이미지를 추가하세요</div>':'<div class="wk-empty">전체 도면이 없습니다<br>프로젝트 정보에서 등록하거나 "도면 바꾸기"를 눌러 주세요</div>'))+'</div>';
+   +'<div class="a wk-plan'+(edit&&P.wdraw?' drawing':'')+(edit&&isDt&&P.wplanSel===pg.id?' psel':'')+'" id="wkPlan" style="left:'+WK.px+'px;top:'+WK.py+'px;width:'+planBox(pg).w+'px;height:'+planBox(pg).h+'px">'
+   +(plan?'<img data-path="'+esc(plan)+'" alt="" draggable="false">':(isDt?'<div class="wk-empty">상세도 이미지가 없습니다<br>캡처한 뒤 <b>Ctrl+V</b>로 바로 붙여넣거나<br>아래 도구의 "상세 이미지 넣기"로 추가하세요</div>':'<div class="wk-empty">전체 도면이 없습니다<br>프로젝트 정보에서 등록하거나 "도면 바꾸기"를 눌러 주세요</div>'))+'</div>';
   var lines='', body='', nums=wkNums(pg);
   its.forEach(function(it){
     var own=ownerOf(pg,it);
