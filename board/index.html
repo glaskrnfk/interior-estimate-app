@@ -3290,7 +3290,36 @@ function odId(){return Math.random().toString(36).slice(2,8)}
 function odNew(type){
   var s=odStore();if(!s){toast('표지 페이지가 있어야 발주 리스트를 만들 수 있어요');return}
   var o={id:'o'+odId(),type:type,title:OD_TYPES[type].n,od:odToday(),rd:'',loss:20,prods:{},lines:[],rooms:[],subs:[],defBr:''};
-  s.list.push(o);odSave();P.pageId='order:'+o.id;P.odTab='in';renderProject();
+  s.list.push(o);var n=odAutoFill(o);odSave();P.pageId='order:'+o.id;P.odTab='in';renderProject();
+  toast(n?'공간 페이지에 등록된 마감재 '+n+'건을 불러왔습니다':'공간 페이지에 등록된 해당 마감재가 없어 빈 목록으로 만들었습니다');
+}
+/* 공간 페이지에 등록된 마감재를 발주 리스트로 자동 불러오기 (이미 불러온 칸은 건너뜀 · 입력값은 건드리지 않음) */
+var OD_RE={tile:/타일|포세린|도기질/,wall:/벽지|도배|실크|합지|천장지/,sani:/위생|도기|수전|양변기|세면|욕조|샤워|비데|악세서리|수건|휴지/};
+function odSlotHit(o,s){var sn=s.snapshot;if(!sn)return false;var t=[sn.category,sn.list_group,sn.product_name,s.label].join(' ');
+  if(o.type==='sani')return OD_RE.sani.test(t)&&!/타일/.test([sn.category,sn.list_group].join(' '));
+  return OD_RE[o.type].test(t)}
+function odProdFor(o,sn,spec){var mk=mbKey(sn),f=null;Object.keys(o.prods).forEach(function(k){if(o.prods[k].mk===mk)f=o.prods[k]});return f||odProdNew(o,sn,spec)}
+function odAutoFill(o){
+  var n=0;
+  P.pages.forEach(function(pg){
+    if(pg.kind!=='space')return;
+    var sl=P.slots.filter(function(x){return x.page_id===pg.id&&x.snapshot&&odSlotHit(o,x)}).sort(function(a,b){return (a.kind===b.kind?0:a.kind==='material'?-1:1)||a.sort-b.sort});
+    if(o.type==='wall'){
+      if(!sl.length)return;
+      var r=o.rooms.filter(function(x){return x.src===pg.id})[0];
+      if(!r){r={id:'r'+odId(),src:pg.id,sp:pg.title,w:'',l:'',hh:'',kw:'',kc:'',add:''};o.rooms.push(r);n++}
+      sl.forEach(function(x){var isC=/천장/.test([x.snapshot.category,x.snapshot.list_group,x.snapshot.product_name,x.label].join(' '));
+        var p=odProdFor(o,x.snapshot,x.spec);if(isC)p.use='ceil';
+        if(isC&&!r.kc)r.kc=p.id;else if(!isC&&!r.kw)r.kw=p.id});
+      return;
+    }
+    sl.forEach(function(x){
+      if(o.lines.some(function(l){return l.src===x.id}))return;
+      var p=odProdFor(o,x.snapshot,x.spec);
+      o.lines.push({id:'l'+odId(),src:x.id,sp:pg.title,it:o.type==='tile'?(x.label||''):'',k:p.id,w:'',h:'',ov:'',n:'1'});n++;
+    });
+  });
+  return n;
 }
 /* ---- 계산 (순수 함수) ---- */
 function odSpecDims(s){var m=/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/.exec(s||'');return m?[+m[1],+m[2]]:null}
@@ -3722,7 +3751,8 @@ function odView(){
      +'<div class="rowf"><div><label>업체명</label><input id="odCo" value="'+esc(I.co)+'"></div><div><label>현장명</label><input id="odSite" value="'+esc(I.site)+'"></div><div><label>동 / 호수</label><input id="odDong" value="'+esc(I.dong)+'" placeholder="604동 2003호"></div></div>';
     if(o.type==='tile')h+='<div class="rowf"><div><label>로스율 (%)</label><input id="odLoss" inputmode="decimal" value="'+esc(o.loss)+'"></div></div><div class="hint">헤베(㎡)가 업체 발주 수량이고 박스는 참고입니다. 규격별 장/박스(600각 4장·1200각 2장 = 1.44㎡)는 아래 품목에서 바꿀 수 있어요.</div>';
     if(o.type==='wall')h+='<div class="hint">장수법: 벽 장수 = 둘레 ÷ 폭 (올림) · 롤당 장수 = 롤 길이 ÷ (천장고+0.05m) (내림) · 발주 롤 = 합계(+여유 롤) 올림. 천장지는 가로·세로 방향 중 롤이 적게 드는 쪽으로 자동 계산합니다. 평/롤은 벽지 5, 천장지 10이 기본값이며 품목에서 바꿀 수 있어요.</div>';
-    h+='<div class="od-sec">품목 <span class="hint">거래처(브랜드)가 같은 품목끼리 한 장의 발주서가 됩니다</span></div>'+odProdTable(o)
+    h+='<div class="bt" style="margin-top:10px"><button class="btn sm" data-odsync="1">↻ 공간 페이지 마감재 다시 불러오기</button><span class="hint">새로 등록한 마감재만 추가됩니다 (입력한 값은 그대로)</span></div>'
+     +'<div class="od-sec">품목 <span class="hint">거래처(브랜드)가 같은 품목끼리 한 장의 발주서가 됩니다</span></div>'+odProdTable(o)
      +'<div class="od-sec">'+(o.type==='wall'?'공간별 치수':o.type==='sani'?'공간별 수량':'공간별 입력')+' <span class="hint">'+(o.type==='tile'?'노란 칸(직접 헤베)에 값을 넣으면 자동 계산 대신 그 값을 씁니다':'')+'</span></div>'+odLinesTable(o)
      +'<datalist id="odSp">'+odSpaces().map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist><div class="od-sum" id="odSum"></div>';
   }else if(tab==='sub'){
@@ -3798,6 +3828,7 @@ function odClick(e){
   var o=odCur();if(!o)return;
   if((el=t.closest('[data-odtab]'))){var v=el.getAttribute('data-odtab');P.odTab=v==='in'?'in':v==='sub'?'sub':odBrands(o)[+v.slice(1)]||'in';odView();return}
   if((el=t.closest('[data-odmode]'))){P.odMode=el.getAttribute('data-odmode');odView();return}
+  if(t.closest('[data-odsync]')){var nn=odAutoFill(o);odSave();odView();toast(nn?nn+'건을 새로 불러왔습니다':'새로 추가할 마감재가 없습니다');return}
   if(t.closest('[data-odpickt]')){P.odPick=!P.odPick;odView();return}
   if((el=t.closest('[data-odpick]'))){var key=el.getAttribute('data-odpick'),c=odCands(o).filter(function(x){return x.key===key})[0];if(c){odProdNew(o,c.sn,c.spec);odSave();odView()}return}
   if((el=t.closest('[data-odadd]'))){
