@@ -1406,8 +1406,9 @@ function _renderTool(){
   } else if(pg.kind==='list'){
     var cv=P.pages.filter(function(x){return x.kind==='cover'})[0], cx=(cv&&cv.extra)||{}, LI=listInfo();
     h='<div class="rowf"><div><label>리스트 제목</label><input id="lsTitle" value="'+esc(cx.list_title!==undefined?cx.list_title:LIST_TITLE)+'"></div>'
-     +'<div><label>하단 안내 문구</label><input id="lsNote" value="'+esc(cx.list_note!==undefined?cx.list_note:COVER_FOOTER)+'"></div></div>'
-     +'<div class="hint">공간 페이지에서 선택한 마감재가 자동으로 모입니다. 같은 자재·같은 항목은 한 줄로 합쳐지고 시공 공간이 함께 표시됩니다. (지금 '+LI.rows.length+'줄 · '+LI.pages.length+'쪽)</div>'
+     +'<div><label>하단 안내 문구</label><input id="lsNote" value="'+esc(cx.list_note!==undefined?cx.list_note:COVER_FOOTER)+'"></div>'
+     +'<div><label>목록 묶는 기준</label><select id="lsBy"><option value="space"'+(cx.list_by==='group'?'':' selected')+'>공간별 (현관·거실·주방…)</option><option value="group"'+(cx.list_by==='group'?' selected':'')+'>자재 종류별 (가구재·바닥재…)</option></select></div></div>'
+     +'<div class="hint">공간 페이지에서 선택한 마감재가 자동으로 모입니다. '+(cx.list_by==='group'?'같은 자재·같은 항목은 한 줄로 합쳐지고 시공 공간이 함께 표시됩니다.':'공간(페이지) 순서대로 공간마다 그 공간의 마감재가 나열됩니다. 같은 자재라도 공간마다 따로 표시됩니다.')+' (지금 '+LI.rows.length+'줄 · '+LI.pages.length+'쪽)</div>'
      +(LI.unsel?'<div class="warnbox" style="margin-top:4px">⚠ 아직 자재를 고르지 않은 칸이 '+LI.unsel+'개 있어 리스트에서 빠져 있습니다. 뒤쪽 \'미결정 항목 리스트\' 페이지에 모아 두었습니다.</div>':'')
      +'<div class="bt" style="margin-top:6px"><button class="btn sm pri" id="lsPrint">인쇄 / PDF 저장</button></div>';
   } else if(pg.kind==='pend'){
@@ -1599,6 +1600,11 @@ $('pageFile').onchange=function(){var fs=[].slice.call(this.files);this.value=''
 /* ---- 입력 / 클릭 위임 ---- */
 document.addEventListener('input',function(e){
   var id=e.target.id, pg=curPage(); if(!pg||$('viewProject').hidden) return;
+  if(id==='lsBy'){
+    var cv0=P.pages.filter(function(x){return x.kind==='cover'})[0]; if(!cv0) return;
+    var cx0=cv0.extra=cv0.extra||{}; cx0.list_by=e.target.value==='group'?'group':'space';
+    queueSave('pages',cv0.id,{extra:cx0}); P.pageId='list:1'; renderProject(); return;
+  }
   if(id==='lsTitle'||id==='lsNote'){
     var cv=P.pages.filter(function(x){return x.kind==='cover'})[0]; if(!cv) return;
     var cx=cv.extra=cv.extra||{}; if(id==='lsTitle')cx.list_title=e.target.value; else cx.list_note=e.target.value;
@@ -2027,16 +2033,23 @@ function uniqJoin(a,sep){var seen={},o=[];a.forEach(function(x){x=(x||'').trim()
 function groupRank(g){
   var r=999; cats.forEach(function(c,i){if((c.list_group||'기타')===g&&i<r)r=i}); return r;
 }
+function listBy(){var cv=P.pages.filter(function(x){return x.kind==='cover'})[0], cx=(cv&&cv.extra)||{};return cx.list_by==='group'?'group':'space'}
 function buildListRows(){
-  var map={},rows=[],unsel=0,pend=[];
+  var map={},rows=[],unsel=0,pend=[], mode=listBy(), si=-1;
   P.pages.forEach(function(pg){
-    if(pg.kind!=='space') return;
+    if(pg.kind!=='space') return; si++;
     pageSlots(pg,'material').concat(pageSlots(pg,'product')).forEach(function(sl){
       var sn=sl.snapshot; if(!sn){unsel++;pend.push({space:pg.title||'',kind:sl.kind==='product'?'제품':'마감재',label:sl.label||'',place:sl.place||'',memo:[sl.spec,sl.note].filter(Boolean).join(' / ')});return}
       var lm=sn.material_id?mats.filter(function(x){return x.id===sn.material_id})[0]:null;
       var lcat=lm?catById(lm.category_id):cats.filter(function(x){return x.name===sn.category})[0];
       var gp=lcat?(lcat.list_group||'기타'):(sn.list_group||'기타'), sb=lcat?(lcat.list_sub||''):(sn.list_sub||'');
       var crank=lcat?cats.indexOf(lcat):999;
+      if(mode==='space'){
+        rows.push({ord:rows.length,si:si,crank:crank,gp:gp,group:pg.title||'(이름 없음)',sub:[gp,sb].filter(Boolean).join(' · '),label:sl.label||'',brand:sn.brand||'',logo:sn.brand_logo||'',
+          product:sn.product_name||'',code:[sn.code,sn.color_name].filter(Boolean).join('\n'),photo:sn.photo_path||'',spec:uniqJoin([sl.spec||sn.spec],'\n'),
+          place:(sl.place&&sl.place!==pg.title)?sl.place:'',note:uniqJoin([sl.note||sn.memo],'\n')});
+        return;
+      }
       var key=(sn.material_id||[sn.brand,sn.product_name,sn.code,sn.color_name].map(lc).join('|'))+'##'+lc(sl.label);
       var r=map[key];
       if(!r){
@@ -2047,8 +2060,8 @@ function buildListRows(){
       r.places.push(sl.place||pg.title); r.specs.push(sl.spec||sn.spec); r.notes.push(sl.note||sn.memo);
     });
   });
-  rows.forEach(function(r){r.place=uniqJoin(r.places,' / ');r.spec=uniqJoin(r.specs,'\n');r.note=uniqJoin(r.notes,'\n')});
-  rows.sort(function(a,b){
+  if(mode==='group') rows.forEach(function(r){r.place=uniqJoin(r.places,' / ');r.spec=uniqJoin(r.specs,'\n');r.note=uniqJoin(r.notes,'\n')});
+  rows.sort(mode==='space'?function(a,b){return a.si-b.si||groupRank(a.gp)-groupRank(b.gp)||a.crank-b.crank||a.ord-b.ord}:function(a,b){
     return groupRank(a.group)-groupRank(b.group)||collator(a.group,b.group)||a.crank-b.crank||collator(a.sub,b.sub)||a.ord-b.ord;
   });
   rows.forEach(function(r){
@@ -2098,7 +2111,7 @@ function listPageHTML(pg,no,total){
   var note=cx.list_note!==undefined?cx.list_note:COVER_FOOTER;
   var rows=pg.rows, h='<table class="ltbl a" style="left:40px;top:78px;width:1043px"><colgroup>'
     +[LCOL.g,LCOL.l,LCOL.p,LCOL.b,LCOL.c,LCOL.s,LCOL.w,LCOL.n].map(function(w){return '<col style="width:'+w+'px">'}).join('')+'</colgroup>'
-    +'<tr>'+['구분','항목','참고 사진','브랜드 · 제품명','모델 넘버','규격 · 단위','시공 공간','비고'].map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>';
+    +'<tr>'+(listBy()==='space'?['공간','항목','참고 사진','브랜드 · 제품명','모델 넘버','규격 · 단위','시공 위치','비고']:['구분','항목','참고 사진','브랜드 · 제품명','모델 넘버','규격 · 단위','시공 공간','비고']).map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>';
   rows.forEach(function(r,i){
     var span=0; if(i===0||rows[i-1].group!==r.group){for(var j=i;j<rows.length&&rows[j].group===r.group;j++)span++}
     var ph=r.photo?'<img data-path="'+esc(r.photo)+'" alt="" draggable="false" style="width:100px;height:'+Math.min(r.h-14,110)+'px">':'';
