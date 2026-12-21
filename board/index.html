@@ -1390,20 +1390,26 @@ function renderSide(){
    +'<div class="sb-meta">'+esc(periodText(p))+'<span class="st '+st.c+'">'+st.t+'</span></div>'
    +'<div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" id="sbEdit">정보 수정</button><button class="btn sm" id="sbHome">프로젝트 목록</button></div>'
    +'<div class="pgl"><div class="sgbar"><button class="btn sm" data-sgall="1">모두 접기</button><button class="btn sm" data-sgall="0">모두 펴기</button></div>';
-  var spShown=false, prevK='';
-  P.pages.forEach(function(pg,i){
-    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro', isMb=pg.kind==='mboard', isDt=isDetailPg(pg), isSt=pg.kind==='site'||isDt;
-    if((isSp||isMb)&&!spShown){h+='<button class="btn sm" id="sbAddWk" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 공사 범위 추가</button><div class="pgsec">마감재</div>'+(P.pages.some(function(x){return x.kind==="mboard"})?'':'<button class="btn sm" id="sbAddMb" style="width:100%;margin:0 0 8px;border-style:dashed;color:#666">+ 매트리얼 보드 (마감재 요약)</button>')+'';spShown=true}
-    if(isAp&&prevK!=='appl'){h+='<div class="pgsec">가전 (공간별)</div>'}
-    if(isSt&&prevK!=='site'){h+='<div class="pgsec">현장 도면 (스케치업)</div>'}
-    prevK=isSt?'site':pg.kind;
-    h+='<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
+  var secOf2=function(pg){var k=pg.kind;if(k==='intro'||k==='cover')return 'top';if(k==='site'||isDetailPg(pg))return 't';if(k==='scope'||k==='work')return 'w';if(k==='space'||k==='mboard')return 'm';if(k==='appl')return 'a';return 'top'};
+  var addBtn=function(id,txt){return '<button class="btn sm" id="'+id+'" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">'+txt+'</button>'};
+  var pgRow=function(pg,i){
+    var on=pg.id===P.pageId, isSp=pg.kind==='space', isWk=isWorkKind(pg.kind), isAp=pg.kind==='appl', isIn=pg.kind==='intro', isMb=pg.kind==='mboard', isSt=pg.kind==='site'||isDetailPg(pg);
+    return '<div class="pgi'+(on?' on':'')+'" data-pg="'+pg.id+'"><span class="no">'+pad2(i+1)+'</span><span class="nm">'+esc(pg.title||'(이름 없음)')+'</span>'
       +((isIn||isMb)?'<span class="ops"><span data-pgdel="'+pg.id+'" title="이 프로젝트에서 빼기">✕</span></span>':'')
       +((isSp||isWk||isAp||isSt)?'<span class="ops">'+(pg.kind!=='scope'?'<span data-pgdup="'+pg.id+'" title="복제">⧉</span>':'')+'<span data-pgmove="up" data-id="'+pg.id+'" title="위로">↑</span><span data-pgmove="down" data-id="'+pg.id+'" title="아래로">↓</span><span data-pgdel="'+pg.id+'" title="삭제">✕</span></span>':'')+'</div>';
-    if(pg.kind==='cover'&&!P.pages.some(function(x){return x.kind==='intro'})) h+='<button class="btn sm" id="sbAddIn" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 맞춤가구 소개 페이지 (공통)</button>';
-    if((pg.kind==='cover'&&!(P.pages[i+1]&&P.pages[i+1].kind==='intro'))||pg.kind==='intro') h+='<div class="pgsec">공사 범위</div>';
+  };
+  P.pages.forEach(function(pg,i){if(secOf2(pg)==='top')h+=pgRow(pg,i)});
+  if(P.pages.length&&!P.pages.some(function(x){return x.kind==='intro'})) h+=addBtn('sbAddIn','+ 맞춤가구 소개 페이지 (공통)');
+  [['w','공사 범위','',addBtn('sbAddWk','+ 공사 범위 추가')],
+   ['m','마감재',P.pages.some(function(x){return x.kind==='mboard'})?'':addBtn('sbAddMb','+ 매트리얼 보드 (마감재 요약)'),addBtn('sbAddPg','+ 공간 추가')],
+   ['a','가전 (공간별)','',addBtn('sbAddAp','+ 가전 페이지 추가')],
+   ['t','현장 도면 (스케치업)','',addBtn('sbAddSt','+ 현장 도면 페이지 추가')+addBtn('sbAddDt','+ 상세도 추가 (시공 포인트)')]
+  ].forEach(function(sc){
+    if(!P.pages.length) return;
+    h+='<div class="pgsec">'+sc[1]+'</div>'+sc[2];
+    P.pages.forEach(function(pg,i){if(secOf2(pg)===sc[0])h+=pgRow(pg,i)});
+    h+=sc[3];
   });
-  if(!spShown) h+='<button class="btn sm" id="sbAddWk" style="width:100%;margin:4px 0 8px;border-style:dashed;color:#666">+ 공사 범위 추가</button><div class="pgsec">마감재</div>'+(P.pages.some(function(x){return x.kind==="mboard"})?'':'<button class="btn sm" id="sbAddMb" style="width:100%;margin:0 0 8px;border-style:dashed;color:#666">+ 매트리얼 보드 (마감재 요약)</button>')+'';
   if(virtPages().length) h+='<div class="pgsec">마감재 리스트</div>';
   virtPages().forEach(function(pg,i){
     var on=pg.id===P.pageId;
@@ -1413,8 +1419,7 @@ function renderSide(){
   odList().forEach(function(od){h+='<div class="pgi'+(P.pageId==='order:'+od.id?' on':'')+'" data-pg="order:'+od.id+'"><span class="no">▤</span><span class="nm">'+esc(od.title||OD_TYPES[od.type].n)+'</span><span class="ops"><span data-oddel="'+od.id+'" title="삭제">✕</span></span></div>'});
   h+='<button class="btn sm" id="sbAddOd" style="width:100%;margin:4px 0 4px;border-style:dashed;color:#666">+ 발주 리스트 추가</button>'
    +(P.odMenu?'<div class="bt" style="gap:4px;margin-bottom:6px"><button class="btn sm" data-odnew="elec">전기</button><button class="btn sm" data-odnew="tile">타일</button><button class="btn sm" data-odnew="wall">도배</button><button class="btn sm" data-odnew="sani">위생기구</button></div>':'');
-  h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button><button class="btn sm" id="sbAddSt" style="margin-top:6px;width:100%">+ 현장 도면 페이지 추가</button><button class="btn sm" id="sbAddDt" style="margin-top:6px;width:100%">+ 상세도 추가 (시공 포인트)</button>'
-   +'<button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
+  h+='</div><button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
   if(!P.pages.length) h+='<button class="btn sm" id="sbReseed" style="margin-top:8px;width:100%">기본 페이지 만들기</button>';
   $('pside').innerHTML=h; sbFold(); hydrateImages($('pside'));
 }
