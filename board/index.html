@@ -343,6 +343,17 @@ nav.tabs{display:flex;gap:4px;margin-left:14px}
 .od-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:6px}.od-bar .seg{display:flex;gap:6px}.od-act{display:flex;gap:6px;flex-wrap:wrap}
 .od-prev{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:flex-start;background:#e9e6df;padding:12px;border-radius:8px}.od-cv{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.15);max-width:100%;height:auto;flex:1 1 360px}
 .od-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.od-chip{border:1px dashed #aaa;border-radius:14px;padding:4px 6px 4px 11px;font-size:12px;cursor:pointer;background:#fff}.od-chip i{font-style:normal;color:#bbb;margin-left:6px;padding:0 3px}.od-chip i:hover{color:#c0291f}
+
+.el-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}.el-chip{padding:9px 14px;border:1px solid #ccc;border-radius:20px;background:#fff;font-size:14px;cursor:pointer;user-select:none}.el-chip i{font-style:normal;font-size:12px;opacity:.65;margin-left:6px}.el-chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.el-chip.zero:not(.on){border-color:#e8b23a;background:#fffaf0}.el-chip.add{border-style:dashed;color:#b8860b}
+.el-tabs{display:flex;border:1px solid #ccc;border-radius:10px;overflow:hidden;margin-bottom:8px;max-width:560px}.el-tabs div{flex:1;text-align:center;padding:10px 0;font-size:14px;background:#fff;cursor:pointer;user-select:none}.el-tabs div.on{background:#c9a14a;color:#fff;font-weight:700}.el-tabs small{opacity:.8}
+.el-cur{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0;font-size:14px;color:#555}.el-cur b{font-size:20px;color:#222}.el-cur input{margin-left:auto;max-width:180px;padding:6px 8px;font-size:13px}
+.el-row{display:flex;align-items:center;gap:8px;background:#fff;padding:8px 10px;border-radius:12px;border:1px solid #e3e0d8;margin-bottom:7px;max-width:560px}.el-row.has{border-color:#c9a14a}.el-row .n{flex:1;font-size:15.5px;font-weight:600}.el-row small{display:block;font-weight:400;font-size:11.5px;color:#888}.el-row small.ex,.el-sum small.ex{color:#b8860b;display:inline}
+.od #elCopySel{width:auto;max-width:210px;padding:6px 8px}.el-b{width:48px;height:48px;border-radius:12px;border:0;font-size:26px;font-weight:700;cursor:pointer;font-family:inherit;touch-action:manipulation}.el-b.m{background:#eee;color:#777}.el-b.p{background:#222;color:#fff}.el-c{width:52px;text-align:center;font-size:22px;font-weight:800;border:1px solid #e3e0d8;border-radius:8px;padding:6px 2px;background:#fff}.el-c.z{color:#bbb}
+.el-more{margin:2px 0 8px;padding:11px;text-align:center;border:1px dashed #bbb;border-radius:10px;font-size:13px;color:#777;background:#fff;cursor:pointer;max-width:560px}
+.el-comp{border:2px solid #222;border-radius:14px;background:#fff;padding:12px;margin-top:12px;max-width:560px}.el-slots{display:flex;gap:6px;margin:8px 0}.el-slots div{flex:1;height:54px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11.5px;font-weight:700;line-height:1.2}.el-slots .f{border:2px solid #222}.el-slots .e{border:2px dashed #bbb;color:#bbb;font-weight:400}
+.el-mods{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.el-mods div{padding:10px 13px;border:1px solid #ccc;border-radius:10px;background:#fafafa;font-size:13.5px;cursor:pointer;user-select:none}.el-mods div:active{background:#fff7dc;border-color:#c9a14a}.el-nm{background:#222;color:#fff;border-radius:10px;padding:11px;text-align:center;font-size:15px;font-weight:700;margin:8px 0}
+.el-sum{display:flex;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3e0d8;border-radius:10px;padding:10px 12px;margin-bottom:6px;max-width:640px}.el-sum small{display:block;color:#888;font-size:12px;margin-top:2px;line-height:1.4}.el-sum .t{font-size:22px;font-weight:800;color:#c0291f}
+.el-sp{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e3e0d8;border-radius:10px;padding:11px 12px;margin-bottom:6px;cursor:pointer;max-width:640px}.el-sp.w{border-color:#e8b23a;background:#fffaf0}.el-sp small{color:#888;font-size:12px}.el-sp b{font-size:17px}
 </style>
 </head>
 <body>
@@ -1401,7 +1412,7 @@ function renderSide(){
   h+='<div class="pgsec">발주 리스트</div>';
   odList().forEach(function(od){h+='<div class="pgi'+(P.pageId==='order:'+od.id?' on':'')+'" data-pg="order:'+od.id+'"><span class="no">▤</span><span class="nm">'+esc(od.title||OD_TYPES[od.type].n)+'</span><span class="ops"><span data-oddel="'+od.id+'" title="삭제">✕</span></span></div>'});
   h+='<button class="btn sm" id="sbAddOd" style="width:100%;margin:4px 0 4px;border-style:dashed;color:#666">+ 발주 리스트 추가</button>'
-   +(P.odMenu?'<div class="bt" style="gap:4px;margin-bottom:6px"><button class="btn sm" data-odnew="tile">타일</button><button class="btn sm" data-odnew="wall">도배</button><button class="btn sm" data-odnew="sani">위생기구</button></div>':'');
+   +(P.odMenu?'<div class="bt" style="gap:4px;margin-bottom:6px"><button class="btn sm" data-odnew="elec">전기</button><button class="btn sm" data-odnew="tile">타일</button><button class="btn sm" data-odnew="wall">도배</button><button class="btn sm" data-odnew="sani">위생기구</button></div>':'');
   h+='</div><button class="btn sm" id="sbAddPg" style="margin-top:6px;width:100%">+ 공간 추가</button><button class="btn sm" id="sbAddAp" style="margin-top:6px;width:100%">+ 가전 페이지 추가</button><button class="btn sm" id="sbAddSt" style="margin-top:6px;width:100%">+ 현장 도면 페이지 추가</button><button class="btn sm" id="sbAddDt" style="margin-top:6px;width:100%">+ 상세도 추가 (시공 포인트)</button>'
    +'<button class="btn sm pri" id="sbPrint" style="margin-top:6px;width:100%">인쇄 / PDF 저장</button>';
   if(!P.pages.length) h+='<button class="btn sm" id="sbReseed" style="margin-top:8px;width:100%">기본 페이지 만들기</button>';
@@ -3267,7 +3278,7 @@ function showLogin(msg){
   ['matOv','catOv','brOv','projOv','pgOv','slOv','planOv','prOv','wkOv'].forEach(function(i){$(i).hidden=true});
 }
 /* ════════ 발주 리스트 (타일 · 도배 · 위생기구) — 데이터는 표지 페이지 extra.orders 에 저장 (추가 SQL 없음) ════════ */
-var OD_TYPES={tile:{n:'타일 발주',t:'타일 발주서'},wall:{n:'도배 발주',t:'도배 발주서'},sani:{n:'위생기구 발주',t:'위생기구 발주 요청'}};
+var OD_TYPES={elec:{n:'스위치·콘센트·조명 발주',t:'전기 자재 발주서'},tile:{n:'타일 발주',t:'타일 발주서'},wall:{n:'도배 발주',t:'도배 발주서'},sani:{n:'위생기구 발주',t:'위생기구 발주 요청'}};
 var OD_PRESETS=['타일용 에폭시','드라이픽스2','미장용 레미탈 (40kg)','백시멘트','아이소핑크','벽돌','백압착','급결','도무스 라인유'];
 var OD_UNITS=['조','통','장','포','개','롤','EA'];
 var TP=3.3058, OD_RED='#c0291f', OD_FONT='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -3291,7 +3302,7 @@ function odNew(type){
   var s=odStore();if(!s){toast('표지 페이지가 있어야 발주 리스트를 만들 수 있어요');return}
   var o={id:'o'+odId(),type:type,title:OD_TYPES[type].n,od:odToday(),rd:'',loss:20,prods:{},lines:[],rooms:[],subs:[],defBr:''};
   s.list.push(o);var n=odAutoFill(o);odSave();P.pageId='order:'+o.id;P.odTab='in';renderProject();
-  toast(n?'공간 페이지에 등록된 마감재 '+n+'건을 불러왔습니다':'공간 페이지에 등록된 해당 마감재가 없어 빈 목록으로 만들었습니다');
+  toast(type==='elec'?'공간 '+n+'곳을 불러왔습니다 (공간·품목은 정보·품목 탭에서 바꿀 수 있어요)':n?'공간 페이지에 등록된 마감재 '+n+'건을 불러왔습니다':'공간 페이지에 등록된 해당 마감재가 없어 빈 목록으로 만들었습니다');
 }
 /* 공간 페이지에 등록된 마감재를 발주 리스트로 자동 불러오기 (이미 불러온 칸은 건너뜀 · 입력값은 건드리지 않음) */
 var OD_RE={tile:/타일|포세린|도기질/,wall:/벽지|도배|실크|합지|천장지/,sani:/위생|도기|수전|양변기|세면|욕조|샤워|비데|악세서리|수건|휴지/};
@@ -3301,6 +3312,7 @@ function odSlotHit(o,s){var sn=s.snapshot;if(!sn)return false;var t=[sn.category
 function odProdFor(o,sn,spec){var mk=mbKey(sn),f=null;Object.keys(o.prods).forEach(function(k){if(o.prods[k].mk===mk)f=o.prods[k]});return f||odProdNew(o,sn,spec)}
 function odAutoFill(o){
   var n=0;
+  if(o.type==='elec'){if(!o.items){o.spaces=[];o.items=elItemsInit();o.cnt={};o.base={brand:'',prod:''}}return elSyncSpaces(o)}
   P.pages.forEach(function(pg){
     if(pg.kind!=='space')return;
     var sl=P.slots.filter(function(x){return x.page_id===pg.id&&x.snapshot&&odSlotHit(o,x)}).sort(function(a,b){return (a.kind===b.kind?0:a.kind==='material'?-1:1)||a.sort-b.sort});
@@ -3371,6 +3383,7 @@ function odSaniCalc(o){
   return{items:ord};
 }
 function odBrands(o){
+  if(o.type==='elec')return elBrands(o);
   var set=[],seen={},add=function(p){if(!p)return;var b=odPB(p);if(!seen[b]){seen[b]=1;set.push(b)}};
   if(o.type==='wall')o.rooms.forEach(function(r){add(o.prods[r.kw]);add(o.prods[r.kc])});
   else o.lines.forEach(function(l){add(o.prods[l.k])});
@@ -3463,8 +3476,8 @@ function odMobPages(o,br,I,R,T){
   pages.push([{t:'mhead',title:title,pill:br,sub:'합계'+(o.type==='tile'?' · 부자재':'')+' ('+n+'/'+n+')'}].concat(T,[{t:'mfoot'}]));
   return pages;
 }
-function odPC(o,br){return o.type==='wall'?odPCwall(o,br):o.type==='sani'?odPCsani(o,br):odPCtile(o,br)}
-function odMob(o,br){return o.type==='wall'?odMobWall(o,br):o.type==='sani'?odMobSani(o,br):odMobTile(o,br)}
+function odPC(o,br){return o.type==='elec'?odPCelec(o,br):o.type==='wall'?odPCwall(o,br):o.type==='sani'?odPCsani(o,br):odPCtile(o,br)}
+function odMob(o,br){return o.type==='elec'?odMobElec(o,br):o.type==='wall'?odMobWall(o,br):o.type==='sani'?odMobSani(o,br):odMobTile(o,br)}
 
 /* ---- 이미지 그리기 (캔버스 직접 그림: 미리보기 = 저장 이미지) ---- */
 var ODIM={};
@@ -3588,7 +3601,7 @@ function odPaintMob(c,blocks,W){
     }else if(b.t==='msec'){
       y+=36;c.fillStyle=ODC.gold;c.fillRect(M,y,10,44);odTx(c,b.s,M+24,y+36,odFont(800,44),ODC.ink);y+=44+12;
     }else if(b.t==='mli'){
-      odTx(c,b.l,M,y+48,odFont(500,36),ODC.ink,'left',W-2*M-250);odTx(c,b.r,W-M,y+48,odFont(800,38),b.rc||ODC.ink,'right');c.fillStyle='#eee';c.fillRect(M,y+69,W-2*M,1);y+=70;
+      odTx(c,b.l,M,y+48,odFont(500,36),ODC.ink,'left',W-2*M-250);odTx(c,b.r,W-M,y+48,odFont(800,38),b.rc||ODC.ink,'right');if(b.s)odTx(c,b.s,M,y+86,odFont(500,28),'#b8860b','left',W-2*M-250);var mh=b.s?104:70;c.fillStyle='#eee';c.fillRect(M,y+mh-1,W-2*M,1);y+=mh;
     }else if(b.t==='mtot'){
       y+=30;var h2=60+b.l.length*46+50;c.fillStyle=ODC.warn;odRR(c,M,y,W-2*M,h2,14);c.fill();c.strokeStyle='#e8d9ae';c.lineWidth=1;odRR(c,M+.5,y+.5,W-2*M-1,h2-1,14);c.stroke();
       odTx(c,b.a,M+30,y+72,odFont(500,34),ODC.ink);var aw=(c.font=odFont(500,34),c.measureText(b.a).width);odTx(c,b.b,M+30+aw,y+76,odFont(800,50),OD_RED);
@@ -3676,6 +3689,7 @@ function odOpts(o,sel,filter){
   return h;
 }
 function odTabsHTML(o,tab,brs){
+  if(o.type==='elec'){var he='<button class="od-tab'+(tab==='in'?' on':'')+'" data-odtab="in">카운트</button><button class="od-tab'+(tab==='sum'?' on':'')+'" data-odtab="sum">합산</button><button class="od-tab'+(tab==='info'?' on':'')+'" data-odtab="info">정보·품목</button>';brs.forEach(function(b,i){he+='<button class="od-tab'+(tab===b?' on':'')+'" data-odtab="b'+i+'">발주서 · '+esc(b)+'</button>'});return he}
   var h='<button class="od-tab'+(tab==='in'?' on':'')+'" data-odtab="in">입력</button>';
   brs.forEach(function(b,i){h+='<button class="od-tab'+(tab===b?' on':'')+'" data-odtab="b'+i+'">'+esc(b)+'</button>'});
   if(o.type==='tile')h+='<button class="od-tab'+(tab==='sub'?' on':'')+'" data-odtab="sub">부자재 <small>'+o.subs.length+'</small></button>';
@@ -3742,10 +3756,11 @@ function odView(){
   var newOd=(P.odFor!==o.id);
   if(newOd){P.odFor=o.id;P.odTab='in';P.odPick=false}
   var brs=odBrands(o),tab=P.odTab||'in';
-  if(tab!=='in'&&!(tab==='sub'&&o.type==='tile')&&brs.indexOf(tab)<0)tab=P.odTab='in';
+  if(tab!=='in'&&!(tab==='sub'&&o.type==='tile')&&!(o.type==='elec'&&(tab==='sum'||tab==='info'))&&brs.indexOf(tab)<0)tab=P.odTab='in';
   var I=odInfo(),h='<div class="od"><div class="od-hd"><input id="odTitle" value="'+esc(o.title)+'"><span class="hint">'+esc(OD_TYPES[o.type].t)+' · 자동 저장</span></div>'
    +'<div class="od-tabs" id="odTabs">'+odTabsHTML(o,tab,brs)+'</div><div id="odBody">';
-  if(tab==='in'){
+  if(o.type==='elec'&&(tab==='in'||tab==='sum'||tab==='info')){h+=elBody(o,tab)}
+  else if(tab==='in'){
     h+='<div class="od-sec">발주 정보 <span class="hint">담당자·현장명은 한 번 입력하면 모든 발주서에 같이 쓰이고, 날짜는 발주마다 직접 지정합니다</span></div>'
      +'<div class="rowf"><div><label>발주일자</label><input type="date" id="odOd" value="'+esc(o.od)+'"></div><div><label>입고일자</label><input type="date" id="odRd" value="'+esc(o.rd)+'"></div><div><label>담당자</label><input id="odMgr" value="'+esc(I.mgr)+'"></div></div>'
      +'<div class="rowf"><div><label>업체명</label><input id="odCo" value="'+esc(I.co)+'"></div><div><label>현장명</label><input id="odSite" value="'+esc(I.site)+'"></div><div><label>동 / 호수</label><input id="odDong" value="'+esc(I.dong)+'" placeholder="604동 2003호"></div></div>';
@@ -3766,7 +3781,8 @@ function odView(){
   h+='</div></div>';
   host.innerHTML=h;hydrateImages(host);
   if(newOd&&window.innerWidth<=900){try{host.scrollIntoView({block:'start'})}catch(e){}}
-  if(tab==='in')odPaint(o);
+  if(o.type==='elec'&&(tab==='in'||tab==='sum'||tab==='info')){}
+  else if(tab==='in')odPaint(o);
   else if(tab!=='sub')odPreview(o,tab,P.odMode||(window.innerWidth<700?'mob':'pc'));
 }
 var _odTok=0;
@@ -3826,7 +3842,8 @@ function odClick(e){
   if((el=t.closest('[data-odnew]'))){e.stopPropagation();P.odMenu=false;odNew(el.getAttribute('data-odnew'));return}
   if(!/^order:/.test(P.pageId||'')||!t.closest('#stageHost'))return;
   var o=odCur();if(!o)return;
-  if((el=t.closest('[data-odtab]'))){var v=el.getAttribute('data-odtab');P.odTab=v==='in'?'in':v==='sub'?'sub':odBrands(o)[+v.slice(1)]||'in';odView();return}
+  if(o.type==='elec'&&elClick(t,o,e))return;
+  if((el=t.closest('[data-odtab]'))){var v=el.getAttribute('data-odtab');P.odTab=(v==='in'||v==='sub'||v==='sum'||v==='info')?v:odBrands(o)[+v.slice(1)]||'in';odView();return}
   if((el=t.closest('[data-odmode]'))){P.odMode=el.getAttribute('data-odmode');odView();return}
   if(t.closest('[data-odsync]')){var nn=odAutoFill(o);odSave();odView();toast(nn?nn+'건을 새로 불러왔습니다':'새로 추가할 마감재가 없습니다');return}
   if(t.closest('[data-odpickt]')){P.odPick=!P.odPick;odView();return}
@@ -3863,6 +3880,7 @@ function odInput(e){
   if(id==='odSite'){s.sh.site=el.value;odSave();return}
   if(id==='odDong'){s.sh.dong=el.value;odSave();return}
   if(id==='odDefBr'){o.defBr=el.value;odSave();odSyncTabs(o);return}
+  if(o.type==='elec'&&elInput(el,e,o))return;
   var f;
   if((f=el.getAttribute('data-pf'))&&(tr=el.closest('tr[data-pid]'))){var p=o.prods[tr.getAttribute('data-pid')];if(p){p[f]=el.value;
     if(f==='use'){var d=p.use==='ceil'?'10':'5';if(!p.pr||p.pr==='5'||p.pr==='10')p.pr='';var pe=tr.querySelector('[data-pf="pr"]');if(pe){pe.value='';pe.placeholder=d}}
@@ -3876,6 +3894,186 @@ document.addEventListener('click',odClick,true);
 document.addEventListener('input',odInput);
 document.addEventListener('change',odInput);
 document.addEventListener('focusout',function(e){if(/^order:/.test(P.pageId||'')&&e.target&&e.target.closest&&e.target.closest('#stageHost'))flushSaves()});
+
+/* ════════ 전기 발주 (스위치 · 콘센트 · 통신 · 조명 · 소방) — 공간별 카운터 ════════ */
+var EL_DEF=[['스위치',['스위치 1구','스위치 2구','스위치 3구','스위치 4구','스위치 5구','스위치 6구','3로 1구','3로 2구','일괄스위치','스위치 1구 + 3로 1구','스위치 2구 + 3로 1구','스위치 1구 + 콘센트 1구']],
+ ['콘센트',['콘센트 2구','콘센트 4구','방우콘센트 2구 가로','방우콘센트 2구 세로']],
+ ['통신',['CATV 1구 1방','CATV 1구 2방','CATV 1구 3방','CATV 2구 1방','CATV 2구 2방','CATV 2구 3방','UTP 8P 1구','UTP 8P 2구','CATV 1구 2방 + UTP 8P 1구']],
+ ['조명',['센서등','2인치 매입등','3인치 매입등','4인치 매입등','T5간접등 1200','T5간접등 900','T5간접등 600','T5간접등 300']],
+ ['소방',['디퓨저','차동식감지기','정온식감지기','광전식감지기']]];
+var EL_FAV=['스위치 1구','스위치 2구','스위치 3구','3로 1구','3로 2구','콘센트 2구','콘센트 4구','방우콘센트 2구 가로','방우콘센트 2구 세로','CATV 1구 1방','CATV 2구 1방','UTP 8P 1구','UTP 8P 2구','센서등','3인치 매입등','4인치 매입등'];
+var EL_CATS=['스위치','콘센트','통신','조명','소방'];
+/* 조합 만들기 모듈: [표시, 구(칸) 수, 종류] */
+var EL_MODS=[['스위치 1구',1,'sw'],['3로 1구',1,'s3'],['콘센트 1구',1,'out'],['콘센트 2구',2,'out'],['CATV 1구 1방',1,'catv'],['CATV 1구 2방',1,'catv'],['CATV 1구 3방',1,'catv'],['CATV 2구 1방',2,'catv'],['CATV 2구 2방',2,'catv'],['CATV 2구 3방',2,'catv'],['UTP 8P 1구',1,'utp'],['UTP 8P 2구',2,'utp']];
+function elLS(){try{var a=JSON.parse(localStorage.getItem('board_el_items')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function elLSAdd(cat,name){var a=elLS();if(!a.some(function(x){return x.name===name}))a.push({cat:cat,name:name});try{localStorage.setItem('board_el_items',JSON.stringify(a))}catch(e){}}
+function elNorm(s){return String(s||'').replace(/\s+/g,'').toLowerCase()}
+function elItemsInit(){
+  var items=[];EL_DEF.forEach(function(g){g[1].forEach(function(n){items.push({id:'e'+odId(),cat:g[0],name:n,fav:EL_FAV.indexOf(n)>=0,brand:'',prod:''})})});
+  elLS().forEach(function(x){if(!items.some(function(i){return elNorm(i.name)===elNorm(x.name)}))items.push({id:'e'+odId(),cat:x.cat||'스위치',name:x.name,fav:true,brand:'',prod:''})});
+  return items;
+}
+function elSyncSpaces(o){var n=0;P.pages.forEach(function(pg){if(pg.kind!=='space')return;if(o.spaces.some(function(s){return s.src===pg.id}))return;o.spaces.push({id:'sp'+odId(),src:pg.id,name:pg.title||'공간'});n++});return n}
+function elTot(o,it){var c=o.cnt[it.id]||{},t=0;o.spaces.forEach(function(s){t+=onum(c[s.id])});return t}
+function elSpTot(o,sid,cat){var t=0;o.items.forEach(function(it){if(cat&&it.cat!==cat)return;t+=onum((o.cnt[it.id]||{})[sid])});return t}
+function elBr(o,it){return it.brand||o.base.brand||'(거래처 미지정)'}
+function elProd(o,it){return it.prod||o.base.prod||''}
+function elSet(o,iid,sid,n){n=Math.max(0,Math.round(onum(n)));var c=o.cnt[iid]=o.cnt[iid]||{};if(n)c[sid]=n;else delete c[sid]}
+function elGet(o,iid,sid){return onum((o.cnt[iid]||{})[sid])}
+function elBrands(o){var set=[],seen={};o.items.forEach(function(it){if(elTot(o,it)>0){var b=elBr(o,it);if(!seen[b]){seen[b]=1;set.push(b)}}});return set}
+/* 조합 이름 (정해진 순서로 정리 → 같은 조합 중복 등록 방지) */
+function elCompName(keys){
+  var sw=0,s3=0,out=0,utp=0,catv=[];
+  keys.forEach(function(i){var m=EL_MODS[i];if(m[2]==='sw')sw+=m[1];else if(m[2]==='s3')s3+=m[1];else if(m[2]==='out')out+=m[1];else if(m[2]==='utp')utp+=m[1];else catv.push(m[0])});
+  catv.sort();var p=[];if(sw)p.push('스위치 '+sw+'구');if(s3)p.push('3로 '+s3+'구');if(out)p.push('콘센트 '+out+'구');catv.forEach(function(x){p.push(x)});if(utp)p.push('UTP 8P '+utp+'구');
+  return p.join(' + ');
+}
+function elCompSlots(keys){var n=0;keys.forEach(function(i){n+=EL_MODS[i][1]});return n}
+function elCompCat(keys){var m=EL_MODS[keys[0]][2];return m==='sw'||m==='s3'?'스위치':m==='out'?'콘센트':'통신'}
+/* ---- 화면 ---- */
+function elChips(o){
+  var h='<div class="el-chips">';
+  o.spaces.forEach(function(s){var t=elSpTot(o,s.id);h+='<div class="el-chip'+(s.id===P.elSp?' on':'')+(t?'':' zero')+'" data-elsp="'+s.id+'">'+esc(s.name)+'<i>'+(t||'·')+'</i></div>'});
+  return h+'<div class="el-chip add" data-eladdsp="1">+ 공간</div></div>'
+    +(P.elAdd?'<div class="bt" style="margin:0 0 8px"><input id="elSpNew" placeholder="공간 이름 (예: 작은방2)" style="max-width:220px"><button class="btn sm pri" data-elsave="1">추가</button><button class="btn sm" data-eladdsp="0">취소</button></div>':'');
+}
+function elRow(o,it,sid){
+  var n=elGet(o,it.id,sid);
+  return '<div class="el-row'+(n?' has':'')+'" data-eid="'+it.id+'"><div class="n">'+esc(it.name)+(it.prod||it.brand?'<small class="ex">타사 · '+esc([it.brand,it.prod].filter(Boolean).join(' '))+'</small>':'')+'</div><button class="el-b m" data-elm="'+it.id+'">−</button><input class="el-c'+(n?'':' z')+'" data-elc="'+it.id+'" inputmode="numeric" value="'+n+'"><button class="el-b p" data-elp="'+it.id+'">+</button></div>';
+}
+function elListHTML(o){
+  var sid=P.elSp,q=elNorm(P.elQ),cat=P.elCat||'스위치',h='',hid=0;
+  if(q){var m=o.items.filter(function(it){return elNorm(it.name).indexOf(q)>=0});h=m.map(function(it){return elRow(o,it,sid)}).join('')||'<div class="hint">검색 결과가 없습니다</div>';return h}
+  var all=o.items.filter(function(it){return it.cat===cat});
+  all.forEach(function(it){if(it.fav||elTot(o,it)>0||P.elMore){h+=elRow(o,it,sid)}else hid++});
+  if(hid)h+='<div class="el-more" data-elmore="1">자주 안 쓰는 품목 '+hid+'개 더 보기 ▾</div>';
+  else if(P.elMore)h+='<div class="el-more" data-elmore="1">접기 ▴</div>';
+  return h;
+}
+function elCount(o){
+  if(!o.spaces.length)return '<div class="hint">공간이 없습니다. <b>정보·품목</b> 탭에서 공간을 추가하거나 공간 페이지를 불러오세요.</div>';
+  if(!o.spaces.some(function(s){return s.id===P.elSp}))P.elSp=o.spaces[0].id;
+  if(!P.elCat)P.elCat='스위치';
+  var sp=o.spaces.filter(function(s){return s.id===P.elSp})[0];
+  var h=elChips(o)+'<div class="el-tabs">'+EL_CATS.map(function(c){var t=elSpTot(o,sp.id,c);return '<div class="'+(P.elCat===c?'on':'')+'" data-elcat="'+c+'">'+c+(t?' <small>'+t+'</small>':'')+'</div>'}).join('')+'</div>'
+   +'<div class="el-cur">'+esc(sp.name)+' 합계 <b>'+elSpTot(o,sp.id)+'개</b><input id="elQ" placeholder="🔍 품목 검색" value="'+esc(P.elQ||'')+'"></div><div id="elList">'+elListHTML(o)+'</div>';
+  h+='<div class="bt" style="margin-top:10px"><button class="btn sm" data-elcomp="1">+ 조합 만들기</button>'
+   +'<select id="elCopySel"><option value="">다른 공간에서 복사…</option>'+o.spaces.filter(function(s){return s.id!==sp.id}).map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+elSpTot(o,s.id)+')</option>'}).join('')+'</select><button class="btn sm" data-elcopy="1">복사 적용</button>'
+   +'<button class="btn sm pri" data-odtab="sum">전체 합산 보기</button></div>';
+  if(P.elComp){
+    var k=P.elComp,sl=elCompSlots(k);
+    h+='<div class="el-comp"><b>+ 조합 만들기</b> <span class="hint">모듈을 눌러 채우세요 · 이름은 정해진 순서로 자동 정리됩니다</span><div class="el-slots">';
+    var arr=[];k.forEach(function(i,x){for(var j=0;j<EL_MODS[i][1];j++)arr.push(x===null?0:EL_MODS[i][0])});
+    for(var s=0;s<6;s++)h+='<div class="'+(s<sl?'f':'e')+'">'+(s<sl?esc(arr[s]).replace(/ /,'<br>'):'+')+'</div>';
+    h+='</div><div class="hint">플레이트 6구 중 <b>'+sl+'구</b> 사용'+(sl>6?' <span style="color:#c0291f">— 6구를 넘었습니다</span>':'')+'</div><div class="el-mods">'
+     +EL_MODS.map(function(m,i){return '<div data-elcm="'+i+'">'+esc(m[0])+'</div>'}).join('')+'</div>'
+     +(k.length?'<div class="el-nm">'+esc(elCompName(k))+'</div>':'')
+     +'<div class="bt"><button class="btn sm" data-elcx="undo">← 하나 빼기</button><button class="btn sm" data-elcx="close">닫기</button><button class="btn sm pri" data-elreg="1"'+((k.length&&sl<=6)?'':' disabled')+'>등록하고 +1</button></div></div>';
+  }
+  return h;
+}
+function elSum(o){
+  var tot=0,h='<div class="el-cur">전체 합산 <b id="elAll"></b></div>';
+  var used=o.items.filter(function(it){return elTot(o,it)>0});
+  if(!o.base.brand&&!o.base.prod)h+='<div class="warnbox">기본 제품이 비어 있습니다. <b>정보·품목</b> 탭에서 기본 제품(브랜드·제품명)을 적어 주세요. 브랜드별 발주서는 거기서 만들어집니다.</div>';
+  EL_CATS.forEach(function(c){var l=used.filter(function(it){return it.cat===c});if(!l.length)return;
+    h+='<div class="od-sec" style="margin:12px 0 4px">'+c+'</div>';
+    l.forEach(function(it){var t=elTot(o,it);tot+=t;var br=o.spaces.filter(function(s){return elGet(o,it.id,s.id)}).map(function(s){return esc(s.name)+' '+elGet(o,it.id,s.id)}).join(' · ');
+      h+='<div class="el-sum"><div><b>'+esc(it.name)+'</b>'+(it.prod||it.brand?' <small class="ex">타사 · '+esc([it.brand,it.prod].filter(Boolean).join(' '))+'</small>':'')+'<small>'+br+'</small></div><div class="t">'+t+'</div></div>'})});
+  h+='<div class="od-sec" style="margin:16px 0 4px">공간별 현황 <span class="hint">0개인 공간은 노란색 — 안 센 건지 정말 없는 건지 확인하세요</span></div>';
+  o.spaces.forEach(function(s){var t=elSpTot(o,s.id);h+='<div class="el-sp'+(t?'':' w')+'" data-elsp="'+s.id+'" data-odtab="in"><span>'+esc(s.name)+' <small>스위치 '+elSpTot(o,s.id,'스위치')+' · 콘센트 '+elSpTot(o,s.id,'콘센트')+' · 통신 '+elSpTot(o,s.id,'통신')+' · 조명 '+elSpTot(o,s.id,'조명')+' · 소방 '+elSpTot(o,s.id,'소방')+'</small></span><b>'+(t?t+'개':'아직 안 셈')+'</b></div>'});
+  return h.replace('<b id="elAll"></b>','<b>'+tot+'개</b> · '+used.length+'품목');
+}
+function elInfo(o){
+  var I=odInfo();
+  var h='<div class="od-sec">발주 정보</div><div class="rowf"><div><label>발주일자</label><input type="date" id="odOd" value="'+esc(o.od)+'"></div><div><label>입고일자</label><input type="date" id="odRd" value="'+esc(o.rd)+'"></div><div><label>담당자</label><input id="odMgr" value="'+esc(I.mgr)+'"></div></div>'
+   +'<div class="rowf"><div><label>업체명</label><input id="odCo" value="'+esc(I.co)+'"></div><div><label>현장명</label><input id="odSite" value="'+esc(I.site)+'"></div><div><label>동 / 호수</label><input id="odDong" value="'+esc(I.dong)+'" placeholder="604동 2003호"></div></div>'
+   +'<div class="od-sec">기본 제품 <span class="hint">모든 품목에 자동 적용 · 다른 제품을 쓰는 품목만 아래 표에서 따로 적습니다</span></div><div class="rowf"><div><label>브랜드 (거래처)</label><input id="elBrand" value="'+esc(o.base.brand)+'" placeholder="예: 르그랑"></div><div><label>제품명 (시리즈 · 색상)</label><input id="elProd" value="'+esc(o.base.prod)+'" placeholder="예: 아로나 화이트"></div></div>'
+   +'<div class="od-sec">공간 <span class="hint">공간 페이지 이름이 자동으로 들어옵니다 · 이름은 고칠 수 있어요</span></div><div class="od-sc"><table class="od-t"><tr><th>공간 이름</th><th>수량</th><th></th></tr>'
+   +o.spaces.map(function(s){return '<tr data-spid="'+s.id+'"><td><input data-esf="name" value="'+esc(s.name)+'" style="width:180px"></td><td class="gr">'+elSpTot(o,s.id)+'개</td><td><button class="od-x" data-eldelsp="'+s.id+'">✕</button></td></tr>'}).join('')+'</table></div>'
+   +'<div class="bt" style="margin-top:6px"><button class="btn sm" data-elsync="1">↻ 공간 페이지에서 불러오기</button><button class="btn sm" data-eladdsp="1" data-odtab="in">+ 공간 직접 추가</button></div>'
+   +'<div class="od-sec">품목 <span class="hint">타사 제품만 브랜드/제품명을 적으세요 (비우면 기본 제품) · ★ = 카운트 화면에 항상 표시</span></div><div class="od-sc"><table class="od-t"><tr><th>★</th><th>구분</th><th>품목명</th><th>타사 브랜드</th><th>타사 제품명</th><th></th></tr>'
+   +o.items.map(function(it){return '<tr data-eid="'+it.id+'"><td><input type="checkbox" data-ef="fav"'+(it.fav?' checked':'')+'></td><td><select data-ef="cat">'+EL_CATS.map(function(c){return '<option'+(it.cat===c?' selected':'')+'>'+c+'</option>'}).join('')+'</select></td><td><input data-ef="name" value="'+esc(it.name)+'" style="width:200px"></td><td><input data-ef="brand" value="'+esc(it.brand)+'" style="width:100px"></td><td><input data-ef="prod" value="'+esc(it.prod)+'" style="width:140px"></td><td><button class="od-x" data-eldelitem="'+it.id+'">✕</button></td></tr>'}).join('')+'</table></div>'
+   +'<div class="bt" style="margin-top:6px"><select id="elNewCat">'+EL_CATS.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><input id="elNewName" placeholder="새 품목 이름" style="max-width:220px"><button class="btn sm pri" data-eladditem="1">+ 품목 추가</button><span class="hint">추가한 품목은 다음 발주서에도 남습니다 (이 기기)</span></div>';
+  return h;
+}
+function elBody(o,tab){return tab==='sum'?elSum(o):tab==='info'?elInfo(o):elCount(o)}
+function elRedraw(o){var b=$('odBody');if(!b)return;keepScroll(function(){b.innerHTML=elBody(o,P.odTab||'in')});odSyncTabs(o)}
+function elClick(t,o,e){
+  var el;
+  if((el=t.closest('[data-elsp]'))){P.elSp=el.getAttribute('data-elsp');if(P.odTab!=='in'){P.odTab='in';odView()}else elRedraw(o);return true}
+  if((el=t.closest('[data-elcat]'))){P.elCat=el.getAttribute('data-elcat');P.elQ='';elRedraw(o);return true}
+  if((el=t.closest('[data-elp]'))){elSet(o,el.getAttribute('data-elp'),P.elSp,elGet(o,el.getAttribute('data-elp'),P.elSp)+1);odSave();elRedraw(o);return true}
+  if((el=t.closest('[data-elm]'))){elSet(o,el.getAttribute('data-elm'),P.elSp,elGet(o,el.getAttribute('data-elm'),P.elSp)-1);odSave();elRedraw(o);return true}
+  if(t.closest('[data-elmore]')){P.elMore=!P.elMore;elRedraw(o);return true}
+  if((el=t.closest('[data-eladdsp]'))){P.elAdd=el.getAttribute('data-eladdsp')==='1';if(P.odTab!=='in'&&P.elAdd){P.odTab='in';odView()}else elRedraw(o);return el.hasAttribute('data-odtab')?false:true}
+  if(t.closest('[data-elsave]')){var nm=($('elSpNew').value||'').trim();if(!nm)return true;var sp={id:'sp'+odId(),name:nm};o.spaces.push(sp);P.elSp=sp.id;P.elAdd=false;odSave();elRedraw(o);return true}
+  if(t.closest('[data-elcopy]')){var from=$('elCopySel').value;if(!from)return true;
+    if(elSpTot(o,P.elSp)>0&&!confirm('이 공간에 이미 입력한 수량이 있습니다. 복사한 수량으로 바꿀까요?'))return true;
+    o.items.forEach(function(it){elSet(o,it.id,P.elSp,elGet(o,it.id,from))});odSave();elRedraw(o);toast('복사했습니다');return true}
+  if(t.closest('[data-elcomp]')){P.elComp=P.elComp?null:[];elRedraw(o);return true}
+  if((el=t.closest('[data-elcm]'))){var i=+el.getAttribute('data-elcm');P.elComp=P.elComp||[];if(elCompSlots(P.elComp)+EL_MODS[i][1]<=6)P.elComp.push(i);else toast('플레이트는 6구까지입니다');elRedraw(o);return true}
+  if((el=t.closest('[data-elcx]'))){if(el.getAttribute('data-elcx')==='undo')P.elComp.pop();else P.elComp=null;elRedraw(o);return true}
+  if(t.closest('[data-elreg]')){
+    var k=P.elComp;if(!k||!k.length)return true;var name=elCompName(k),it=o.items.filter(function(x){return elNorm(x.name)===elNorm(name)})[0];
+    if(!it){var cat=elCompCat(k);it={id:'e'+odId(),cat:cat,name:name,fav:true,brand:'',prod:''};o.items.push(it);elLSAdd(cat,name)}
+    elSet(o,it.id,P.elSp,elGet(o,it.id,P.elSp)+1);P.elCat=it.cat;P.elComp=null;odSave();elRedraw(o);toast('"'+name+'" +1');return true}
+  if(t.closest('[data-elsync]')){var n=elSyncSpaces(o);odSave();elRedraw(o);toast(n?'공간 '+n+'곳을 불러왔습니다':'새로 불러올 공간이 없습니다');return true}
+  if((el=t.closest('[data-eldelsp]'))){var sid=el.getAttribute('data-eldelsp'),sp2=o.spaces.filter(function(s){return s.id===sid})[0];
+    if(sp2&&elSpTot(o,sid)>0&&!confirm('"'+sp2.name+'"의 수량 '+elSpTot(o,sid)+'개도 함께 삭제됩니다. 삭제할까요?'))return true;
+    o.spaces=o.spaces.filter(function(s){return s.id!==sid});Object.keys(o.cnt).forEach(function(k2){delete o.cnt[k2][sid]});if(P.elSp===sid)P.elSp=null;odSave();elRedraw(o);return true}
+  if(t.closest('[data-eladditem]')){var nn=($('elNewName').value||'').trim();if(!nn)return true;var cc=$('elNewCat').value;
+    if(o.items.some(function(x){return elNorm(x.name)===elNorm(nn)})){toast('이미 있는 품목입니다');return true}
+    o.items.push({id:'e'+odId(),cat:cc,name:nn,fav:true,brand:'',prod:''});elLSAdd(cc,nn);odSave();elRedraw(o);return true}
+  if((el=t.closest('[data-eldelitem]'))){var iid=el.getAttribute('data-eldelitem'),it2=o.items.filter(function(x){return x.id===iid})[0];
+    if(it2&&elTot(o,it2)>0&&!confirm('"'+it2.name+'"에 입력된 수량 '+elTot(o,it2)+'개도 함께 삭제됩니다. 삭제할까요?'))return true;
+    o.items=o.items.filter(function(x){return x.id!==iid});delete o.cnt[iid];odSave();elRedraw(o);return true}
+  return false;
+}
+function elInput(el,e,o){
+  var id=el.id,ch=e.type==='change',tr,f;
+  if(id==='elBrand'){o.base.brand=el.value;odSave();odSyncTabs(o);return true}
+  if(id==='elProd'){o.base.prod=el.value;odSave();return true}
+  if(id==='elQ'){P.elQ=el.value;var l=$('elList');if(l)l.innerHTML=elListHTML(o);return true}
+  if(el.getAttribute('data-elc')!==null){if(ch){elSet(o,el.getAttribute('data-elc'),P.elSp,el.value);odSave();elRedraw(o)}return true}
+  if((f=el.getAttribute('data-esf'))&&(tr=el.closest('tr[data-spid]'))){var sp=o.spaces.filter(function(s){return s.id===tr.getAttribute('data-spid')})[0];if(sp){sp.name=el.value;odSave()}return true}
+  if((f=el.getAttribute('data-ef'))&&(tr=el.closest('tr[data-eid]'))){var it=o.items.filter(function(x){return x.id===tr.getAttribute('data-eid')})[0];if(it){it[f]=f==='fav'?el.checked:el.value;odSave();if(f==='brand')odSyncTabs(o)}return true}
+  return false;
+}
+/* ---- 발주서 (PC / 모바일) ---- */
+function elUsed(o,br){return o.items.filter(function(it){return elTot(o,it)>0&&elBr(o,it)===br})}
+function odPCelec(o,br){
+  var I=odInfo(),items=elUsed(o,br),B=[],tot=0;
+  B.push({t:'head',title:OD_TYPES.elec.t,pill:br,sub:odSub(I)},odInfoBlock(o,I));
+  B.push({t:'sec',s:'품목별 합산',n:'업체 발주용 (제품명 · 수량)'});
+  var rows=[];EL_CATS.forEach(function(c){var l=items.filter(function(it){return it.cat===c});l.forEach(function(it,i){var t=elTot(o,it);tot+=t;rows.push([i===0?{s:c,g:1,rs:l.length}:{skip:1},{s:it.name,al:'l'},{s:elProd(o,it),al:'l',gray:1,bg:it.prod?'#fff6c9':''},{s:t+'개',red:1,b:1,sz:19}])})});
+  B.push({t:'tbl',w:[130,340,430,120],h:['구분','품목','제품명 (모델)','수량'],rh:40,rows:rows});
+  B.push({t:'tot',L:items.some(function(it){return it.prod})?'노란색 제품명은 기본 제품과 다른 품목입니다':'',R:[{s:'합계 ',sz:20},{s:tot+'개',sz:26,b:1,c:OD_RED}]});
+  var sps=o.spaces.filter(function(s){return items.some(function(it){return elGet(o,it.id,s.id)>0})});
+  B.push({t:'sec',s:'공간별 수량표',n:'현장 설치 확인용'});
+  var nw=Math.max(40,Math.floor(700/Math.max(1,sps.length))),mr=items.map(function(it){return[{s:it.name,al:'l'}].concat(sps.map(function(s){var n=elGet(o,it.id,s.id);return n?{s:String(n)}:{s:'·',gray:1}}),[{s:String(elTot(o,it)),red:1,b:1}])});
+  mr.push([{s:'공간 합계',b:1,bg:'#fdf6e6'}].concat(sps.map(function(s){var t=0;items.forEach(function(it){t+=elGet(o,it.id,s.id)});return{s:String(t),b:1,bg:'#fdf6e6'}}),[{s:String(tot),red:1,b:1,bg:'#fdf6e6'}]));
+  B.push({t:'tbl',w:[300].concat(sps.map(function(){return nw}),[80]),h:['품목'].concat(sps.map(function(s){return s.name}),['합계']),rh:36,rows:mr});
+  B.push({t:'foot'});return B;
+}
+function odMobElec(o,br){
+  var I=odInfo(),items=elUsed(o,br),title=OD_TYPES.elec.t,tot=0;
+  var meta=[[o.od?'발주 '+odDK(o.od):'',o.rd?'입고 '+odDK(o.rd):''].filter(Boolean).join(' · ')||'발주일 미지정','업체명 '+I.co+(I.mgr?' · 담당자 '+I.mgr:'')];
+  if(o.base.prod&&o.base.brand===(br))meta.push('제품 '+o.base.prod);
+  var blocks=[];
+  EL_CATS.forEach(function(c){var l=items.filter(function(it){return it.cat===c});if(!l.length)return;blocks.push({t:'msec',s:c,h:92});
+    l.forEach(function(it){var t=elTot(o,it);tot+=t;var ex=it.prod?('타사 · '+it.prod):'';blocks.push({t:'mli',l:it.name,s:ex,r:t+'개',rc:OD_RED,h:ex?104:70})})});
+  var sps=o.spaces.filter(function(s){return items.some(function(it){return elGet(o,it.id,s.id)>0})});
+  blocks.push({t:'msec',s:'공간별 수량',h:92});
+  sps.forEach(function(s){var t=0;items.forEach(function(it){t+=elGet(o,it.id,s.id)});blocks.push({t:'mli',l:s.name,s:'',r:t+'개',h:70})});
+  blocks.push({t:'mtot',a:'합계 ',b:tot+'개',l:['품목 '+items.length+'종'],h:230});
+  var pages=[],cur=null,used=0,LIM=1900;
+  var start=function(first){cur=[{t:'mhead',title:title,pill:br,sub:'',h:190}];used=190;if(first){cur.push({t:'mmeta',lines:meta});used+=meta.length*50+24}pages.push(cur)};
+  start(true);
+  blocks.forEach(function(b){if(used+b.h+90>LIM&&cur.length>(pages.length===1?2:1)){start(false)}cur.push(b);used+=b.h});
+  pages.forEach(function(pg,i){pg[0].sub=odSub(I).split(' | ')[0]+' ('+(i+1)+'/'+pages.length+')';pg.push({t:'mfoot'})});
+  return pages;
+}
 
 async function startApp(){
   $('loginView').hidden=true; $('appView').hidden=false;
