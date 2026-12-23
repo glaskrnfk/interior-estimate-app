@@ -1373,6 +1373,7 @@ async function openProject(id){
     if(!r||!r[0]){toast('프로젝트를 찾을 수 없습니다');location.hash='#/';return}
     var pages=await fetchAll('pages','select=*&project_id=eq.'+id+'&order=sort.asc');
     var slots=await fetchAll('slots','select=*&project_id=eq.'+id+'&order=sort.asc');
+    syncSlotsFromLib(slots);
     var keep=(P.project&&P.project.id===id)?P.pageId:null;
     P={project:r[0],pages:pages,slots:slots,pageId:null,scale:1};
     P.pageId=(keep&&pages.some(function(x){return x.id===keep}))?keep:(pages[0]&&pages[0].id)||null;
@@ -1927,10 +1928,25 @@ async function rgTake(file){
     var pv=$('rgPrev'); if(pv) pv.innerHTML='<img src="'+rgBlobUrl+'" style="max-width:100%;max-height:180px;border-radius:6px" alt="">';
   }catch(e){var er=$('rgErr');if(er)er.textContent=e.message}
 }
-async function applyMat(m){
+function snapOfMat(m){
   var b=brandById(m.brand_id)||{}, c=catById(m.category_id)||{};
-  var snap={material_id:m.id,brand:b.name||'',brand_logo:b.logo_path||null,category:c.name||'',list_group:c.list_group||'',list_sub:c.list_sub||'',
+  return {material_id:m.id,brand:b.name||'',brand_logo:b.logo_path||null,category:c.name||'',list_group:c.list_group||'',list_sub:c.list_sub||'',
     product_name:m.product_name,code:m.code,color_name:m.color_name,spec:m.spec,memo:m.memo,photo_path:m.photo_path||null};
+}
+/* 라이브러리에서 자재를 수정하면, 보드에 지정된 같은 자재도 열 때 자동으로 최신 내용으로 맞춤 */
+function syncSlotsFromLib(slots){
+  (slots||[]).forEach(function(sl){
+    var sn=sl.snapshot;if(!sn||!sn.material_id)return;
+    var m=mats.filter(function(x){return x.id===sn.material_id})[0];if(!m)return;
+    var snap=snapOfMat(m);if(JSON.stringify(snap)===JSON.stringify(sn))return;
+    var patch={snapshot:snap};
+    if(!sl.spec||sl.spec===sn.spec)patch.spec=m.spec||'';
+    sl.snapshot=snap;if(patch.spec!==undefined)sl.spec=patch.spec;
+    rest('PATCH','slots',{query:'id=eq.'+sl.id,body:patch}).catch(function(){});
+  });
+}
+async function applyMat(m){
+  var snap=snapOfMat(m),c=catById(m.category_id)||{};
   var patch={material_id:m.id,snapshot:snap,spec:m.spec};
   var apg=P.pages.filter(function(x){return x.id===slEdit.page_id})[0];
   if(apg&&apg.kind==='appl'){ /* 가전: 라이브러리 입력값 전체를 바로 채움 (이미 직접 쓴 값은 유지) */
