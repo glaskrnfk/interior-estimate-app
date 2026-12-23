@@ -3402,6 +3402,7 @@ function odSync(o){
 function odSpecDims(s){var m=/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/.exec(s||'');return m?[+m[1],+m[2]]:null}
 function odDefPcs(spec){var d=odSpecDims(spec);if(!d)return 0;var a=d[0]*d[1];if(a>=359000&&a<=361000)return 4;if(a>=719000&&a<=721000)return 2;return 0}
 function odBx(p){if(!p)return 0;if(onum(p.bx)>0)return onum(p.bx);var pc=onum(p.pcs)||odDefPcs(p.spec),d=odSpecDims(p.spec);return(pc&&d)?ro2(pc*d[0]*d[1]/1e6):0}
+function odPN(p){return p.name+(p.code?' ('+p.code+')':'')+(p.color?' · '+p.color:'')}
 function odPB(p){return(p&&p.brand)?p.brand:'(거래처 미지정)'}
 function odTileCalc(o){
   var rows=[],pt={};
@@ -3477,7 +3478,7 @@ function odPCtile(o,br){
     var pts=Object.keys(C.pt).map(function(k){return C.pt[k]}).filter(function(t){return odPB(t.p)===br});
     B.push({t:'sec',s:'제품별 발주 합계',n:'업체에는 헤베(㎡) 기준으로 발주 · 박스는 참고'});
     B.push({t:'tbl',w:[400,200,240,240],h:['품목명 (모델명)','규격','발주 헤베(㎡)','예상 박스 수량'+(pts[0]&&pts[0].bxs?' (÷'+f2(pts[0].bxs)+')':'')],rh:46,sum:1,
-      rows:pts.map(function(t){return[{s:t.p.name+(t.p.code?' ('+t.p.code+')':''),al:'l',b:1},{s:t.p.spec||''},{s:f2(t.sum),red:1,b:1,sz:20},{s:t.box?String(t.box):'',gray:1}]})});
+      rows:pts.map(function(t){return[{s:odPN(t.p),al:'l',b:1},{s:t.p.spec||''},{s:f2(t.sum),red:1,b:1,sz:20},{s:t.box?String(t.box):'',gray:1}]})});
   }
   var subs=o.subs.filter(function(s){return s.n&&odSubBr(o,s)===br});
   if(subs.length){B.push({t:'sec',s:'부자재',n:'직접 입력'});
@@ -3491,7 +3492,7 @@ function odMobTile(o,br){
   var I=odInfo(),C=odTileCalc(o),rows=C.rows.filter(function(r){return r.p&&odPB(r.p)===br});
   var R=rows.map(function(r){var p=r.p;return{t:'mrow',img:p.photo,name:p.name,gold:[r.ln.sp,r.ln.it].filter(Boolean).join(' ')+((r.ln.w&&r.ln.h)?' · '+r.ln.w+'×'+r.ln.h:''),gray:[p.code,p.spec].filter(Boolean).join(' · '),r1:f2(r.hb)+'㎡',r2:r.bx?'박스 '+r.bx:''}});
   var T=[],pts=Object.keys(C.pt).map(function(k){return C.pt[k]}).filter(function(t){return odPB(t.p)===br}),tt=0,tb=0;
-  if(pts.length){T.push({t:'msec',s:'제품별 발주 합계'});pts.forEach(function(t){tt=ro2(tt+t.sum);tb+=t.box;T.push({t:'mli',l:t.p.name+(t.p.spec?' '+t.p.spec:''),r:f2(t.sum)+'㎡',rc:OD_RED})})}
+  if(pts.length){T.push({t:'msec',s:'제품별 발주 합계'});pts.forEach(function(t){tt=ro2(tt+t.sum);tb+=t.box;T.push({t:'mli',l:odPN(t.p)+(t.p.spec?' '+t.p.spec:''),r:f2(t.sum)+'㎡',rc:OD_RED})})}
   var subs=o.subs.filter(function(s){return s.n&&odSubBr(o,s)===br});
   if(subs.length){T.push({t:'msec',s:'부자재'});subs.forEach(function(s){T.push({t:'mli',l:s.n+(s.note?' ('+s.note+')':''),r:((s.q||'')+' '+(s.u||'')).trim()})})}
   if(pts.length)T.push({t:'mtot',a:'총 발주 ',b:f2(tt)+'㎡',l:['로스율 '+onum(o.loss)+'% 반영'+(tb?' · 예상 박스 수량 '+tb:'')].concat(pts[0]&&pts[0].bxs?['(박스당 '+f2(pts[0].bxs)+'㎡)']:[])});
@@ -3507,7 +3508,7 @@ function odPCwall(o,br){
   var pts=Object.keys(C.pt).map(function(k){return C.pt[k]}).filter(function(t){return odPB(t.p)===br}),tt=0,tp=0;
   B.push({t:'sec',s:'제품별 발주 합계',n:'발주는 롤 단위 · 평수는 참고'});
   B.push({t:'tbl',w:[360,150,150,150,130,140],h:['품목명 (모델명)','소요 롤(합)','여유 롤','발주 롤','평/롤','참고 평수'],rh:46,sum:1,
-    rows:pts.map(function(t){tt+=t.order;tp=ro2(tp+t.py);return[{s:t.p.name+(t.p.code?' ('+t.p.code+')':''),al:'l',b:1},{s:f2(t.sum)},{s:String(t.q.sl)},{s:t.order+' 롤',red:1,b:1,sz:20},{s:String(ro2(t.q.pr)),gray:1},{s:ro2(t.py)+'평',gray:1}]})});
+    rows:pts.map(function(t){tt+=t.order;tp=ro2(tp+t.py);return[{s:odPN(t.p),al:'l',b:1},{s:f2(t.sum)},{s:String(t.q.sl)},{s:t.order+' 롤',red:1,b:1,sz:20},{s:String(ro2(t.q.pr)),gray:1},{s:ro2(t.py)+'평',gray:1}]})});
   B.push({t:'tot',L:'장수법: 벽 = 둘레÷폭 / 롤당 장수 = 롤길이÷(높이+0.05m)',R:[{s:'총 발주 ',sz:20},{s:tt+'롤',sz:26,b:1,c:OD_RED},{s:' (참고 '+tp+'평)',c:'#888'}]});
   B.push({t:'foot'});return B;
 }
@@ -3515,7 +3516,7 @@ function odMobWall(o,br){
   var I=odInfo(),C=odWallCalc(o),rows=C.rows.filter(function(r){return odPB(r.p)===br});
   var R=rows.map(function(r){var p=r.p;return{t:'mrow',img:p.photo,name:p.name,gold:[r.room,r.part].filter(Boolean).join(' ')+' · '+r.strips+'장',gray:[p.code,odWP(p).pr+'평/롤'].filter(Boolean).join(' · '),r1:f2(r.rolls)+'롤',r2:''}});
   var T=[{t:'msec',s:'제품별 발주 합계'}],tt=0,tp=0;
-  Object.keys(C.pt).map(function(k){return C.pt[k]}).filter(function(t){return odPB(t.p)===br}).forEach(function(t){tt+=t.order;tp=ro2(tp+t.py);T.push({t:'mli',l:t.p.name+' · 참고 '+ro2(t.py)+'평',r:t.order+'롤',rc:OD_RED})});
+  Object.keys(C.pt).map(function(k){return C.pt[k]}).filter(function(t){return odPB(t.p)===br}).forEach(function(t){tt+=t.order;tp=ro2(tp+t.py);T.push({t:'mli',l:odPN(t.p)+' · 참고 '+ro2(t.py)+'평',r:t.order+'롤',rc:OD_RED})});
   T.push({t:'mtot',a:'총 발주 ',b:tt+'롤',l:['참고 '+tp+'평 · 여유 롤 포함']});
   return odMobPages(o,br,I,R,T);
 }
@@ -3877,7 +3878,7 @@ function odPaint(o){
   if(o.type==='tile'){
     var C=odTileCalc(o);C.rows.forEach(function(r){set('hb:'+r.ln.id,r.p?f2(r.hb):'');set('bx:'+r.ln.id,r.bx?String(r.bx):'')});
     var warn=C.rows.some(function(r){return !r.p});
-    s=Object.keys(C.pt).map(function(k){var t=C.pt[k];return '<div class="li"><span>'+esc(odPB(t.p))+' · '+esc(t.p.name+(t.p.spec?' '+t.p.spec:''))+'</span><b>'+f2(t.sum)+'㎡'+(t.box?' <small>(박스 '+t.box+')</small>':'')+'</b></div>'}).join('')
+    s=Object.keys(C.pt).map(function(k){var t=C.pt[k];return '<div class="li"><span>'+esc(odPB(t.p))+' · '+esc(odPN(t.p)+(t.p.spec?' '+t.p.spec:''))+'</span><b>'+f2(t.sum)+'㎡'+(t.box?' <small>(박스 '+t.box+')</small>':'')+'</b></div>'}).join('')
       +(C.rows.length?'<div class="li tot"><span>총 발주 (로스 '+onum(o.loss)+'% 반영)</span><b>'+f2(C.total)+'㎡'+(C.boxTotal?' <small>(예상 박스 수량 '+C.boxTotal+')</small>':'')+'</b></div>':'')
       +(warn?'<div class="warnbox">품목을 고르지 않은 줄은 발주서에서 빠집니다.</div>':'');
   }else if(o.type==='wall'){
