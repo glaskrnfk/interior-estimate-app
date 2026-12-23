@@ -3314,7 +3314,7 @@ var OD_RE={tile:/타일|포세린|도기질/,wall:/벽지|도배|실크|합지|�
 function odSlotHit(o,s){var sn=s.snapshot;if(!sn)return false;var t=[sn.category,sn.list_group,sn.product_name,s.label].join(' ');
   if(o.type==='sani')return OD_RE.sani.test(t)&&!/타일/.test([sn.category,sn.list_group].join(' '));
   return OD_RE[o.type].test(t)}
-function odProdFor(o,sn,spec){var mk=mbKey(sn),f=null;Object.keys(o.prods).forEach(function(k){if(o.prods[k].mk===mk)f=o.prods[k]});return f||odProdNew(o,sn,spec)}
+function odProdFor(o,sn,spec){var mk=mbKey(sn),f=null;Object.keys(o.prods).forEach(function(k){if(o.prods[k].mk===mk)f=o.prods[k]});if(f)return f;f=odProdNew(o,sn,spec);f.auto=1;return f}
 function odAutoFill(o){
   var n=0;
   if(o.type==='elec'){if(!o.items){o.spaces=[];o.items=elItemsInit();o.cnt={};o.base={brand:'',prod:''}}return elSyncSpaces(o)}
@@ -3337,6 +3337,29 @@ function odAutoFill(o){
     });
   });
   return n;
+}
+/* 마감재 보드와 항상 맞춤: 제품 정보·교체·추가·삭제를 반영 (입력한 가로/세로/수동 헤베/수량은 유지) */
+function odSlotsOf(o,pg){return P.slots.filter(function(x){return x.page_id===pg.id&&x.snapshot&&odSlotHit(o,x)}).sort(function(a,b){return (a.kind===b.kind?0:a.kind==='material'?-1:1)||a.sort-b.sort})}
+function odSyncProd(o,x){var sn=x.snapshot,p=odProdFor(o,sn,x.spec);
+  p.name=sn.product_name||sn.code||'';p.code=sn.product_name?(sn.code||''):'';p.color=sn.color_name||'';p.brand=sn.brand||'';p.photo=sn.photo_path||'';p.cat=sn.category||'';
+  if(o.type==='tile'){var d=odSpecDims(x.spec||sn.spec||'');if(d)p.spec=d[0]+'×'+d[1]}
+  return p}
+function odSync(o){
+  if(o.type==='elec')return false;
+  var before=JSON.stringify([o.prods,o.lines,o.rooms]);
+  if(o.type==='wall'){
+    o.rooms=o.rooms.filter(function(r){return !r.src||P.pages.some(function(pg){return pg.id===r.src&&pg.kind==='space'&&odSlotsOf(o,pg).length})});
+    o.rooms.forEach(function(r){if(!r.src)return;var pg=P.pages.filter(function(g){return g.id===r.src})[0];
+      odSlotsOf(o,pg).forEach(function(x){var isC=/천장/.test([x.snapshot.category,x.snapshot.list_group,x.snapshot.product_name,x.label].join(' '));
+        var p=odSyncProd(o,x);if(isC){p.use='ceil';r.kc=p.id}else r.kw=p.id})});
+  }else{
+    o.lines=o.lines.filter(function(l){if(!l.src)return true;var x=P.slots.filter(function(y){return y.id===l.src})[0];return x&&x.snapshot&&odSlotHit(o,x)});
+    o.lines.forEach(function(l){if(!l.src)return;var x=P.slots.filter(function(y){return y.id===l.src})[0];l.k=odSyncProd(o,x).id});
+  }
+  odAutoFill(o);
+  var used={};o.lines.forEach(function(l){used[l.k]=1});o.rooms.forEach(function(r){used[r.kw]=1;used[r.kc]=1});
+  Object.keys(o.prods).forEach(function(k){if(o.prods[k].auto&&!used[k])delete o.prods[k]});
+  return before!==JSON.stringify([o.prods,o.lines,o.rooms]);
 }
 /* ---- 계산 (순수 함수) ---- */
 function odSpecDims(s){var m=/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/.exec(s||'');return m?[+m[1],+m[2]]:null}
@@ -3412,11 +3435,11 @@ function odPCtile(o,br){
   if(rows.length){
     B.push({t:'sec',s:'공간별 발주 내역',n:'치수 mm · 로스 '+onum(o.loss)+'% 반영'});
     var g=odGroupRows(rows,function(r){return r.ln.sp||''});
-    B.push({t:'tbl',w:[100,80,110,250,100,90,100,150,100],h:['공간','항목','사진','품목명 (모델명)','규격','가로','세로/높이','로스반영 헤베(㎡)','박스 참고'],rh:84,
+    B.push({t:'tbl',w:[100,80,110,210,100,90,100,150,140],h:['공간','항목','사진','품목명 (모델명)','규격','가로','세로/높이','로스반영 헤베(㎡)','예상 박스 수량'],rh:84,
       rows:g.map(function(x){var r=x.r,p=r.p;return[x.skip?{skip:1}:{s:r.ln.sp||'',g:1,rs:x.rs},{s:r.ln.it||''},{img:p.photo},{s:p.name,b:1,sz:19,sub:[p.code,p.color].filter(Boolean).join(' · '),al:'l'},{s:p.spec||''},{s:r.ln.w?String(r.ln.w):''},{s:r.ln.h?String(r.ln.h):''},{s:f2(r.hb),red:1,b:1,sz:20,bg:r.man?'#fff6c9':''},{s:r.bx?String(r.bx):'',gray:1}]})});
     var pts=Object.keys(C.pt).map(function(k){return C.pt[k]}).filter(function(t){return odPB(t.p)===br});
     B.push({t:'sec',s:'제품별 발주 합계',n:'업체에는 헤베(㎡) 기준으로 발주 · 박스는 참고'});
-    B.push({t:'tbl',w:[400,200,240,240],h:['품목명 (모델명)','규격','발주 헤베(㎡)','박스 참고'+(pts[0]&&pts[0].bxs?' (÷'+f2(pts[0].bxs)+')':'')],rh:46,sum:1,
+    B.push({t:'tbl',w:[400,200,240,240],h:['품목명 (모델명)','규격','발주 헤베(㎡)','예상 박스 수량'+(pts[0]&&pts[0].bxs?' (÷'+f2(pts[0].bxs)+')':'')],rh:46,sum:1,
       rows:pts.map(function(t){return[{s:t.p.name+(t.p.code?' ('+t.p.code+')':''),al:'l',b:1},{s:t.p.spec||''},{s:f2(t.sum),red:1,b:1,sz:20},{s:t.box?String(t.box):'',gray:1}]})});
   }
   var subs=o.subs.filter(function(s){return s.n&&odSubBr(o,s)===br});
@@ -3424,7 +3447,7 @@ function odPCtile(o,br){
     B.push({t:'tbl',w:[400,160,520],h:['품목','수량','적용 부위 / 비고'],rh:44,rows:subs.map(function(s){return[{s:s.n,al:'l'},{s:(s.q||'')+' '+(s.u||'')},{s:s.note||'',al:'l'}]})})}
   var tt=0,tb=0;pts&&0;
   var ptsT=Object.keys(C.pt).map(function(k){return C.pt[k]}).filter(function(t){return odPB(t.p)===br});ptsT.forEach(function(t){tt=ro2(tt+t.sum);tb+=t.box});
-  if(rows.length)B.push({t:'tot',L:'설정: 로스율 '+onum(o.loss)+'%'+(odSpecLine(rows).length?' · 박스당 '+odSpecLine(rows).join(' / '):''),R:[{s:'총 발주 ',sz:20},{s:f2(tt)+'㎡',sz:26,b:1,c:OD_RED},{s:tb?' (박스 참고 '+tb+')':'',c:'#888'}]});
+  if(rows.length)B.push({t:'tot',L:'설정: 로스율 '+onum(o.loss)+'%'+(odSpecLine(rows).length?' · 박스당 '+odSpecLine(rows).join(' / '):''),R:[{s:'총 발주 ',sz:20},{s:f2(tt)+'㎡',sz:26,b:1,c:OD_RED},{s:tb?' (예상 박스 수량 '+tb+')':'',c:'#888'}]});
   B.push({t:'foot'});return B;
 }
 function odMobTile(o,br){
@@ -3434,7 +3457,7 @@ function odMobTile(o,br){
   if(pts.length){T.push({t:'msec',s:'제품별 발주 합계'});pts.forEach(function(t){tt=ro2(tt+t.sum);tb+=t.box;T.push({t:'mli',l:t.p.name+(t.p.spec?' '+t.p.spec:''),r:f2(t.sum)+'㎡',rc:OD_RED})})}
   var subs=o.subs.filter(function(s){return s.n&&odSubBr(o,s)===br});
   if(subs.length){T.push({t:'msec',s:'부자재'});subs.forEach(function(s){T.push({t:'mli',l:s.n+(s.note?' ('+s.note+')':''),r:((s.q||'')+' '+(s.u||'')).trim()})})}
-  if(pts.length)T.push({t:'mtot',a:'총 발주 ',b:f2(tt)+'㎡',l:['로스율 '+onum(o.loss)+'% 반영'+(tb?' · 박스 참고 '+tb:'')].concat(pts[0]&&pts[0].bxs?['(박스당 '+f2(pts[0].bxs)+'㎡)']:[])});
+  if(pts.length)T.push({t:'mtot',a:'총 발주 ',b:f2(tt)+'㎡',l:['로스율 '+onum(o.loss)+'% 반영'+(tb?' · 예상 박스 수량 '+tb:'')].concat(pts[0]&&pts[0].bxs?['(박스당 '+f2(pts[0].bxs)+'㎡)']:[])});
   return odMobPages(o,br,I,R,T);
 }
 function odPCwall(o,br){
@@ -3732,7 +3755,7 @@ function odProdTable(o){
 function odLinesTable(o){
   var T=o.type,h='<div class="od-sc"><table class="od-t">';
   if(T==='tile'){
-    h+='<tr><th>공간</th><th>항목</th><th>품목</th><th>가로(mm)</th><th>세로·높이(mm)</th><th title="비워 두면 가로×세로×로스율로 자동 계산. 값을 넣으면 그 값에 로스율을 더해 계산합니다">수동 헤베(㎡)</th><th>로스반영 헤베</th><th>박스</th><th></th></tr>';
+    h+='<tr><th>공간</th><th>항목</th><th>품목</th><th>가로(mm)</th><th>세로·높이(mm)</th><th title="비워 두면 가로×세로×로스율로 자동 계산. 값을 넣으면 그 값에 로스율을 더해 계산합니다">수동 헤베(㎡)</th><th>로스반영 헤베</th><th>예상 박스 수량</th><th></th></tr>';
     o.lines.forEach(function(l){h+='<tr data-lid="'+l.id+'"><td><input data-lf="sp" list="odSp" value="'+esc(l.sp)+'" style="width:96px"></td><td><input data-lf="it" value="'+esc(l.it)+'" placeholder="바닥/벽" style="width:78px"></td><td><select data-lf="k">'+odOpts(o,l.k)+'</select></td>'
       +'<td><input data-lf="w" inputmode="decimal" value="'+esc(l.w)+'" style="width:76px"></td><td><input data-lf="h" inputmode="decimal" value="'+esc(l.h)+'" style="width:76px"></td><td><input data-lf="ov" inputmode="decimal" value="'+esc(l.ov)+'" class="ovr" style="width:78px"></td>'
       +'<td class="rs" data-oc="hb:'+l.id+'"></td><td class="gr" data-oc="bx:'+l.id+'"></td><td class="op"><button class="od-x" data-oddup="'+l.id+'" title="복사">⧉</button><button class="od-x" data-oddelrow="l:'+l.id+'">✕</button></td></tr>'});
@@ -3764,6 +3787,7 @@ function prodBrands(o){var a=[];Object.keys(o.prods).forEach(function(k){var b=o
 function odView(){
   var o=odCur(),host=$('stageHost');$('ptool').innerHTML='';
   if(!o){host.innerHTML='<div class="empty">발주 리스트를 찾을 수 없습니다</div>';return}
+  if(odSync(o))odSave();
   var newOd=(P.odFor!==o.id);
   if(newOd){P.odFor=o.id;P.odTab='in';P.odPick=false}
   var brs=odBrands(o),tab=P.odTab||'in';
@@ -3778,7 +3802,7 @@ function odView(){
      +'<div class="rowf"><div><label>업체명</label><input id="odCo" value="'+esc(I.co)+'"></div><div><label>현장명</label><input id="odSite" value="'+esc(I.site)+'"></div><div><label>동 / 호수</label><input id="odDong" value="'+esc(I.dong)+'" placeholder="604동 2003호"></div></div>';
     if(o.type==='tile')h+='<div class="rowf"><div><label>로스율 (%)</label><input id="odLoss" inputmode="decimal" value="'+esc(o.loss)+'"></div></div><div class="hint">헤베(㎡)가 업체 발주 수량이고 박스는 참고입니다. 규격별 장/박스(600각 4장·1200각 2장 = 1.44㎡)는 아래 품목에서 바꿀 수 있어요.</div>';
     if(o.type==='wall')h+='<div class="hint">장수법: 벽 장수 = 둘레 ÷ 폭 (올림) · 롤당 장수 = 롤 길이 ÷ (천장고+0.05m) (내림) · 발주 롤 = 합계(+여유 롤) 올림. 천장지는 가로·세로 방향 중 롤이 적게 드는 쪽으로 자동 계산합니다. 평/롤은 벽지 5, 천장지 10이 기본값이며 품목에서 바꿀 수 있어요.</div>';
-    h+='<div class="bt" style="margin-top:10px"><button class="btn sm" data-odsync="1">↻ 공간 페이지 마감재 다시 불러오기</button><span class="hint">새로 등록한 마감재만 추가됩니다 (입력한 값은 그대로)</span></div>'
+    h+=''
      +'<div class="od-sec">품목 <span class="hint">거래처(브랜드)가 같은 품목끼리 한 장의 발주서가 됩니다</span></div>'+odProdTable(o)
      +'<div class="od-sec">'+(o.type==='wall'?'공간별 치수':o.type==='sani'?'공간별 수량':'공간별 입력')+' <span class="hint">'+(o.type==='tile'?'“수동 헤베” 칸(노란색)은 비워 두면 자동 계산, 값을 넣으면 그 헤베에 로스율(기본 20%)을 더해 발주 수량으로 씁니다':'')+'</span></div>'+odLinesTable(o)
      +'<datalist id="odSp">'+odSpaces().map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist><div class="od-sum" id="odSum"></div>';
@@ -3817,7 +3841,7 @@ function odPaint(o){
     var C=odTileCalc(o);C.rows.forEach(function(r){set('hb:'+r.ln.id,r.p?f2(r.hb):'');set('bx:'+r.ln.id,r.bx?String(r.bx):'')});
     var warn=C.rows.some(function(r){return !r.p});
     s=Object.keys(C.pt).map(function(k){var t=C.pt[k];return '<div class="li"><span>'+esc(odPB(t.p))+' · '+esc(t.p.name+(t.p.spec?' '+t.p.spec:''))+'</span><b>'+f2(t.sum)+'㎡'+(t.box?' <small>(박스 '+t.box+')</small>':'')+'</b></div>'}).join('')
-      +(C.rows.length?'<div class="li tot"><span>총 발주 (로스 '+onum(o.loss)+'% 반영)</span><b>'+f2(C.total)+'㎡'+(C.boxTotal?' <small>(박스 참고 '+C.boxTotal+')</small>':'')+'</b></div>':'')
+      +(C.rows.length?'<div class="li tot"><span>총 발주 (로스 '+onum(o.loss)+'% 반영)</span><b>'+f2(C.total)+'㎡'+(C.boxTotal?' <small>(예상 박스 수량 '+C.boxTotal+')</small>':'')+'</b></div>':'')
       +(warn?'<div class="warnbox">품목을 고르지 않은 줄은 발주서에서 빠집니다.</div>':'');
   }else if(o.type==='wall'){
     o.rooms.forEach(function(r){var c=odWallRoom(o,r),w=c.rows.filter(function(x){return x.part==='벽'})[0],ce=c.rows.filter(function(x){return x.part==='천장'})[0];
@@ -3857,7 +3881,6 @@ function odClick(e){
   if(o.type==='elec'&&elClick(t,o,e))return;
   if((el=t.closest('[data-odtab]'))){var v=el.getAttribute('data-odtab');P.odTab=(v==='in'||v==='sub'||v==='sum'||v==='info')?v:odBrands(o)[+v.slice(1)]||'in';odView();return}
   if((el=t.closest('[data-odmode]'))){P.odMode=el.getAttribute('data-odmode');odView();return}
-  if(t.closest('[data-odsync]')){var nn=odAutoFill(o);odSave();odView();toast(nn?nn+'건을 새로 불러왔습니다':'새로 추가할 마감재가 없습니다');return}
   if(t.closest('[data-odpickt]')){P.odPick=!P.odPick;odView();return}
   if((el=t.closest('[data-odpick]'))){var key=el.getAttribute('data-odpick'),c=odCands(o).filter(function(x){return x.key===key})[0];if(c){odProdNew(o,c.sn,c.spec);odSave();odView()}return}
   if((el=t.closest('[data-odadd]'))){
