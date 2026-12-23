@@ -3348,7 +3348,7 @@ function odTileCalc(o){
   o.lines.forEach(function(ln){
     var p=o.prods[ln.k], w=onum(ln.w), h=onum(ln.h), area=w*h/1e6;
     var man=(ln.ov!==undefined&&ln.ov!==null&&String(ln.ov).trim()!=='');
-    var hb=man?ro2(onum(ln.ov)):ro2(area*(1+onum(o.loss)/100)), bx=odBx(p);
+    var hb=ro2((man?onum(ln.ov):area)*(1+onum(o.loss)/100)), bx=odBx(p);
     rows.push({ln:ln,p:p,area:area,hb:hb,man:man,bx:bx?Math.ceil(hb/bx-1e-9):0});
     if(p){var t=pt[p.id]=pt[p.id]||{p:p,sum:0};t.sum=ro2(t.sum+hb)}
   });
@@ -3732,7 +3732,7 @@ function odProdTable(o){
 function odLinesTable(o){
   var T=o.type,h='<div class="od-sc"><table class="od-t">';
   if(T==='tile'){
-    h+='<tr><th>공간</th><th>항목</th><th>품목</th><th>가로(mm)</th><th>세로·높이(mm)</th><th title="비워 두면 가로×세로×로스율로 자동 계산. 값을 넣으면 그 값을 그대로 씁니다">수동 헤베(㎡)</th><th>로스반영 헤베</th><th>박스</th><th></th></tr>';
+    h+='<tr><th>공간</th><th>항목</th><th>품목</th><th>가로(mm)</th><th>세로·높이(mm)</th><th title="비워 두면 가로×세로×로스율로 자동 계산. 값을 넣으면 그 값에 로스율을 더해 계산합니다">수동 헤베(㎡)</th><th>로스반영 헤베</th><th>박스</th><th></th></tr>';
     o.lines.forEach(function(l){h+='<tr data-lid="'+l.id+'"><td><input data-lf="sp" list="odSp" value="'+esc(l.sp)+'" style="width:96px"></td><td><input data-lf="it" value="'+esc(l.it)+'" placeholder="바닥/벽" style="width:78px"></td><td><select data-lf="k">'+odOpts(o,l.k)+'</select></td>'
       +'<td><input data-lf="w" inputmode="decimal" value="'+esc(l.w)+'" style="width:76px"></td><td><input data-lf="h" inputmode="decimal" value="'+esc(l.h)+'" style="width:76px"></td><td><input data-lf="ov" inputmode="decimal" value="'+esc(l.ov)+'" class="ovr" style="width:78px"></td>'
       +'<td class="rs" data-oc="hb:'+l.id+'"></td><td class="gr" data-oc="bx:'+l.id+'"></td><td class="op"><button class="od-x" data-oddup="'+l.id+'" title="복사">⧉</button><button class="od-x" data-oddelrow="l:'+l.id+'">✕</button></td></tr>'});
@@ -3780,7 +3780,7 @@ function odView(){
     if(o.type==='wall')h+='<div class="hint">장수법: 벽 장수 = 둘레 ÷ 폭 (올림) · 롤당 장수 = 롤 길이 ÷ (천장고+0.05m) (내림) · 발주 롤 = 합계(+여유 롤) 올림. 천장지는 가로·세로 방향 중 롤이 적게 드는 쪽으로 자동 계산합니다. 평/롤은 벽지 5, 천장지 10이 기본값이며 품목에서 바꿀 수 있어요.</div>';
     h+='<div class="bt" style="margin-top:10px"><button class="btn sm" data-odsync="1">↻ 공간 페이지 마감재 다시 불러오기</button><span class="hint">새로 등록한 마감재만 추가됩니다 (입력한 값은 그대로)</span></div>'
      +'<div class="od-sec">품목 <span class="hint">거래처(브랜드)가 같은 품목끼리 한 장의 발주서가 됩니다</span></div>'+odProdTable(o)
-     +'<div class="od-sec">'+(o.type==='wall'?'공간별 치수':o.type==='sani'?'공간별 수량':'공간별 입력')+' <span class="hint">'+(o.type==='tile'?'“수동 헤베” 칸(노란색)은 비워 두면 자동 계산, 값을 넣으면 로스 계산 없이 그 값을 그대로 발주 수량으로 씁니다':'')+'</span></div>'+odLinesTable(o)
+     +'<div class="od-sec">'+(o.type==='wall'?'공간별 치수':o.type==='sani'?'공간별 수량':'공간별 입력')+' <span class="hint">'+(o.type==='tile'?'“수동 헤베” 칸(노란색)은 비워 두면 자동 계산, 값을 넣으면 그 헤베에 로스율(기본 20%)을 더해 발주 수량으로 씁니다':'')+'</span></div>'+odLinesTable(o)
      +'<datalist id="odSp">'+odSpaces().map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist><div class="od-sum" id="odSum"></div>';
   }else if(tab==='sub'){
     h+=odSubTab(o);
