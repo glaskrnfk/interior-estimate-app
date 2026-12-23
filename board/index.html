@@ -3710,6 +3710,17 @@ function odSaveImgs(o,br,mode,fmt,share){
   }).catch(function(e){toast('저장 실패: '+e.message)});
 }
 
+/* 발주서 바로 인쇄 (현장 확인·체크용): 화면에 보이는 이미지를 A4 한 장씩 */
+function odPrint(o,br,mode){
+  toast('인쇄 준비 중…');
+  return odRender(o,br,mode).then(function(cvs){
+    var f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+    var d=f.contentWindow.document;
+    d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(o.title)+'</title><style>@page{size:A4;margin:8mm}html,body{margin:0}.pg{page-break-after:always;text-align:center}.pg:last-child{page-break-after:auto}img{max-width:100%;max-height:277mm;object-fit:contain}</style></head><body>'+cvs.map(function(cv){return '<div class="pg"><img src="'+cv.toDataURL('image/png')+'"></div>'}).join('')+'</body></html>');d.close();
+    var imgs=[].slice.call(d.images),go=function(){setTimeout(function(){f.contentWindow.focus();f.contentWindow.print();setTimeout(function(){f.remove()},60000)},200)};
+    Promise.all(imgs.map(function(im){return im.complete?1:new Promise(function(r){im.onload=im.onerror=r})})).then(go);
+  }).catch(function(e){toast('인쇄 실패: '+e.message)});
+}
 /* ---- 사이드바 접기/펴기 ---- */
 var sbLastPg=null;
 function sbState(){try{return JSON.parse(localStorage.getItem('board_sbc')||'{}')||{}}catch(e){return{}}}
@@ -3832,7 +3843,7 @@ function odView(){
   if(tab!=='in'&&!(tab==='sub'&&o.type==='tile')&&!(o.type==='elec'&&(tab==='sum'||tab==='info'))&&brs.indexOf(tab)<0)tab=P.odTab='in';
   var I=odInfo(),h='<div class="od"><div class="od-hd"><input id="odTitle" value="'+esc(o.title)+'"><span class="hint">'+esc(OD_TYPES[o.type].t)+' · 자동 저장</span></div>'
    +'<div class="od-tabs" id="odTabs">'+odTabsHTML(o,tab,brs)+'</div><div id="odBody">';
-  if(o.type==='sani'&&tab==='in'&&odBrands(o).length){h+='<div class="bt" style="margin-bottom:10px"><button class="btn sm pri" data-odsave="cur:png" data-odbr="'+OD_ALL+'">발주서 PNG 저장</button><button class="btn sm" data-odsave="cur:jpg" data-odbr="'+OD_ALL+'">JPG 저장</button><button class="btn sm" data-odsave="cur:share" data-odbr="'+OD_ALL+'">공유 (카톡 등)</button><span class="hint">전체 품목이 한 장으로 저장됩니다 · 미리보기는 \'발주서 (전체)\' 탭</span></div>'}
+  if(o.type==='sani'&&tab==='in'&&odBrands(o).length){h+='<div class="bt" style="margin-bottom:10px"><button class="btn sm pri" data-odsave="cur:png" data-odbr="'+OD_ALL+'">발주서 PNG 저장</button><button class="btn sm" data-odsave="cur:jpg" data-odbr="'+OD_ALL+'">JPG 저장</button><button class="btn sm" data-odsave="cur:share" data-odbr="'+OD_ALL+'">공유 (카톡 등)</button><button class="btn sm" data-odsave="cur:print" data-odbr="'+OD_ALL+'">인쇄</button><span class="hint">전체 품목이 한 장으로 저장됩니다 · 미리보기는 \'발주서 (전체)\' 탭</span></div>'}
   if(o.type==='elec'&&(tab==='in'||tab==='sum'||tab==='info')){h+=elBody(o,tab)}
   else if(tab==='in'){
     h+='<div class="od-sec">발주 정보 <span class="hint">담당자·현장명은 한 번 입력하면 모든 발주서에 같이 쓰이고, 날짜는 발주마다 직접 지정합니다</span></div>'
@@ -3849,7 +3860,7 @@ function odView(){
   }else{
     var mode=P.odMode||(window.innerWidth<700?'mob':'pc'),nm=odMob(o,tab).length;
     h+='<div class="od-bar"><div class="seg"><button class="od-tab'+(mode==='pc'?' on':'')+'" data-odmode="pc">PC용 (1장)</button><button class="od-tab'+(mode==='mob'?' on':'')+'" data-odmode="mob">모바일용 ('+nm+'장)</button></div>'
-     +'<div class="od-act"><button class="btn sm pri" data-odsave="pc:png">PNG 저장 (PC용 1장)</button><button class="btn sm" data-odsave="mob:png">PNG 저장 (모바일용 '+nm+'장)</button><button class="btn sm" data-odsave="cur:jpg">JPG 저장</button><button class="btn sm" data-odsave="cur:share">공유 (카톡 등)</button></div></div>'
+     +'<div class="od-act"><button class="btn sm pri" data-odsave="pc:png">PNG 저장 (PC용 1장)</button><button class="btn sm" data-odsave="mob:png">PNG 저장 (모바일용 '+nm+'장)</button><button class="btn sm" data-odsave="cur:jpg">JPG 저장</button><button class="btn sm" data-odsave="cur:share">공유 (카톡 등)</button><button class="btn sm" data-odsave="cur:print">인쇄</button></div></div>'
      +'<div class="hint">아래가 저장될 이미지 그대로입니다. 내용을 고치려면 \'입력\' 탭에서 수정하세요. 폭이 좁은 화면에서는 모바일용이 기본으로 선택됩니다.</div><div id="odPrev" class="od-prev"><div class="empty">이미지 만드는 중…</div></div>';
   }
   h+='</div></div>';
@@ -3939,6 +3950,7 @@ function odClick(e){
   if((el=t.closest('[data-odpre]'))){var nm2=el.getAttribute('data-odpre');o.subs.push({id:'s'+odId(),n:nm2,q:'',u:/드라이픽스/.test(nm2)?'통':/에폭시/.test(nm2)?'조':/레미탈|시멘트|압착|급결/.test(nm2)?'포':'개',note:'',br:''});odSave();odView();return}
   if((el=t.closest('[data-odsave]'))){
     var sp=el.getAttribute('data-odsave').split(':'),mode=sp[0]==='cur'?(P.odMode||(window.innerWidth<700?'mob':'pc')):sp[0],act=sp[1];
+    if(act==='print'){odPrint(o,el.getAttribute('data-odbr')||P.odTab,mode);return}
     odSaveImgs(o,el.getAttribute('data-odbr')||P.odTab,mode,act==='jpg'?'jpg':'png',act==='share');return}
 }
 function odInput(e){
