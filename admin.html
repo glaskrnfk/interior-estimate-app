@@ -5881,6 +5881,31 @@ async function siteRefresh(reload) {
 }
 function siteSelect(id) { _siteSel = id; siteRefresh(false); document.getElementById('site-detail-body').scrollIntoView({behavior:'smooth', block:'start'}); }
 
+/* 상단 요약: 계약 / 입금·지출·남은 공사자금 / 현재 이익 */
+function siteKpiHtml(g, remain, profit) {
+    var cash = g.inc - g.spent;
+    var card = 'background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 16px';
+    var row = function(lb, v, c, sub, bold) {
+        return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0">' +
+            '<span style="font-size:12px;color:#666">' + lb + (sub ? '<span style="display:block;font-size:10.5px;color:#999">' + sub + '</span>' : '') + '</span>' +
+            '<span style="font-size:' + (bold ? 18 : 15) + 'px;font-weight:' + (bold ? 800 : 700) + ';color:' + (c || 'var(--navy)') + ';white-space:nowrap">₩ ' + v + '</span></div>';
+    };
+    var ttl = function(t) { return '<div style="font-size:11px;font-weight:800;color:#888;letter-spacing:.3px;margin-bottom:4px">' + t + '</div>'; };
+    var hr = '<div style="border-top:1px solid #eef1f5;margin:4px 0"></div>';
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:14px">' +
+        '<div style="' + card + '">' + ttl('계약') +
+            row('총 계약금액', _sw(g.fin), null, g.calcs[0].vatIncl ? '공사금액 ' + _sw(g.work) + ' + 부가세' : '부가세 제외 견적', true) + hr +
+            row('남은 입금', _sw(remain), remain > 0 ? '#b45309' : '#059669', remain < 0 ? '초과 입금' : '') + '</div>' +
+        '<div style="' + card + '">' + ttl('입금 · 지출') +
+            row('입금 합계', _sw(g.inc), '#059669') +
+            row('현장지출 합계', _sw(g.spent), '#b45309') + hr +
+            row('현재 남은 공사자금', _sw(cash), cash >= 0 ? 'var(--navy)' : '#dc2626', '입금 − 현장지출', true) + '</div>' +
+        '<div style="' + card + '">' + ttl('현재 이익') +
+            row('공사금액 − 현장지출', _sw(profit), profit >= 0 ? 'var(--navy)' : '#dc2626', null, true) +
+            '<div style="font-size:11px;color:#999;text-align:right">이익률 ' + (g.work > 0 ? (profit/g.work*100).toFixed(1) : '—') + '%</div></div>' +
+        '</div>';
+}
+
 function siteRenderDetail() {
     var box = document.getElementById('site-detail-body');
     var g = (window._siteGroups || []).filter(function(x){ return x.rec.id === _siteSel; })[0];
@@ -5906,11 +5931,7 @@ function siteRenderDetail() {
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         (g.done ? '<button class="btn btn-secondary" onclick="siteComplete(false)" style="font-size:11.5px;padding:4px 10px">준공 취소</button>' : '<button class="btn btn-primary" onclick="siteComplete(true)" style="font-size:11.5px;padding:4px 10px">준공 처리</button>') +
         '<button class="btn btn-secondary" onclick="siteLinkExtra()" style="font-size:11.5px;padding:4px 10px">추가견적 합산 선택</button></div></div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">' +
-        kpi('총 계약금액', _sw(g.fin), null, g.calcs[0].vatIncl ? '공사금액 ' + _sw(g.work) + ' + 부가세' : '부가세 제외 견적') +
-        kpi('입금 합계', _sw(g.inc), '#059669') + kpi('남은 입금', _sw(remain), remain > 0 ? '#b45309' : '#059669', remain < 0 ? '초과 입금' : '') +
-        kpi('현장지출 합계', _sw(g.spent), '#b45309') +
-        kpi('현재 이익', _sw(profit), profit >= 0 ? 'var(--navy)' : '#dc2626', '공사금액 − 현장지출 · ' + (g.work > 0 ? (profit/g.work*100).toFixed(1) : '—') + '%') + '</div>';
+        siteKpiHtml(g, remain, profit);
 
     /* 계약서 입금 일정 대비 남은 금액 (계약서가 있을 때만) */
     var ct = _siteData.contracts[g.rec.id];
@@ -5929,10 +5950,15 @@ function siteRenderDetail() {
     /* 공정별 표 */
     var th = 'padding:6px 7px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;font-size:11.5px';
     var td = 'padding:6px 7px;border-bottom:1px solid #f0f4f8;text-align:right;white-space:nowrap';
-    h += '<div style="font-size:12.5px;font-weight:800;color:var(--navy);margin:4px 0 6px">공정별 비교 <span style="font-weight:400;color:#888;font-size:11px">고객 견적 / 실행비(견적서 현재 값) / 실제 지출(현장지출 입력)</span></div>' +
+    h += '<div style="font-size:12.5px;font-weight:800;color:var(--navy);margin:4px 0 6px">공정별 비교 <span style="font-weight:400;color:#888;font-size:11px">고객 견적 / 실행비(견적서 현재 값) / 실제 지출(현장지출 입력) · <b style="color:#dc2626">붉은색 = 견적보다 더 쓴 지출 (−손해액)</b></span></div>' +
         '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#f0f4f8">' +
         '<th style="' + th + ';text-align:left" rowspan="2">공정</th><th style="' + th + ';text-align:center" colspan="2">고객 견적</th><th style="' + th + ';text-align:center" colspan="2">실행비</th><th style="' + th + ';text-align:center" colspan="2">실제 지출</th><th style="' + th + '" rowspan="2">차이<br>(지출−실행비)</th><th style="' + th + '" rowspan="2">공정 이익<br>(견적−지출)</th></tr>' +
         '<tr style="background:#f0f4f8"><th style="' + th + '">자재</th><th style="' + th + '">노무</th><th style="' + th + '">자재</th><th style="' + th + '">노무</th><th style="' + th + '">자재</th><th style="' + th + '">노무</th></tr></thead><tbody>';
+    /* 실제 지출이 고객 견적보다 크면 붉은색 + 초과분을 마이너스(손해)로 표기 */
+    var actCell = function(a, est, style) {
+        if (a > est && a > 0) return '<td style="' + style + ';background:#fef2f2;color:#dc2626;font-weight:800">' + _sw(a) + '<div style="font-size:10.5px;font-weight:700">−' + _sw(a - est) + ' 손해</div></td>';
+        return '<td style="' + style + '">' + _sw(a) + '</td>';
+    };
     var T = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0};
     order.forEach(function(k){
         var p = proc[k]; Object.keys(T).forEach(function(f){ T[f] += p[f]; });
@@ -5941,13 +5967,13 @@ function siteRenderDetail() {
         h += '<tr><td style="' + td + ';text-align:left;font-weight:700">' + escHtml(k) + '</td>' +
             '<td style="' + td + '">' + _sw(p.estMat) + '</td><td style="' + td + '">' + _sw(p.estLab) + '</td>' +
             '<td style="' + td + '">' + _sw(p.exMat) + '</td><td style="' + td + '">' + _sw(p.exLab) + '</td>' +
-            '<td style="' + td + '">' + _sw(p.aMat) + '</td><td style="' + td + '">' + _sw(p.aLab) + '</td>' +
+            actCell(p.aMat, p.estMat, td) + actCell(p.aLab, p.estLab, td) +
             '<td style="' + td + ';font-weight:700;color:' + (!hasAct ? '#bbb' : diff > 0 ? '#dc2626' : diff < 0 ? '#059669' : '#555') + '">' + (hasAct || hasEx ? (diff > 0 ? '+' : '') + _sw(diff) : '—') + '</td>' +
             '<td style="' + td + ';font-weight:700;color:' + (!hasAct ? '#bbb' : pr < 0 ? '#dc2626' : '#555') + '">' + (hasAct ? _sw(pr) : '미입력') + '</td></tr>';
     });
     var tdt = td + ';font-weight:800;background:#f8fafc';
     var tdiff = T.aMat + T.aLab - T.exMat - T.exLab;
-    h += '<tr><td style="' + tdt + ';text-align:left">직접공사비 합계</td><td style="' + tdt + '">' + _sw(T.estMat) + '</td><td style="' + tdt + '">' + _sw(T.estLab) + '</td><td style="' + tdt + '">' + _sw(T.exMat) + '</td><td style="' + tdt + '">' + _sw(T.exLab) + '</td><td style="' + tdt + '">' + _sw(T.aMat) + '</td><td style="' + tdt + '">' + _sw(T.aLab) + '</td><td style="' + tdt + '">' + (tdiff > 0 ? '+' : '') + _sw(tdiff) + '</td><td style="' + tdt + '">' + _sw(T.estMat + T.estLab - T.aMat - T.aLab) + '</td></tr>';
+    h += '<tr><td style="' + tdt + ';text-align:left">직접공사비 합계</td><td style="' + tdt + '">' + _sw(T.estMat) + '</td><td style="' + tdt + '">' + _sw(T.estLab) + '</td><td style="' + tdt + '">' + _sw(T.exMat) + '</td><td style="' + tdt + '">' + _sw(T.exLab) + '</td>' + actCell(T.aMat, T.estMat, tdt) + actCell(T.aLab, T.estLab, tdt) + '<td style="' + tdt + '">' + (tdiff > 0 ? '+' : '') + _sw(tdiff) + '</td><td style="' + tdt + '">' + _sw(T.estMat + T.estLab - T.aMat - T.aLab) + '</td></tr>';
     var etc = g.work - (T.estMat + T.estLab);
     h += '<tr><td style="' + td + ';text-align:left;color:#666">간접비·기업이윤 등 (공사금액 − 견적 직접비)</td><td style="' + td + ';color:#666" colspan="2">' + _sw(etc) + '</td><td colspan="5" style="' + td + '"></td><td style="' + td + ';color:#666">' + _sw(etc) + '</td></tr>';
     h += '<tr><td style="' + tdt + ';text-align:left">현재 이익 (공사금액 − 현장지출)</td><td colspan="7" style="' + tdt + '"></td><td style="' + tdt + ';color:' + (profit >= 0 ? 'var(--navy)' : '#dc2626') + '">' + _sw(profit) + '</td></tr>';
