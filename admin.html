@@ -5952,11 +5952,12 @@ function siteRenderDetail() {
     var th = 'padding:6px 7px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;font-size:11.5px';
     var td = 'padding:6px 7px;border-bottom:1px solid #f0f4f8;text-align:right;white-space:nowrap';
     var gray = 'color:#aaa;font-size:11px';
-    /* 지출 칸: 견적보다 많으면 빨강, 적으면 파랑 */
+    /* 지출 칸: 지출 금액 + 아래에 차액(견적−지출). 초과는 빨강 −, 남음은 파랑 + */
     var actCell = function(a, est, style) {
-        if (a > est) return '<td style="' + style + ';background:#fef2f2;color:' + RED + ';font-weight:800">' + _sw(a) + '</td>';
-        if (a < est) return '<td style="' + style + ';background:#eff6ff;color:' + BLUE + ';font-weight:800">' + _sw(a) + '</td>';
-        return '<td style="' + style + '">' + _sw(a) + '</td>';
+        var d = est - a;
+        if (d === 0) return '<td style="' + style + '">' + _sw(a) + '</td>';
+        var c = d < 0 ? RED : BLUE;
+        return '<td style="' + style + ';background:' + (d < 0 ? '#fef2f2' : '#eff6ff') + '"><div>' + _sw(a) + '</div><div style="font-size:11px;font-weight:800;color:' + c + '">' + (d < 0 ? '−' : '+') + _sw(Math.abs(d)) + '</div></td>';
     };
     /* 차이 = 견적 − 지출 : 남으면 +파랑, 초과면 −빨강 */
     var diffCell = function(d, style) {
