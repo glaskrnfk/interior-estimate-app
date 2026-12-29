@@ -750,25 +750,45 @@ input[type=number] { user-select:none; }
         </div>
       </div>
       <div class="summary-cards">
-        <div class="summary-card">
+        <div class="summary-card ">
           <div class="sc-label"><i class="fas fa-handshake" style="margin-right:4px;color:#059669"></i>계약 건수</div>
-          <div class="sc-value" id="sc-count">0건</div>
-          <div class="sc-sub">해당 연도 계약완료</div>
+          <div class="sc-value" id="sc-count">—</div>
+          <div class="sc-sub" id="sc-count-sub">해당 연도 계약완료 현장</div>
         </div>
         <div class="summary-card orange">
           <div class="sc-label"><i class="fas fa-won-sign" style="margin-right:4px"></i>총 매출액</div>
-          <div class="sc-value" id="sc-revenue">₩ 0</div>
-          <div class="sc-sub">VAT 포함 계약금액 합계</div>
+          <div class="sc-value" id="sc-revenue">—</div>
+          <div class="sc-sub" id="sc-revenue-sub">계약금액 합계 (부가세 제외)</div>
+        </div>
+        <div class="summary-card ">
+          <div class="sc-label"><i class="fas fa-chart-line" style="margin-right:4px"></i>예상 순수익</div>
+          <div class="sc-value" id="sc-plan">—</div>
+          <div class="sc-sub" id="sc-plan-sub">견적 시 예상 (계약금액 − 예상 실행비)</div>
         </div>
         <div class="summary-card green">
-          <div class="sc-label"><i class="fas fa-chart-line" style="margin-right:4px"></i>예상 순수익</div>
-          <div class="sc-value" id="sc-profit">₩ 0</div>
-          <div class="sc-sub">계약 기업이윤 합계</div>
+          <div class="sc-label"><i class="fas fa-chart-line" style="margin-right:4px"></i>실제 순수익</div>
+          <div class="sc-value" id="sc-actual">—</div>
+          <div class="sc-sub" id="sc-actual-sub">현장지출 반영</div>
         </div>
-        <div class="summary-card">
-          <div class="sc-label"><i class="fas fa-percent" style="margin-right:4px;color:#d97706"></i>평균 이익률</div>
-          <div class="sc-value" id="sc-margin">0%</div>
-          <div class="sc-sub">순수익 / 매출액</div>
+        <div class="summary-card ">
+          <div class="sc-label"><i class="fas fa-balance-scale" style="margin-right:4px"></i>예상 실행비 → 실제 지출</div>
+          <div class="sc-value" id="sc-cost">—</div>
+          <div class="sc-sub" id="sc-cost-sub"></div>
+        </div>
+        <div class="summary-card ">
+          <div class="sc-label"><i class="fas fa-building" style="margin-right:4px"></i>연간 사업 운영비</div>
+          <div class="sc-value" id="sc-opex">—</div>
+          <div class="sc-sub" id="sc-opex-sub">고정 + 변동 (지출관리 입력)</div>
+        </div>
+        <div class="summary-card green">
+          <div class="sc-label"><i class="fas fa-coins" style="margin-right:4px"></i>운영비 차감 순이익</div>
+          <div class="sc-value" id="sc-net">—</div>
+          <div class="sc-sub" id="sc-net-sub"></div>
+        </div>
+        <div class="summary-card ">
+          <div class="sc-label"><i class="fas fa-flag-checkered" style="margin-right:4px"></i>손익분기 계약액</div>
+          <div class="sc-value" id="sc-be">—</div>
+          <div class="sc-sub" id="sc-be-sub"></div>
         </div>
       </div>
       <div style="margin-bottom:6px">
@@ -777,6 +797,7 @@ input[type=number] { user-select:none; }
       </div>
       <div class="bar-chart" id="month-bar-chart"></div>
       <div class="bar-chart-label" id="month-bar-labels"></div>
+      <div id="annual-proc-wrap" style="margin-top:18px"></div>
     </div>
     <div class="card">
       <h2 class="card-title" style="margin-bottom:18px">
@@ -3475,27 +3496,60 @@ async function renderContractDashboard() {
     var yearData = all.filter(function(r) { return new Date(r.contractedAt).getFullYear() === _contractYear; });
     var countEl  = document.getElementById('contract-count');
     if (countEl) countEl.textContent = all.length;
-    var totalRev = 0, totalProfit = 0;
-    for (var i = 0; i < yearData.length; i++) {
-        var f = extractFinancials(yearData[i]);
-        totalRev    += f.fin;
-        totalProfit += f.profit;
-    }
-    var avgMargin = totalRev > 0 ? (totalProfit / totalRev * 100) : 0;
     var setEl = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
-    setEl('sc-count',   yearData.length + '건');
-    setEl('sc-revenue', won(totalRev));
-    setEl('sc-profit',  won(totalProfit));
-    setEl('sc-margin',  avgMargin.toFixed(1) + '%');
-    var monthRev   = [];
-    var monthItems = [];
-    for (var i = 0; i < 12; i++) { monthRev.push(0); monthItems.push([]); }
-    for (var i = 0; i < yearData.length; i++) {
-        var m = new Date(yearData[i].contractedAt).getMonth();
-        var f = extractFinancials(yearData[i]);
-        monthRev[m]   += f.fin;
-        monthItems[m].push(yearData[i]);
+    var setHtml = function(id, v) { var el = document.getElementById(id); if (el) el.innerHTML = v; };
+    /* 현장 데이터(지출·고정된 예상 실행비)가 아직 없으면 읽어 온다 */
+    if (!_siteData.loaded) { try { await siteLoadData(); } catch(e) { console.warn('[연간분석] 현장 데이터 로드 실패', e); } }
+    var groups = siteBuildGroups().filter(function(g) { return g.rec.contractedAt && new Date(g.rec.contractedAt).getFullYear() === _contractYear; });
+    var T = { work:0, plan:0, fin:0, exD:0, cost:0, done:0, open:0 }, procAgg = {}, monthRev = [];
+    for (var i = 0; i < 12; i++) monthRev.push(0);
+    groups.forEach(function(g) {
+        var m = siteMetrics(g);
+        T.work += m.work; T.plan += m.plan; T.fin += m.fin; T.exD += m.exDirect; T.cost += m.cost;
+        if (g.done) T.done++; else T.open++;
+        monthRev[new Date(g.rec.contractedAt).getMonth()] += m.work;
+        Object.keys(m.procs).forEach(function(k) { var a = procAgg[k] || (procAgg[k] = { est:0, cost:0 }); a.est += m.procs[k].est; a.cost += m.procs[k].cost; });
+    });
+    var sgn = function(v) { return (v < 0 ? '−' : v > 0 ? '+' : '') + _sw(Math.abs(v)); };
+    setEl('sc-count', groups.length + '건');
+    setEl('sc-revenue', won(T.work));
+    setEl('sc-plan', won(T.plan));            setEl('sc-plan-sub', '예상 이익률 ' + sitePct(T.plan, T.work));
+    setEl('sc-actual', won(T.fin));           setEl('sc-actual-sub', '실제 이익률 ' + sitePct(T.fin, T.work) + ' · 준공 확정 ' + T.done + '건 · 진행 중 예상 ' + T.open + '건 포함');
+    setEl('sc-cost', won(T.exD) + ' → ' + won(T.cost));
+    var cEl = document.getElementById('sc-cost'); if (cEl) cEl.style.fontSize = '15px';
+    var cd = T.cost - T.exD;
+    setHtml('sc-cost-sub', '<b style="color:' + (cd > 0 ? '#dc2626' : cd < 0 ? '#2563eb' : '#666') + '">' + (cd > 0 ? '예상보다 ' + _sw(cd) + ' 더 씀' : cd < 0 ? '예상보다 ' + _sw(-cd) + ' 덜 씀' : '예상과 같음') + '</b>');
+    /* 사업 운영비(고정+변동) 연 합계 */
+    var opFix = 0, opVar = 0;
+    try {
+        var er = await fetch(SB_URL + '/rest/v1/monthly_expenses?year_month=like.' + _contractYear + '-*&bucket=in.(biz_fixed,biz_var)&select=bucket,amount', { headers: sbHeaders() });
+        (er.ok ? await er.json() : []).forEach(function(x) { if (x.bucket === 'biz_fixed') opFix += Number(x.amount)||0; else opVar += Number(x.amount)||0; });
+    } catch(e) {}
+    var op = opFix + opVar, net = T.fin - op;
+    setEl('sc-opex', won(op));  setEl('sc-opex-sub', '고정 ' + _sw(opFix) + ' · 변동 ' + _sw(opVar));
+    setEl('sc-net', won(net));  setEl('sc-net-sub', '이익률 ' + sitePct(net, T.work) + ' (실제 순수익 − 운영비)');
+    var nel = document.getElementById('sc-net'); if (nel) nel.style.color = net >= 0 ? '#059669' : '#dc2626';
+    var rate = T.work > 0 ? T.fin / T.work : 0;
+    if (rate > 0 && op > 0) { var be = op / rate; setEl('sc-be', won(be)); setEl('sc-be-sub', T.work >= be ? '달성 (초과 ' + _sw(T.work - be) + ')' : '아직 ' + _sw(be - T.work) + ' 더 필요 · 평균 이익률 ' + sitePct(T.fin, T.work) + ' 기준'); }
+    else { setEl('sc-be', '—'); setEl('sc-be-sub', op > 0 ? '이익률이 0 이하라 계산할 수 없습니다' : '운영비가 입력되지 않았습니다'); }
+    /* 공정별 누적 손익표 */
+    var keys = Object.keys(procAgg).filter(function(k) { return procAgg[k].est > 0 || procAgg[k].cost > 0; })
+        .sort(function(a, b) { return (procAgg[a].est > 0 ? (procAgg[a].est - procAgg[a].cost) / procAgg[a].est : 9) - (procAgg[b].est > 0 ? (procAgg[b].est - procAgg[b].cost) / procAgg[b].est : 9); });
+    var ph = '<div style="font-size:12px;font-weight:700;color:#555;margin-bottom:6px">공정별 누적 손익 <span style="font-weight:400;color:#aaa;font-size:11px">마진율 낮은 순 · 진행 중 현장은 미입력 칸을 실행비로 채운 예상 포함</span></div>';
+    if (!keys.length) ph += '<div style="color:#bbb;font-size:12px;padding:8px 0">계약 현장이 없습니다.</div>';
+    else {
+        var pth = 'padding:6px 8px;border-bottom:1px solid var(--border);text-align:right;font-size:11.5px;background:#f0f4f8', ptd = 'padding:6px 8px;border-bottom:1px solid #f0f4f8;text-align:right;font-size:12px';
+        ph += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + pth + ';text-align:left">공정</th><th style="' + pth + '">견적</th><th style="' + pth + '">지출(예상 포함)</th><th style="' + pth + '">이익</th><th style="' + pth + '">마진율</th></tr></thead><tbody>';
+        keys.forEach(function(k) {
+            var a = procAgg[k], d = a.est - a.cost, c = d > 0 ? '#2563eb' : d < 0 ? '#dc2626' : '#555';
+            ph += '<tr><td style="' + ptd + ';text-align:left;font-weight:700">' + escHtml(k) + '</td><td style="' + ptd + '">' + _sw(a.est) + '</td><td style="' + ptd + '">' + _sw(a.cost) + '</td><td style="' + ptd + ';font-weight:800;color:' + c + '">' + sgn(d) + '</td><td style="' + ptd + ';font-weight:800;color:' + c + '">' + (a.est > 0 ? (d / a.est * 100).toFixed(1) + '%' : '—') + '</td></tr>';
+        });
+        ph += '</tbody></table></div>';
     }
+    setHtml('annual-proc-wrap', ph);
+    var monthItems = [];
+    for (var i = 0; i < 12; i++) monthItems.push([]);
+    for (var i = 0; i < yearData.length; i++) monthItems[new Date(yearData[i].contractedAt).getMonth()].push(yearData[i]);
     renderMonthBarChart(monthRev);
     renderMonthGrid(monthItems, monthRev);
     await renderContractList();
@@ -3611,6 +3665,10 @@ async function renderContractList() {
     for (var i = 0; i < all.length; i++) {
         var r = all[i];
         var f = extractFinancials(r);
+        /* 예상 순수익 = 계약금액(부가세 제외) − 예상 실행비 (실행비 미입력이면 표시 안 함) */
+        var pc = siteApplyBaseline(r, siteCalc(r)), hasEx = pc.execDirect > 0;
+        f.profit = hasEx ? Math.round(pc.work - pc.execDirect) : 0;
+        f.profitPct = hasEx && pc.work > 0 ? (f.profit / pc.work * 100) : 0;
         var cDate = r.contractedAt ? new Date(r.contractedAt).toLocaleDateString('ko-KR') : '—';
         var profitClass = f.profit >= 0 ? 'cdt-profit-pos' : 'cdt-profit-neg';
         var profitSign  = f.profit >= 0 ? '+' : '';
@@ -3634,8 +3692,8 @@ async function renderContractList() {
             '<td><div style="font-weight:700">' + escHtml(r.title||'제목없음') + badgeHtml + '</div><div style="font-size:11.5px;color:#888">' + escHtml(r.siteName||'') + '</div></td>' +
             '<td>' + escHtml(r.clientName||'—') + '</td>' +
             '<td style="text-align:right;font-weight:700">' + wonFull(f.fin) + '</td>' +
-            '<td style="text-align:right" class="' + profitClass + '">' + profitSign + wonFull(f.profit) + '</td>' +
-            '<td style="text-align:right;font-weight:600;color:' + (f.profitPct>=0?'#059669':'#dc2626') + '">' + f.profitPct.toFixed(1) + '%</td>' +
+            '<td style="text-align:right" class="' + profitClass + '">' + (hasEx ? profitSign + wonFull(f.profit) : '—') + '</td>' +
+            '<td style="text-align:right;font-weight:600;color:' + (f.profitPct>=0?'#059669':'#dc2626') + '">' + (hasEx ? f.profitPct.toFixed(1) + '%' : '—') + '</td>' +
             '<td style="white-space:nowrap">' +
               '<button class="btn btn-secondary" style="font-size:12px;padding:4px 10px;margin-right:4px" onclick="showContractPreview(\'' + r.id + '\')"><i class="fas fa-eye"></i> 상세</button>' +
               '<button class="btn btn-secondary" style="font-size:12px;padding:4px 10px;color:#1a3e72" onclick="openScheduleFromContract(\'' + r.id + '\')"><i class="fas fa-calendar-alt"></i> 공정표</button>' +
@@ -5812,27 +5870,71 @@ function siteCalc(rec) {
     var vt = incl ? sup * pct('부가세') / 100 : 0;
     var fin = Math.floor((sup + vt) / 10000) * 10000;          /* 고객이 내는 총 금액 */
     var work = incl && pct('부가세') ? Math.round(fin / (1 + pct('부가세')/100)) : fin;   /* 공사금액(부가세 제외) */
+    var ind = lab*(pct('간접노무비')+pct('산재보험')+pct('건강보험')+pct('연금보험')+pct('고용보험'))/100;
     return { by: by, order: order, estMat: mat, estLab: lab, exMat: exMat, exLab: exLab, direct: direct,
-             execDirect: exMat + exLab, fin: fin, work: work, vatIncl: incl };
+             execDirect: exMat + exLab, fin: fin, work: work, vatIncl: incl,
+             ind: ind, sf: direct*pct('산업안전보건관리비')/100, ad: direct*pct('일반관리비')/100, pr: direct*pct('기업이윤')/100, sup: sup };
 }
 
-async function siteRefresh(reload) {
-    var listEl = document.getElementById('site-list-body');
-    if (!listEl) return;
-    if (reload) {
-        try { if (typeof syncEstimatesFromCloud === 'function') await syncEstimatesFromCloud(); } catch(e) {}
-        try {
-            var r1 = await fetch(SB_URL + '/rest/v1/monthly_expenses?bucket=in.(site,site_in)&select=*&order=expense_date.asc', { headers: sbHeaders() });
-            _siteData.exp = r1.ok ? await r1.json() : [];
-            var r2 = await fetch(SB_URL + '/rest/v1/site_ledger?select=*', { headers: sbHeaders() });
-            var lg = r2.ok ? await r2.json() : [];
-            _siteData.ledger = {}; lg.forEach(function(x){ _siteData.ledger[x.estimate_id] = x; });
-            var r3 = await fetch(SB_URL + '/rest/v1/contracts?select=estimate_id,total_amount,contract_amount,contract_data&estimate_id=not.is.null', { headers: sbHeaders() });
-            var cs = r3.ok ? await r3.json() : [];
-            _siteData.contracts = {}; cs.forEach(function(x){ _siteData.contracts[x.estimate_id] = x; });
-            if (!r1.ok) listEl.innerHTML = '<div style="color:#b91c1c;font-size:12.5px">⚠ 데이터를 불러오지 못했습니다 (' + r1.status + ').</div>';
-        } catch(e) { _siteData.exp = []; }
-    }
+/* 현장 데이터 읽기 (지출·원장·계약서) + 예상 실행비 자동 고정 */
+async function siteLoadData(listEl) {
+    try { if (typeof syncEstimatesFromCloud === 'function') await syncEstimatesFromCloud(); } catch(e) {}
+    try {
+        var r1 = await fetch(SB_URL + '/rest/v1/monthly_expenses?bucket=in.(site,site_in)&select=*&order=expense_date.asc', { headers: sbHeaders() });
+        _siteData.exp = r1.ok ? await r1.json() : [];
+        var r2 = await fetch(SB_URL + '/rest/v1/site_ledger?select=*', { headers: sbHeaders() });
+        var lg = r2.ok ? await r2.json() : [];
+        _siteData.ledger = {}; lg.forEach(function(x){ _siteData.ledger[x.estimate_id] = x; });
+        var r3 = await fetch(SB_URL + '/rest/v1/contracts?select=estimate_id,total_amount,contract_amount,contract_data&estimate_id=not.is.null', { headers: sbHeaders() });
+        var cs = r3.ok ? await r3.json() : [];
+        _siteData.contracts = {}; cs.forEach(function(x){ _siteData.contracts[x.estimate_id] = x; });
+        if (!r1.ok && listEl) listEl.innerHTML = '<div style="color:#b91c1c;font-size:12.5px">⚠ 데이터를 불러오지 못했습니다 (' + r1.status + ').</div>';
+        await siteAutoBaseline();
+    } catch(e) { _siteData.exp = []; }
+    _siteData.loaded = true;
+}
+
+/* 예상 실행비 고정: 계약 견적마다 처음 한 번, 그 시점의 공정별 실행비(자재·노무)를 저장 */
+function siteBaselineOf(rec) {
+    var c = siteCalc(rec), ex = {};
+    c.order.forEach(function(k){ ex[k] = [Math.round(c.by[k].exMat), Math.round(c.by[k].exLab)]; });
+    return { at: new Date().toISOString().slice(0,10), ex: ex, exec: Math.round(c.execDirect) };
+}
+async function siteAutoBaseline() {
+    if (_siteData.baselineOff) return;
+    var rows = [];
+    _estLocalList().filter(function(r){ return r.contracted; }).forEach(function(r){
+        var l = _siteData.ledger[r.id];
+        if (l && l.plan_baseline) return;
+        var b = siteBaselineOf(r);
+        if (b.exec > 0) rows.push({ estimate_id: r.id, plan_baseline: b, updated_at: new Date().toISOString() });   /* 실행비가 아직 비어 있으면 고정하지 않음 */
+    });
+    if (!rows.length) return;
+    var r = await fetch(SB_URL + '/rest/v1/site_ledger', { method:'POST', headers: Object.assign(sbHeaders(), {'Prefer':'resolution=merge-duplicates,return=minimal'}), body: JSON.stringify(rows) });
+    if (!r.ok) { _siteData.baselineOff = true; return; }
+    rows.forEach(function(x){ var l = _siteData.ledger[x.estimate_id] || (_siteData.ledger[x.estimate_id] = { estimate_id: x.estimate_id }); l.plan_baseline = x.plan_baseline; });
+}
+/* 고정된 예상 실행비를 견적 계산 결과에 덮어씀 */
+function siteApplyBaseline(rec, c) {
+    var l = _siteData.ledger[rec.id], b = l && l.plan_baseline && l.plan_baseline.ex;
+    if (!b) return c;
+    var tm = 0, tl = 0;
+    c.order.forEach(function(k){ if (b[k]) { c.by[k].exMat = b[k][0]; c.by[k].exLab = b[k][1]; } tm += c.by[k].exMat; tl += c.by[k].exLab; });
+    c.exMat = tm; c.exLab = tl; c.execDirect = tm + tl; c.baselined = true;
+    return c;
+}
+async function siteRebaseline() {
+    var g = window._siteGroups.filter(function(x){ return x.rec.id === _siteSel; })[0]; if (!g) return;
+    if (!confirm('예상 실행비를 지금 견적서의 실행비로 다시 고정할까요?\n(추가견적을 넣었거나 실행비를 일부러 수정한 경우에만 사용하세요)')) return;
+    var rows = g.all.map(function(r){ return { estimate_id: r.id, plan_baseline: siteBaselineOf(r), updated_at: new Date().toISOString() }; });
+    var r = await fetch(SB_URL + '/rest/v1/site_ledger', { method:'POST', headers: Object.assign(sbHeaders(), {'Prefer':'resolution=merge-duplicates,return=minimal'}), body: JSON.stringify(rows) });
+    if (!r.ok) { showToast('⚠️ 저장 실패 (' + r.status + ') — plan_baseline 컬럼을 확인해 주세요.'); return; }
+    rows.forEach(function(x){ var l = _siteData.ledger[x.estimate_id] || (_siteData.ledger[x.estimate_id] = { estimate_id: x.estimate_id }); l.plan_baseline = x.plan_baseline; });
+    showToast('✅ 예상 실행비를 다시 고정했습니다.'); siteRefresh(false);
+}
+
+/* 현장(추가견적 포함) 묶음 만들기 */
+function siteBuildGroups() {
     var recs = _estLocalList().filter(function(r){ return r.contracted; });
     var kids = {};   /* 원 계약 id → 추가견적 rec 목록 */
     var childIds = {};
@@ -5845,7 +5947,7 @@ async function siteRefresh(reload) {
     var groups = recs.filter(function(r){ return !childIds[r.id]; }).map(function(r){
         var all = [r].concat(kids[r.id] || []);
         var ids = all.map(function(x){ return x.id; });
-        var calcs = all.map(siteCalc);
+        var calcs = all.map(function(x){ return siteApplyBaseline(x, siteCalc(x)); });
         var fin = 0, work = 0; calcs.forEach(function(c){ fin += c.fin; work += c.work; });
         var inc = 0, spent = 0;
         _siteData.exp.forEach(function(x){
@@ -5858,6 +5960,14 @@ async function siteRefresh(reload) {
     });
     groups.sort(function(a,b){ return (a.done - b.done) || ((b.rec.contractedAt||0) - (a.rec.contractedAt||0)); });
     window._siteGroups = groups;
+    return groups;
+}
+
+async function siteRefresh(reload) {
+    var listEl = document.getElementById('site-list-body');
+    if (!listEl) return;
+    if (reload) await siteLoadData(listEl);
+    var groups = siteBuildGroups();
     if (!_siteSel || !groups.some(function(g){ return g.rec.id === _siteSel; })) _siteSel = groups.length ? groups[0].rec.id : null;
 
     if (!groups.length) { listEl.innerHTML = '<div style="text-align:center;color:#aaa;padding:20px;font-size:12.5px">계약 완료된 견적이 없습니다.</div>'; document.getElementById('site-detail-body').innerHTML = ''; return; }
@@ -5865,9 +5975,9 @@ async function siteRefresh(reload) {
     var h = '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f0f4f8">' +
         '<th style="' + th + ';text-align:left">현장</th><th style="' + th + '">상태</th><th style="' + th + ';text-align:right">총 계약금액</th>' +
         '<th style="' + th + ';text-align:right">입금</th><th style="' + th + ';text-align:right">남은 입금</th>' +
-        '<th style="' + th + ';text-align:right">현장지출</th><th style="' + th + ';text-align:right">현재 이익</th><th style="' + th + ';text-align:right">이익률</th></tr></thead><tbody>';
+        '<th style="' + th + ';text-align:right">현장지출</th><th style="' + th + ';text-align:right">이익 (예상·확정)</th><th style="' + th + ';text-align:right">이익률</th></tr></thead><tbody>';
     groups.forEach(function(g) {
-        var profit = g.work - g.spent, rate = g.work > 0 ? (profit / g.work * 100).toFixed(1) + '%' : '—';
+        var gm = siteMetrics(g), profit = gm.fin, rate = sitePct(gm.fin, g.work);
         var td = 'padding:7px 8px;border-bottom:1px solid #f0f4f8;text-align:right;white-space:nowrap';
         h += '<tr onclick="siteSelect(\'' + g.rec.id + '\')" style="cursor:pointer;' + (g.rec.id === _siteSel ? 'background:#fffbeb' : '') + '">' +
             '<td style="padding:7px 8px;border-bottom:1px solid #f0f4f8;font-weight:700">' + escHtml(g.rec.title || g.rec.siteName || '제목없음') + (g.all.length > 1 ? ' <span style="font-size:10.5px;color:#b45309">+추가 ' + (g.all.length-1) + '</span>' : '') + '</td>' +
@@ -5880,6 +5990,52 @@ async function siteRefresh(reload) {
     siteRenderDetail();
 }
 function siteSelect(id) { _siteSel = id; siteRefresh(false); document.getElementById('site-detail-body').scrollIntoView({behavior:'smooth', block:'start'}); }
+
+/* 공정별 견적·예상 실행비·실제 지출 */
+function siteProcMap(g) {
+    var outs = _siteData.exp.filter(function(x){ return g.ids.indexOf(x.estimate_id) >= 0 && x.bucket === 'site'; });
+    var proc = {}, order = [];
+    g.calcs.forEach(function(c){ c.order.forEach(function(k){ if (!proc[k]) { proc[k] = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0}; order.push(k); }
+        ['estMat','estLab','exMat','exLab'].forEach(function(f){ proc[k][f] += c.by[k][f]; }); }); });
+    outs.forEach(function(x){
+        var k = (x.process || '').trim(); if (!k || !proc[k]) k = '(공정 미지정/견적에 없음)';
+        if (!proc[k]) { proc[k] = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0}; order.push(k); }
+        if (x.cost_type === '노무비') proc[k].aLab += Number(x.amount)||0; else proc[k].aMat += Number(x.amount)||0;
+    });
+    return { proc: proc, order: order };
+}
+/* 현장 이익: 계약금액(부가세 제외) − 직접 지출.  간접노무비~기업이윤은 전부 이익에 포함.
+   예상 이익 = 계약금액 − 예상 실행비(고정) / 현재 이익 = 입력한 지출만 반영
+   예상 최종 = 지출이 0인 자재·노무 칸은 실행비(없으면 견적)로 채움 / 준공 현장은 입력값 그대로 확정 */
+function siteMetrics(g) {
+    var pm = siteProcMap(g), procs = {}, exD = 0, aD = 0, estD = 0, cost = 0;
+    var cell = function(a, ex, est){ return a > 0 ? a : (ex > 0 ? ex : est); };
+    pm.order.forEach(function(k){
+        var p = pm.proc[k], act = p.aMat + p.aLab, est = p.estMat + p.estLab;
+        var c = g.done ? act : cell(p.aMat, p.exMat, p.estMat) + cell(p.aLab, p.exLab, p.estLab);
+        procs[k] = { est: est, act: act, cost: c };
+        exD += p.exMat + p.exLab; aD += act; estD += est; cost += c;
+    });
+    var w = g.work;
+    return { work: w, direct: estD, exDirect: exD, aDirect: aD, cost: cost, procs: procs,
+             plan: w - exD, cur: w - aD, fin: w - cost };
+}
+function sitePct(v, w) { return w > 0 ? (v / w * 100).toFixed(1) + '%' : '—'; }
+
+/* 견적 구성: 직접공사비 + (값이 있는 간접비·이윤) = 계약금액 */
+function siteCompHtml(g) {
+    var t = { direct:0, ind:0, sf:0, ad:0, pr:0, sup:0 };
+    g.calcs.forEach(function(c){ Object.keys(t).forEach(function(k){ t[k] += c[k]; }); });
+    var parts = [['직접공사비', t.direct], ['간접노무비·보험', t.ind], ['산업안전보건관리비', t.sf], ['일반관리비', t.ad], ['기업이윤', t.pr]].filter(function(x){ return Math.round(x[1]) > 0; });
+    var cut = g.work - t.sup;
+    var chip = function(lb, v, first) { return (first ? '' : '<span style="color:#aaa">+</span>') + '<span style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px"><span style="color:#888">' + lb + '</span> <b>' + _sw(v) + '</b></span>'; };
+    var h = '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 14px">';
+    parts.forEach(function(x, i){ h += chip(x[0], x[1], i === 0); });
+    if (Math.abs(Math.round(cut)) >= 1) h += '<span style="color:#aaa">' + (cut < 0 ? '−' : '+') + '</span><span style="font-size:11px;color:#999">절사·부가세 조정 ' + _sw(Math.abs(cut)) + '</span>';
+    h += '<span style="color:#aaa">=</span><span style="background:#1a3e72;color:#fff;border-radius:8px;padding:4px 12px;font-size:12px">계약금액 <b>' + _sw(g.work) + '</b></span>' +
+         '<span style="font-size:11px;color:#888;margin-left:6px">간접노무비~기업이윤은 전부 이익 · 이익 = 계약금액 − 직접 지출</span></div>';
+    return h;
+}
 
 /* 세금계산서: 매출 발행액(직접 입력) vs 매입 수취액(지출 건 체크 합계) */
 function siteTaxCard(g, card, row, ttl, hr) {
@@ -5911,7 +6067,7 @@ async function siteToggleTax(id, on) {
 
 /* 상단 요약: 계약 / 입금·지출·남은 공사자금 / 현재 이익 / 세금계산서 */
 function siteKpiHtml(g, remain, profit) {
-    var cash = g.inc - g.spent;
+    var cash = g.inc - g.spent, m = siteMetrics(g);
     var card = 'background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 16px';
     var row = function(lb, v, c, sub, bold) {
         return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0">' +
@@ -5928,11 +6084,13 @@ function siteKpiHtml(g, remain, profit) {
             row('입금 합계', _sw(g.inc), '#059669') +
             row('현장지출 합계', _sw(g.spent), '#b45309') + hr +
             row('현재 남은 공사자금', _sw(cash), cash >= 0 ? 'var(--navy)' : '#dc2626', '입금 − 현장지출', true) + '</div>' +
-        '<div style="' + card + '">' + ttl('현재 이익') +
-            row('공사금액 − 현장지출', _sw(profit), profit >= 0 ? 'var(--navy)' : '#dc2626', null, true) +
-            '<div style="font-size:11px;color:#999;text-align:right">이익률 ' + (g.work > 0 ? (profit/g.work*100).toFixed(1) : '—') + '%</div></div>' +
+        '<div style="' + card + '">' + ttl(g.done ? '이익 (준공 확정)' : '이익 (계약금액 − 직접 지출)') +
+            row('예상 이익', _sw(m.plan), m.plan >= 0 ? 'var(--navy)' : '#dc2626', '계약 시 예상 실행비 기준 · ' + sitePct(m.plan, m.work)) +
+            (g.done ? '' : row('현재 이익', _sw(m.cur), m.cur >= 0 ? 'var(--navy)' : '#dc2626', '입력한 지출만 반영 · ' + sitePct(m.cur, m.work))) + hr +
+            row(g.done ? '확정 이익' : '예상 최종 이익', _sw(m.fin), m.fin >= 0 ? '#059669' : '#dc2626', sitePct(m.fin, m.work) + (g.done ? '' : ' · 미입력 칸은 실행비 적용'), true) +
+            '<div style="text-align:right"><button onclick="siteRebaseline()" style="border:none;background:none;color:#888;font-size:10.5px;cursor:pointer;text-decoration:underline" title="견적서의 현재 실행비로 예상값을 다시 고정">예상 다시 맞추기</button></div></div>' +
         siteTaxCard(g, card, row, ttl, hr) +
-        '</div>';
+        '</div>' + siteCompHtml(g);
 }
 
 function siteRenderDetail() {
@@ -5944,15 +6102,7 @@ function siteRenderDetail() {
     var ins = exps.filter(function(x){ return x.bucket === 'site_in'; });
     var outs = exps.filter(function(x){ return x.bucket === 'site'; });
     var remain = g.fin - g.inc, profit = g.work - g.spent;
-    var calcsSum = { estMat:0, estLab:0, exMat:0, exLab:0 };
-    var proc = {}, order = [];
-    g.calcs.forEach(function(c){ c.order.forEach(function(k){ if (!proc[k]) { proc[k] = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0}; order.push(k); }
-        ['estMat','estLab','exMat','exLab'].forEach(function(f){ proc[k][f] += c.by[k][f]; }); }); });
-    outs.forEach(function(x){
-        var k = (x.process || '').trim(); if (!k || !proc[k]) k = '(공정 미지정/견적에 없음)';
-        if (!proc[k]) { proc[k] = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0}; order.push(k); }
-        if (x.cost_type === '노무비') proc[k].aLab += Number(x.amount)||0; else proc[k].aMat += Number(x.amount)||0;
-    });
+    var pm = siteProcMap(g), proc = pm.proc, order = pm.order;
     var kpi = function(lb, v, c, sub){ return '<div style="flex:1;min-width:150px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 14px"><div style="font-size:11px;color:#888">' + lb + '</div><div style="font-size:17px;font-weight:800;color:' + (c||'var(--navy)') + '">₩ ' + v + '</div>' + (sub ? '<div style="font-size:10.5px;color:#999">' + sub + '</div>' : '') + '</div>'; };
     var h = '<div class="card" style="padding:18px;margin-bottom:14px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
@@ -5993,9 +6143,15 @@ function siteRenderDetail() {
         var c = d > 0 ? BLUE : d < 0 ? RED : '#555';
         return '<td style="' + style + ';font-weight:800;color:' + c + '">' + (d > 0 ? '+' : d < 0 ? '−' : '') + _sw(Math.abs(d)) + '</td>';
     };
+    /* 마진율 = (견적 − 지출) ÷ 견적 */
+    var mrgCell = function(d, est, style) {
+        if (!(est > 0)) return '<td style="' + style + ';color:#bbb">—</td>';
+        var c = d > 0 ? BLUE : d < 0 ? RED : '#555';
+        return '<td style="' + style + ';font-weight:800;color:' + c + '">' + (d / est * 100).toFixed(1) + '%</td>';
+    };
     h += '<div style="font-size:12.5px;font-weight:800;color:var(--navy);margin:4px 0 6px">공정별 비교 <span style="font-weight:400;color:#888;font-size:11px">차이 = 고객 견적 − 실제 지출 · <b style="color:' + BLUE + '">파랑 = 견적보다 적게 씀(남음)</b> · <b style="color:' + RED + '">빨강 = 견적보다 더 씀(초과)</b> · 실행비는 참고용</span></div>' +
         '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#f0f4f8">' +
-        '<th style="' + th + ';text-align:left" rowspan="2">공정</th><th style="' + th + ';text-align:center" colspan="2">고객 견적</th><th style="' + th + ';text-align:center;color:#aaa" colspan="2">실행비 (참고)</th><th style="' + th + ';text-align:center" colspan="2">실제 지출</th><th style="' + th + '" rowspan="2">차이<br>(견적−지출)</th></tr>' +
+        '<th style="' + th + ';text-align:left" rowspan="2">공정</th><th style="' + th + ';text-align:center" colspan="2">고객 견적</th><th style="' + th + ';text-align:center;color:#aaa" colspan="2">실행비 (참고)</th><th style="' + th + ';text-align:center" colspan="2">실제 지출</th><th style="' + th + '" rowspan="2">차이<br>(견적−지출)</th><th style="' + th + '" rowspan="2">마진율</th></tr>' +
         '<tr style="background:#f0f4f8"><th style="' + th + '">자재</th><th style="' + th + '">노무</th><th style="' + th + ';color:#aaa">자재</th><th style="' + th + ';color:#aaa">노무</th><th style="' + th + '">자재</th><th style="' + th + '">노무</th></tr></thead><tbody>';
     var T = {estMat:0,estLab:0,exMat:0,exLab:0,aMat:0,aLab:0};
     order.forEach(function(k){
@@ -6004,14 +6160,12 @@ function siteRenderDetail() {
         h += '<tr><td style="' + td + ';text-align:left;font-weight:700">' + escHtml(k) + '</td>' +
             '<td style="' + td + '">' + _sw(p.estMat) + '</td><td style="' + td + '">' + _sw(p.estLab) + '</td>' +
             '<td style="' + td + ';' + gray + '">' + _sw(p.exMat) + '</td><td style="' + td + ';' + gray + '">' + _sw(p.exLab) + '</td>' +
-            actCell(p.aMat, p.estMat, td) + actCell(p.aLab, p.estLab, td) + diffCell(d, td) + '</tr>';
+            actCell(p.aMat, p.estMat, td) + actCell(p.aLab, p.estLab, td) + diffCell(d, td) + mrgCell(d, p.estMat + p.estLab, td) + '</tr>';
     });
     var tdt = td + ';font-weight:800;background:#f8fafc';
     h += '<tr><td style="' + tdt + ';text-align:left">직접공사비 합계</td><td style="' + tdt + '">' + _sw(T.estMat) + '</td><td style="' + tdt + '">' + _sw(T.estLab) + '</td><td style="' + tdt + ';' + gray + '">' + _sw(T.exMat) + '</td><td style="' + tdt + ';' + gray + '">' + _sw(T.exLab) + '</td>' +
-        actCell(T.aMat, T.estMat, tdt) + actCell(T.aLab, T.estLab, tdt) + diffCell(T.estMat + T.estLab - T.aMat - T.aLab, tdt) + '</tr>';
+        actCell(T.aMat, T.estMat, tdt) + actCell(T.aLab, T.estLab, tdt) + diffCell(T.estMat + T.estLab - T.aMat - T.aLab, tdt) + mrgCell(T.estMat + T.estLab - T.aMat - T.aLab, T.estMat + T.estLab, tdt) + '</tr>';
     h += '</tbody></table></div>';
-    var plan = g.work - g.calcs.reduce(function(s,c){ return s + c.execDirect; }, 0);
-    h += '<div style="font-size:11.5px;color:#666;margin-top:6px">계획 이익(공사금액 − 견적서 실행 직접비): <b>' + _sw(plan) + '</b>원' + (g.work > 0 ? ' (' + (plan/g.work*100).toFixed(1) + '%)' : '') + ' · 견적서의 실행단가를 고치면 이 표가 바로 바뀝니다.</div>';
 
     /* 입금 내역 / 현장지출 */
     var rowsHtml = function(list, isIn) {
