@@ -1270,13 +1270,16 @@ function recalc() {
     // ── 실제 예상 순수익 계산 ─────────────────────────
     // 순수익 = 견적 기업이윤 + (견적 직접공사비 - 실행 직접공사비)
     // = 고객에게 받은 이윤 + 직접공사비 절감분
-    const profitFromRate   = pr;                    // 견적 기업이윤 (요율로 책정된 이윤)
+    // 2026-12 기준 통일: 계약금액(부가세 제외) − 실행 직접공사비.
+    // 간접노무비·보험·관리비·기업이윤 등 요율로 설정한 값은 전부 이익에 포함 (어드민 현장손익과 동일)
+    const work = (vatMode === 'include' && (R['부가세'] || 0)) ? Math.round(fin / (1 + R['부가세'] / 100)) : fin;
+    const profitFromRate   = work - direct;         // 간접비·기업이윤 등 (계약금액 − 견적 직접공사비)
     const savingFromExec   = direct - execDirect;   // 직접공사비 절감액 (견적 - 실행)
-    const margin    = profitFromRate + savingFromExec;
-    const marginPct = exec_fin > 0 ? ((margin / exec_fin) * 100).toFixed(1) : '—';
+    const margin    = work - execDirect;
+    const marginPct = work > 0 ? ((margin / work) * 100).toFixed(1) : '—';
 
     costResult = {
-        matTotal, labTotal, direct, il, i1, i2, i3, i4, sf, ad, pr, sup, vt, fin,
+        matTotal, labTotal, direct, il, i1, i2, i3, i4, sf, ad, pr, sup, vt, fin, work,
         execMatTotal, execLabTotal, execDirect,
         exec_il, exec_i1, exec_i2, exec_i3, exec_i4, exec_sf, exec_ad, exec_pr,
         exec_sup, exec_vt, exec_fin,
@@ -1335,9 +1338,9 @@ function renderCostTable() {
           </div>
           ${execEntered ? `
           <div style="font-size:10.5px;color:#6b7280;margin-top:5px;line-height:1.7;border-top:1px dashed #d1d5db;padding-top:5px">
-            <span style="color:#1a3e72">견적 기업이윤</span> ${profitSign}${won(profitPart)}<br>
+            <span style="color:#1a3e72">간접비·기업이윤 등</span> ${profitSign}${won(profitPart)}<br>
             <span style="color:#374151">직접공사비 절감</span> ${savingSign}${won(savingPart)}<br>
-            <span style="font-size:9.5px;color:#9ca3af">= 기업이윤 + (견적직접 − 실행직접)</span>
+            <span style="font-size:9.5px;color:#9ca3af">= 계약금액 − 실행직접 (간접비·이윤 + 절감)</span>
           </div>` : `<div style="font-size:10.5px;color:#9ca3af;margin-top:4px">실행단가 입력 후 계산됩니다</div>`}
         `;
         marginEl.style.color = '';   // innerHTML 방식이므로 style.color 초기화
